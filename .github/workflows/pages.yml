@@ -17,6 +17,8 @@ jobs:
         run: |
           printf "window.EAZYBEE = { supabaseUrl: '%s', supabaseKey: '%s' };\n" "${{ vars.SUPABASE_URL }}" "${{ vars.SUPABASE_PUBLISHABLE_KEY }}" > site/config.js
           touch site/.nojekyll
+          # Custom domain (e.g. study.eazybee.social): set the repository variable PAGES_DOMAIN after its DNS record exists.
+          if [ -n "${{ vars.PAGES_DOMAIN }}" ]; then echo "${{ vars.PAGES_DOMAIN }}" > site/CNAME; fi
       - name: Push to gh-pages
         run: |
           cd site
