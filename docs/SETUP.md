@@ -39,16 +39,19 @@ review, status check `CI / test`, and up-to-date branches; block force pushes.
 `pages.yml` workflow publishes `site/` to that branch on every change. With an account custom domain the site is at
 `https://<your-domain>/EazyBee/`, otherwise `https://<owner>.github.io/EazyBee/`.
 
-**Own domain for the download site** (the team uses `study.eazybee.social`):
-1. At the domain registrar (name.com: My Domains → the domain → DNS Records) add a record: Type `CNAME`, Host
-   `study`, Answer `<owner>.github.io` (here `karthiksreenivasanp.github.io`), TTL 300. Remove any `*` (wildcard)
-   or other `study` record.
-2. GitHub → Settings → Secrets and variables → Actions → Variables: add `PAGES_DOMAIN` = `study.eazybee.social`,
-   then Actions → Download site (GitHub Pages) → Run workflow. (The workflow writes the `CNAME` file, so later
-   deploys keep the domain.)
-3. Settings → Pages: the custom domain shows `study.eazybee.social`; when the DNS check passes, tick **Enforce HTTPS**.
-4. Recommended: your GitHub account → Settings → Pages → **Add a domain** `eazybee.social`, add the TXT record it shows
-   at the registrar, and click **Verify** so nobody else can claim it.
+**Own domain for the download site** (the team uses `study.karthiksreenivasanp.social`, a subdomain of the
+owner's portfolio domain `karthiksreenivasanp.social`):
+1. At the domain registrar (name.com: My Domains → `karthiksreenivasanp.social` → DNS Records) add a record:
+   Type `CNAME`, Host `study`, Answer `<owner>.github.io` (here `karthiksreenivasanp.github.io`), TTL 300.
+   Leave the portfolio records alone: the four `A` records on the bare domain and the `www` CNAME.
+2. GitHub → Settings → Secrets and variables → Actions → Variables: set `PAGES_DOMAIN` =
+   `study.karthiksreenivasanp.social`, then Actions → Download site (GitHub Pages) → Run workflow. (The workflow
+   writes the `CNAME` file, so later deploys keep the domain.)
+3. Settings → Pages: the custom domain shows `study.karthiksreenivasanp.social`; when the DNS check passes, tick
+   **Enforce HTTPS**.
+4. Recommended: your GitHub account → Settings → Pages → **Add a domain** `karthiksreenivasanp.social`, add the TXT
+   record it shows at the registrar, and click **Verify** so nobody else can claim it or its subdomains.
+A subdomain can only be added under a domain you own: `study.<name>` needs `<name>` registered in your account first.
 
 **Collaborators** (Settings → Collaborators): invite teammates with *Write* (they open PRs; merges need review).
 

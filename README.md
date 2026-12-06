@@ -5,7 +5,7 @@ Prof. Hexa in a live classroom (pixel stories, quick checks, raise-hand doubts i
 adaptive quizzes, review with Recall flashcards (FSRS), do drag-and-drop tasks, earn Pots and dress up their bee.
 Grown-ups follow progress with the child's Student ID.
 
-**Download the Android app:** https://study.eazybee.social (GitHub Pages; always the latest release)
+**Download the Android app:** https://study.karthiksreenivasanp.social (GitHub Pages; always the latest release)
 
 | Part | Where | Tech |
 |---|---|---|
