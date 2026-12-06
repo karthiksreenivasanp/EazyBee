@@ -18,7 +18,9 @@ git clone https://github.com/karthiksreenivasanp/EazyBee.git && cd EazyBee
 npm ci
 npm test                      # lesson + learning-model checks, all must pass
 ```
-Ask the owner to add you as a collaborator (Write). Never commit `.env`, `public/config.js` or any key.
+Core teammates: ask the owner for collaborator access (Write) and clone the main repo. Everyone else: click **Fork**
+on GitHub, clone your fork, and open pull requests from it (the owner approves the first CI run). Either way you work
+with your own sandbox keys. Never commit `.env`, `public/config.js` or any key.
 
 ## 3. Level A: browser only
 ```bash

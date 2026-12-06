@@ -18,7 +18,9 @@ JDK 21, Android SDK (`ANDROID_HOME`), ffmpeg.
 8. Narration audio (needs the Sarvam key): `node scripts/pregen-v2.mjs` (uploads to the `tts` bucket).
 
 ## 3. GitHub repository settings (owner)
-**Secrets** (Settings → Secrets and variables → Actions → Secrets):
+**Secrets** go in the **production environment** (Settings → Environments → production → Environment secrets),
+not in Repository secrets. Only workflows that run from `main` and that you approve can read them, so collaborators
+with Write access cannot read them by pushing a modified workflow on a branch:
 
 | Name | Used by |
 |---|---|
@@ -29,8 +31,8 @@ JDK 21, Android SDK (`ANDROID_HOME`), ffmpeg.
 
 **Variables** (same page → Variables): `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_PROJECT_REF`.
 
-**Environment** `production` (Settings → Environments): add yourself as required reviewer, so database deploys and
-releases wait for approval.
+**Environment** `production` (Settings → Environments): add yourself as required reviewer and set Deployment
+branches to `main` only, so database deploys and releases wait for your approval and run only from `main`.
 
 **Branch protection** (Settings → Branches → Add rule for `main`): require a pull request, 1 approval, code-owner
 review, status check `CI / test`, and up-to-date branches; block force pushes.
@@ -39,7 +41,10 @@ review, status check `CI / test`, and up-to-date branches; block force pushes.
 `pages.yml` workflow publishes `site/` to that branch on every change. With an account custom domain the site is at
 `https://<your-domain>/EazyBee/`, otherwise `https://<owner>.github.io/EazyBee/`.
 
-**Collaborators** (Settings → Collaborators): invite teammates with *Write* (they open PRs; merges need review).
+**Collaborators** (Settings → Collaborators): optional. The repo is public, so anyone can fork it and open a pull
+request. Give core teammates *Write* so they can push branches here and CI runs without your approval; give
+occasional helpers *Triage* or nothing (they use a fork). Nobody needs access to your Supabase project, Sarvam
+account or signing key: each person uses their own sandbox (docs/TEAM-GUIDE.md).
 
 ## 4. Local config files (never committed)
 * `.env` from `.env.example` (server/build machine only).
