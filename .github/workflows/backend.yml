@@ -21,6 +21,11 @@ jobs:
         with: { fetch-depth: 2 }
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
+      - name: Check repository secrets and variables
+        run: |
+          missing=""
+          for v in SUPABASE_URL SUPABASE_PROJECT_REF SUPABASE_ACCESS_TOKEN SUPABASE_SECRET_KEY; do [ -n "${!v}" ] || missing="$missing $v"; done
+          if [ -n "$missing" ]; then echo "::error::Missing in Settings → Secrets and variables → Actions:$missing (see docs/SETUP.md §3)"; exit 1; fi
       - run: npm ci
       - run: npm test
       - name: Apply new database migrations

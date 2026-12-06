@@ -16,7 +16,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Site config (public values only)
-        run: printf "window.EAZYBEE = { supabaseUrl: '%s', supabaseKey: '%s' };\n" "${{ vars.SUPABASE_URL }}" "${{ vars.SUPABASE_PUBLISHABLE_KEY }}" > site/config.js
+        run: |
+          printf "window.EAZYBEE = { supabaseUrl: '%s', supabaseKey: '%s' };\n" "${{ vars.SUPABASE_URL }}" "${{ vars.SUPABASE_PUBLISHABLE_KEY }}" > site/config.js
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with: { path: site }
