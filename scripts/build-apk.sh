@@ -38,7 +38,10 @@ PY
 cd android
 for a in 1 2 3; do ./gradlew --no-daemon -q assembleRelease && break || { echo "retry $a"; sleep 20; }; done
 OUT="$ROOT/dist/EazyBee-$VN.apk"; mkdir -p "$ROOT/dist"
+ls -la app/build/outputs/apk/release/
 cp app/build/outputs/apk/release/app-release.apk "$OUT"
-BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-"$BT/apksigner" verify --print-certs "$OUT" | grep -E "Signer #1 certificate (DN|SHA-256)"
+BT="$ANDROID_HOME/build-tools/36.0.0"; [ -x "$BT/apksigner" ] || BT=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
+echo "verifying with $BT/apksigner"
+CERTS=$("$BT/apksigner" verify --print-certs "$OUT" 2>&1) || { echo "$CERTS"; echo "APK signature check failed"; exit 1; }
+echo "$CERTS" | grep -E "certificate (DN|SHA-256)" || echo "$CERTS"
 sha256sum "$OUT"; ls -la "$OUT"
