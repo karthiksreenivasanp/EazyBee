@@ -2,16 +2,19 @@
 # Builds the signed EazyBee release APK. Needs Node 22+, JDK 21, Android SDK (ANDROID_HOME), ffmpeg.
 # Environment (never commit these): SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, EB_KEYSTORE, EB_KEY_ALIAS, EB_KEYSTORE_PASSWORD
 # Optional: EB_VERSION_CODE (default 3), EB_VERSION_NAME (default 2.0.0)
+# Team test build:  bash scripts/build-apk.sh dev   → dist/EazyBee-dev.apk ("EazyBee Dev", no release key needed)
 set -euo pipefail
+MODE=${1:-release}
 cd "$(dirname "$0")/.."
 ROOT=$(pwd); APP=$ROOT/android-app; WWW=$APP/www
 VC=${EB_VERSION_CODE:-3}; VN=${EB_VERSION_NAME:-2.0.0}
-: "${SUPABASE_URL:?}"; : "${SUPABASE_PUBLISHABLE_KEY:?}"; : "${EB_KEYSTORE:?}"; : "${EB_KEYSTORE_PASSWORD:?}"
+: "${SUPABASE_URL:?}"; : "${SUPABASE_PUBLISHABLE_KEY:?}"
+if [ "$MODE" = release ]; then : "${EB_KEYSTORE:?}"; : "${EB_KEYSTORE_PASSWORD:?}"; else unset EB_KEYSTORE; VC=1; VN="dev-$(date +%Y%m%d)"; fi
 case "$SUPABASE_PUBLISHABLE_KEY" in sb_secret_*|*service_role*) echo "Refusing: that is a secret key"; exit 1;; esac
 export ANDROID_HOME=${ANDROID_HOME:-/opt/android}; export ANDROID_SDK_ROOT=$ANDROID_HOME
 rm -rf "$WWW" && mkdir -p "$WWW"
 cp -r public/. "$WWW/" && rm -rf "$WWW/config.js" "$WWW/audio"
-printf "export const CONFIG = { supabaseUrl: '%s', supabaseKey: '%s', versionCode: %s, versionName: '%s', audioBase: 'local' };\n" "$SUPABASE_URL" "$SUPABASE_PUBLISHABLE_KEY" "$VC" "$VN" > "$WWW/config.js"
+printf "export const CONFIG = { supabaseUrl: '%s', supabaseKey: '%s', versionCode: %s, versionName: '%s', audioBase: 'local', channel: '%s' };\n" "$SUPABASE_URL" "$SUPABASE_PUBLISHABLE_KEY" "$VC" "$VN" "$MODE" > "$WWW/config.js"
 # lesson narration: mono 48 kbps copies of the pre-made clips (same file names = same cache keys)
 mkdir -p "$ROOT/cache/tts2-small/en-IN" "$WWW/audio/en-IN"
 for f in "$ROOT"/cache/tts2/en-IN/*.mp3; do s="$ROOT/cache/tts2-small/en-IN/$(basename "$f")"; [ -f "$s" ] || ffmpeg -loglevel error -y -i "$f" -ac 1 -b:a 48k "$s"; done
@@ -29,15 +32,16 @@ grep -q 'android:screenOrientation' $MAN || sed -i 's|android:name=".MainActivit
 grep -q 'android:scheme="in.eazybee.app"' $MAN || sed -i 's|</activity>|    <intent-filter>\n                <action android:name="android.intent.action.VIEW" />\n                <category android:name="android.intent.category.DEFAULT" />\n                <category android:name="android.intent.category.BROWSABLE" />\n                <data android:scheme="in.eazybee.app" android:host="auth" />\n            </intent-filter>\n        </activity>|' $MAN
 python3 "$ROOT/scripts/android-assets.py" android/app/src/main/res
 G=android/app/build.gradle
-sed -i -E "s/versionCode [0-9]+/versionCode $VC/; s/versionName \"[^\"]*\"/versionName \"$VN\"/" $G
 grep -q 'signingConfigs' $G || python3 - "$G" <<'PY'
 import sys; p=sys.argv[1]; s=open(p).read()
 s=s.replace("    buildTypes {\n        release {\n", "    signingConfigs {\n        release {\n            storeFile file(System.getenv('EB_KEYSTORE'))\n            storePassword System.getenv('EB_KEYSTORE_PASSWORD')\n            keyAlias System.getenv('EB_KEY_ALIAS') ?: 'eazybee'\n            keyPassword System.getenv('EB_KEYSTORE_PASSWORD')\n        }\n    }\n    buildTypes {\n        release {\n            signingConfig signingConfigs.release\n", 1)
 open(p,'w').write(s)
 PY
 cd android
-for a in 1 2 3; do ./gradlew --no-daemon -q assembleRelease && break || { echo "retry $a"; sleep 20; }; done
-OUT="$ROOT/dist/EazyBee-$VN.apk"; mkdir -p "$ROOT/dist"
+TASK=$([ "$MODE" = release ] && echo assembleRelease || echo assembleDebug)
+for a in 1 2 3; do ./gradlew --no-daemon -q -PebVersionCode=$VC -PebVersionName=$VN $TASK && break || { echo "retry $a"; sleep 20; }; done
+OUT="$ROOT/dist/EazyBee-$([ "$MODE" = release ] && echo "$VN" || echo dev).apk"; mkdir -p "$ROOT/dist"
+if [ "$MODE" != release ]; then cp app/build/outputs/apk/debug/app-debug.apk "$OUT"; ls -la "$OUT"; echo "Dev build: install it next to the real app (EazyBee Dev)."; exit 0; fi
 ls -la app/build/outputs/apk/release/
 cp app/build/outputs/apk/release/app-release.apk "$OUT"
 BT="$ANDROID_HOME/build-tools/36.0.0"; [ -x "$BT/apksigner" ] || BT=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)

@@ -51,7 +51,7 @@ async function boot() {
   else if (me.role === 'guardian') go(here().startsWith('/parent') ? here() : '/parent', { replace: true });
   else if (!S.student?.settings?.placed && !S.student?.settings?.skipPlacement) go('/placement', { replace: true });
   else go(safe(here()) ? here() : safe(last) ? last : '/home', { replace: true });
-  if (NATIVE) checkUpdate(true);
+  if (NATIVE && CONFIG.channel !== 'dev') checkUpdate(true);
   Cl.verifyAccount().then(gone => { if (gone) { go('/welcome', { replace: true }); modal({ title: 'Please sign in again', html: '<p>That account no longer exists on the server. Create a new student account, or sign in with another one.</p>', art: 'lock' }); } });
 }
 async function loadDifficulty() { try { const rows = await Cl.fetchTable('items', q => q.select('id,difficulty').eq('status', 'live')); rows.forEach(r => (C.difficulty[r.id] = r.difficulty)); } catch { } }
