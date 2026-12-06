@@ -17,18 +17,19 @@ Grown-ups follow progress with the child's Student ID.
 | Download site | `site/` | GitHub Pages, reads the latest release live |
 | Automation | `.github/workflows/` | CI, backend deploy, signed APK release, Pages |
 
-## Quick start (5 minutes, against the shared dev backend)
+## Quick start
 ```bash
-git clone https://github.com/karthiksreenivasanp/eazybee && cd eazybee
+git clone https://github.com/karthiksreenivasanp/EazyBee.git && cd EazyBee
 npm ci
-cp public/config.example.js public/config.js     # fill in SUPABASE_URL + publishable key (ask a maintainer)
-npm test                                          # content + learning-model tests
-cd public && python3 -m http.server 8765          # open http://localhost:8765
+npm test            # lesson + learning-model checks
+npm run dev         # first run creates public/config.js: add a Supabase URL + publishable key, run again
+                    # → http://localhost:8765
 ```
-Lesson narration plays from the cloud voice cache when `audioBase: 'cloud'`. Run `node scripts/fetch-audio.mjs` to
-download it locally (needed only for APK builds).
+Team members: read **[docs/TEAM-GUIDE.md](docs/TEAM-GUIDE.md)**. It shows how to run your own sandbox backend with your
+own API keys, install a side-by-side **EazyBee Dev** app on your phone, and what each part of the code controls.
 
 ## Docs
+* [docs/TEAM-GUIDE.md](docs/TEAM-GUIDE.md): sandbox backend with your own keys, Dev app, what to change where
 * [CONTRIBUTING.md](CONTRIBUTING.md): team workflow, branches, reviews, how to change lessons / app / server
 * [docs/SETUP.md](docs/SETUP.md): full setup from zero, GitHub secrets, branch protection, Pages
 * [docs/LIVE-UPDATES.md](docs/LIVE-UPDATES.md): what updates live without reinstalling, seasons, releases

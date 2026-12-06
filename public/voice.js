@@ -18,7 +18,10 @@ export const hasLocal = (text, lang = 'en-IN') => LOCAL.has(lang + '/' + keyOf(t
 const blobs = new Map();
 async function sourceFor(text, lang) {
   const k = keyOf(text, lang);
-  if (LOCAL.has(lang + '/' + k)) return CONFIG.audioBase === 'cloud' ? ttsPublicUrl(lang, k) : `audio/${lang}/${k}.mp3`;
+  if (LOCAL.has(lang + '/' + k)) {
+    const base = CONFIG.audioBase || 'local';
+    return base === 'local' ? `audio/${lang}/${k}.mp3` : base === 'cloud' ? ttsPublicUrl(lang, k) : `${base.replace(/\/$/, '')}/${lang}/${k}.mp3`;
+  }
   if (blobs.has(k)) return blobs.get(k);
   if (navigator.onLine === false) return null;
   const b = await ttsFetch(text, lang, PACE);

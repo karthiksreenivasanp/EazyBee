@@ -7,8 +7,8 @@ android {
         applicationId "in.eazybee.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 20002
-        versionName "2.0.2"
+        versionCode((project.findProperty('ebVersionCode') ?: '1') as int)
+        versionName((project.findProperty('ebVersionName') ?: 'dev') as String)
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -18,15 +18,21 @@ android {
     }
     signingConfigs {
         release {
-            storeFile file(System.getenv('EB_KEYSTORE'))
-            storePassword System.getenv('EB_KEYSTORE_PASSWORD')
-            keyAlias System.getenv('EB_KEY_ALIAS') ?: 'eazybee'
-            keyPassword System.getenv('EB_KEYSTORE_PASSWORD')
+            if (System.getenv('EB_KEYSTORE')) {
+                storeFile file(System.getenv('EB_KEYSTORE'))
+                storePassword System.getenv('EB_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('EB_KEY_ALIAS') ?: 'eazybee'
+                keyPassword System.getenv('EB_KEYSTORE_PASSWORD')
+            }
         }
     }
     buildTypes {
+        debug {
+            // Team test builds install next to the real app as "EazyBee Dev" (package in.eazybee.app.dev)
+            applicationIdSuffix ".dev"
+        }
         release {
-            signingConfig signingConfigs.release
+            signingConfig System.getenv('EB_KEYSTORE') ? signingConfigs.release : null
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

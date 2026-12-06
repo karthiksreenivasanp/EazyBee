@@ -10,7 +10,10 @@
   "vendor": "esbuild vendor/supabase-entry.js --bundle --format=esm --minify --target=es2020 --outfile=public/vendor/supabase.js",
   "seed": "node scripts/seed-content.mjs",
   "audio": "node scripts/pregen-v2.mjs",
-  "apk": "bash scripts/build-apk.sh"
+  "apk": "bash scripts/build-apk.sh",
+  "dev": "node scripts/dev.mjs",
+  "sandbox:setup": "node scripts/migrate.mjs && bash scripts/deploy-function.sh && node scripts/seed-content.mjs 1",
+  "apk:dev": "bash scripts/build-apk.sh dev"
  },
  "devDependencies": {
   "esbuild": "^0.25.0"
