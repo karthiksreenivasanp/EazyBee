@@ -35,8 +35,9 @@ releases wait for approval.
 **Branch protection** (Settings → Branches → Add rule for `main`): require a pull request, 1 approval, code-owner
 review, status check `CI / test`, and up-to-date branches; block force pushes.
 
-**Pages** (Settings → Pages): Source = GitHub Actions. The `pages.yml` workflow publishes `site/` to
-`https://<owner>.github.io/eazybee/`.
+**Pages** (Settings → Pages): Source = **Deploy from a branch**, branch **gh-pages**, folder **/ (root)**. The
+`pages.yml` workflow publishes `site/` to that branch on every change. With an account custom domain the site is at
+`https://<your-domain>/EazyBee/`, otherwise `https://<owner>.github.io/EazyBee/`.
 
 **Collaborators** (Settings → Collaborators): invite teammates with *Write* (they open PRs; merges need review).
 
