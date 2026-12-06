@@ -1,0 +1,42 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Unit tests (content, learning models)
+        run: npm test
+      - name: Syntax check of app modules
+        run: for f in public/*.js; do node --input-type=module --check < "$f" || { echo "syntax error in $f"; exit 1; }; done
+      - name: Python tests compile
+        run: python3 -m py_compile test/*.py
+      - name: No secrets committed
+        run: |
+          if git grep -nE "sb_secret_[A-Za-z0-9]{8}|sbp_[0-9a-f]{20}|sk_[a-z0-9]{8}_[A-Za-z0-9]{10}|BEGIN (RSA |EC )?PRIVATE KEY" -- . ':!public/vendor/*' ':!.github/workflows/ci.yml'; then
+            echo "A secret-looking value is committed. Remove it and rotate it."; exit 1; fi
+          test ! -f .env && test ! -f public/config.js
+  live-tests:
+    # Live tests hit the real backend; they run on main only and only when the repository has the secrets.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    needs: test
+    env:
+      SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+      SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+      SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Security and server-rule tests (skips without secrets)
+        run: node --test test/cloud.test.mjs

@@ -1,0 +1,89 @@
+# EazyBee 2.0.2 acceptance report (6 Dec 2026)
+
+Status words: **Verified** = passed an automated test against the live backend or in a browser; **Built, not
+device-tested** = code compiled into the APK but not run on an Android phone (no emulator: the build machine has no
+KVM; no physical device was available); **Not done** / **Blocked** as stated.
+
+## Test results (real runs)
+| Suite | Result | What it covers |
+|---|---|---|
+| `npm test` (content + models) | 12/12 pass | 12 chapters, Term 1/Term 2 split, 83 concepts each with teach lines, quick check and valid story, 443 items, 127 graph edges with no prerequisite cycles, 36 assignments; BKT, Elo, FSRS-5 reference values, unlock rules, prerequisite routing, placement |
+| `test/cloud.test.mjs` (live Supabase) | 12/12 pass | RLS isolation, no direct Pots/lives writes, internal functions not callable, server grading overrides a claimed answer, duplicate and replayed answers pay nothing, session recompute, store overspend/idempotency/equip rules, Bee Dash caps, guardian link (wrong code, single use, read-only, no other children), zero-lives guard, practice life refill, review schedule own-rows only, signed-out access |
+| `test/ai.test.mjs` (live edge function + Sarvam) | 12/12 pass | auth required, grounded English answer, Hindi and Tamil replies, doubt saved and followed up, TTS + cache hit, STT language detection (hi/en), Android recording format `audio/webm;codecs=opus`, spoken-answer check, doubt resolution gated on mastery, account deletion |
+| `test/e2e_v2.py` (Chromium, live backend) | 20/20 pass (final run) | sign-up → ID card → placement → path → classroom (stories, quick checks, pause, raise hand with real AI answer, speech Pause/Stop control, lip sync) → quiz (3 stars, server Pots) → unlock → drag-and-drop task → Recall → store buy + wear → grown-up link + report → back navigation → no overflow or clipped button text at 320–768 px and 100–130 % text → no request/JS errors |
+| `test/offline_sync.py` | pass | 6 answers + 1 finished session queued offline, sent once after reconnecting, 0 duplicates on the server |
+
+Found on a real phone after 2.0.0 and fixed in 2.0.1: speech-to-text rejected Android's recording type (fixed on the server), two-line buttons were squashed and clipped, and the pixel font was hard to read (now used only for the logo; all text is Nunito). 2.0.1 also adds a Pause/Stop control whenever Prof. Hexa speaks, "Listen again" in the doubt chat, tap-Hexa-to-pause in class, and a clean sign-out when a saved session's account no longer exists.
+
+Two defects were found by these tests and fixed before the final build: the outbox could stay stuck after an offline
+flush (offline answers never synced), and the review-schedule upsert was refused by column grants. In 1 of 6 e2e runs a
+store request stalled with no timeout; every database request now has a 15 s limit and the store shows "Try again".
+
+## 2.0.2 changes (verified)
+* Classroom rebuilt as one stage with four camera modes: Prof. Hexa talks centre stage in a hexagon frame (ring follows the real voice level), steps away for the pixel story, returns side by side with the student's bee for the quick check, then a pinned **Remember** note summarises the idea (spoken). Student's bee stays in view and raises a hand when asking. 461 narration clips (idea intros and Remember lines added).
+* Transcript panel: fixed 16 px text, scrolls; earlier lines stay readable above the current one. Android text zoom is fixed at 100 % (in-app Text size setting still works).
+* Story labels never overlap; stories are letterboxed to fit any stage shape.
+* Start-up: cached state opens the app at once (33 ms) and refreshes in the background with one database call (`my_snapshot`).
+* Live remote config (`app_config`): a season switched on in the database reached an open app in 2.5–2.8 s and switching it off also applied live (`test/live_config.py`).
+* Accounts deleted on the server sign out cleanly with a message.
+* e2e 20/20, offline sync pass, live config pass, unit 12/12, cloud 12/12, AI 12/12.
+
+## Measured performance
+| Measure | Value |
+|---|---|
+| Welcome screen visible (local server, desktop Chromium) | 204 ms |
+| App start after load (content + session), 4× CPU throttle | 10 ms |
+| Home path render, 4× CPU throttle | 145 ms |
+| Navigate to Store incl. network fetch, 4× CPU throttle | 460 ms |
+| JS heap after a full session | 10 MB |
+| Student sign-up (account + profile + state) | 5.8 s |
+| Mentor doubt: first words on screen (app) | 2.4 s |
+| Edge function: chat first text 1.3–2.0 s (context 0.8–1.4 s incl. language detection); TTS 1.4 s new / 0.8 s cached; STT 1.5 s | |
+| Lesson narration | 293 pre-made clips, play from the APK (offline) |
+| APK size | 11.6 MB (8.3 MB narration) · content bundle 256 KB |
+
+## Requirements
+| # | Requirement | Status | Evidence / notes |
+|---|---|---|---|
+| 1 | Private distribution, update detection, download progress, verification, install, content updates, recovery | Release channel **Verified**; in-app flow **Built, not device-tested** | APK in `releases` bucket, `app_releases` row public-readable, downloaded file hash re-checked; native plugin checks SHA-256 and signer, shows progress, opens Android installer (user confirms). Failed/damaged downloads are deleted and the old app keeps working. Content bundle updates via `content_meta` (client check implemented; not exercised with a v2 bundle). Portal page published. |
+| 2 | Supabase backend, accounts, permanent ID, sync, RLS, offline, no duplicates | **Verified**, Google **Blocked** | cloud + offline tests. Google needs your OAuth client (see blockers). |
+| 3 | Separate Student / Grown-up login; grown-up uses child ID + verification; Grownups removed from My Hive | **Verified** | e2e grown-up flow; "Me" only offers *Link a grown-up* (code), no grown-up area. |
+| 4 | Any Bee Crew character; fixed mentor; lip sync from real audio; pause/stop while speaking | **Verified** | 15 bees selectable (Prof. Hexa reserved); visemes A–F recorded only while audio plays; mouth closes on pause. |
+| 5 | AI mentor: knowledge graph, memory, RAG, follow-ups, text + voice, grounding, efficient retrieval | **Verified** (grounding is a prompt + retrieval constraint; no model can be guaranteed never to err) | ai tests; one-RPC context build. |
+| 6 | Multilingual voice, same-language reply, pacing, speed, interruptible | **Verified** for Hindi/Tamil/English | 11 languages configured; others not individually tested. Speed 0.75–1.25× with pitch kept. |
+| 7 | Classroom: pause, resume, replay, raise hand, resume after doubt, checks, adaptive explanation, saved position | **Verified**: pause, raise hand, resume, checks. Built: replay, back/next, "explain another way", saved position | |
+| 8 | Pixel story for every concept | **Verified** structurally for all 83; rendered in browser for lesson 1 | 24 scene actions, 10 backdrops, 62 new sprites. |
+| 9 | Recall flashcards with pictures, spaced repetition, mastery | **Verified** | FSRS-5; saved locally and in the cloud. |
+| 10 | Image drag-and-drop assignments in Supabase | **Verified** (sort type); seq/label/spot built | 36 assignments; pointer drag + tap-to-place. |
+| 11 | Adaptive recommendation: BKT, IRT/Elo, FSRS, placement, prerequisites, validated generation, effectiveness | **Verified** except generation: **Not done** | Effectiveness: calibration (Brier) per child; simulated learners showed no gain from 75 % targeting, so none is claimed. |
+| 12 | Pots with server validation and ledger | **Verified** | |
+| 13 | Store with functional items and inventory | **Verified** | hearts, hints, shields, costumes, game themes. |
+| 14 | Lives, free recovery, achievements, Dino game Pots | **Verified** (server rules); Bee Dash screen built, game reward RPC tested | |
+| 15 | "Term 1" naming, Subject → Term → Chapter → Lesson → Concept, cloud content, no invented syllabus | **Verified** | NCERT section order kept; two concepts corrected to match the book. |
+| 16 | Responsive, safe areas, font scaling, no clipping | **Verified** in browser 320–768 px, 100–130 % text; safe areas **Built, not device-tested** | |
+| 17 | Back, Home, Android back | In-app **Verified**; hardware back **Built, not device-tested** | |
+| 18 | Interactive animations, reduced motion | Built; reduced-motion switch not automatically tested | |
+| 19 | Sound: music ducking, separate volumes | Built; not automatically tested | |
+| 20 | Educational psychology and privacy | Built | Classes, Recall and practice never locked by lives; no ads or leaderboards; first name only; account deletion verified. |
+| 21 | Performance measurement | **Verified** | table above. |
+
+## Limitations and blockers
+1. **Rotate credentials.** The Sarvam key, the Supabase access token (`sbp_…`) and the new Sarvam key were all shared in chat. The previous Sarvam key had no credits left. After rotating, set the new Sarvam key as the `SARVAM_API_KEY` function secret.
+2. **Google sign-in (blocked):** needs a Google Cloud OAuth client ID and secret added in Supabase → Auth → Providers → Google, plus `in.eazybee.app://auth` as a redirect URL. The app shows a "not set up yet" message until then.
+3. **Android device testing:** 2.0.0 was installed and used on your phone (sign-in, class, quiz, Recall, microphone). The in-app updater (2.0.0 → 2.0.1), hardware back and haptics have not been confirmed on a device yet.
+4. **v1.1 must be uninstalled once** (it was debug-signed); its on-phone progress does not carry over.
+5. **Emails:** Supabase's built-in mailer only sends to project team members, so email confirmation is off; grown-up emails are not verified and password-reset emails will not arrive until a custom SMTP server is set up.
+6. **Student password recovery:** students have no email; a forgotten password currently means a new account.
+7. **AI-generated questions:** not implemented; all 443 questions are authored from the textbook.
+8. **Narration** is pre-made in English only; other languages are spoken live (needs AI credits and internet).
+9. **AI availability** depends on Sarvam credits; when they run out, the app says so and lessons keep working.
+10. **The download page is static:** republish it when a new release ships. It is private until you share it.
+
+## References
+* Corbett & Anderson (1995), Knowledge tracing. *User Modeling and User-Adapted Interaction* 4, 253–278.
+* Pelánek (2016), Applications of the Elo rating system in adaptive educational systems. *Computers & Education* 98, 169–179.
+* FSRS algorithm (v5 weights): https://github.com/open-spaced-repetition/fsrs4anki/wiki/The-Algorithm
+* Duolingo Birdbrain: https://blog.duolingo.com/learning-how-to-help-you-learn-introducing-birdbrain/
+* Supabase Row Level Security: https://supabase.com/docs/guides/database/postgres/row-level-security
+* Android REQUEST_INSTALL_PACKAGES: https://developer.android.com/reference/android/Manifest.permission#REQUEST_INSTALL_PACKAGES
+* Sarvam API: https://docs.sarvam.ai

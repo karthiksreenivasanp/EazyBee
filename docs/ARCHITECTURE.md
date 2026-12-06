@@ -1,0 +1,94 @@
+# EazyBee 2.0 architecture
+
+## 1. System
+```
+Android app (Capacitor WebView, https://localhost)          Supabase (ap-northeast-1)
+  public/*.js  ── publishable key ──►  PostgREST + RLS ──► Postgres (schema in supabase/migrations)
+               ── user JWT ─────────►  RPC functions (SECURITY DEFINER): grading, mastery, Pots, lives, store, guardians
+               ── user JWT ─────────►  Edge Function `ai` ──► Sarvam (key held as a function secret)
+               ◄─ realtime ──────────  students / inventory / achievements changes
+               ◄─ public Storage ────  tts/ (narration cache), releases/ (APK)
+```
+* Only the **publishable** key is in the app. Secret key, Sarvam key and the Management token live in `.env`
+  (scripts) and Supabase secrets (edge function).
+* Every table has RLS. Students can read their own rows; linked grown-ups can read a child's rows (`is_guardian_of`).
+  Direct writes are revoked; profile fields and the review schedule (`item_memory`) have column-level grants pinned to
+  `auth.uid()` by policy. Pots, lives, progress, mastery and purchases change only inside database functions.
+* Answers are **graded on the server** (`eb_grade`) from the stored item; the client's own grading is only for instant
+  feedback. `attempts.id` is a client UUID, so re-sent answers are ignored (idempotent outbox).
+
+## 2. Accounts
+* **Student:** the app makes a permanent ID `BEE-XXXX-XXXX` (Crockford base 32) and a synthetic login
+  `bee-xxxx-xxxx@students.eazybee.app` + the child's password. No email or surname is collected.
+* **Grown-up:** email + password (Google button appears when the Google provider is configured). Linking: the child's
+  device shows a one-time 6-digit code (SHA-256 stored, 15-minute expiry, 5 failures per 15 minutes); the grown-up
+  enters Student ID + code. Grown-ups can read, never edit, a child; they can unlink.
+
+## 3. AI mentor (Edge Function `ai`)
+| Route | What it does |
+|---|---|
+| `chat` | SSE stream. Detects the student's language (Sarvam text-LID, or the STT result for speech), builds context with **one** RPC `mentor_context` (student, lesson, concepts with mastery, open doubts, prerequisites + their mastery, top-5 book passages via Postgres full-text search with chapter/lesson boosts), prompts Prof. Hexa, streams tokens, then saves the question to `student_memory` (kind `doubt`). |
+| `tts` | Bulbul v4 voice per language for Prof. Hexa; returns MP3 and caches it in Storage under `sha1(text, lang, voice, pitch, pace)`. |
+| `stt` | Saaras v4 with `language_code=unknown` → transcript + detected language. |
+| `check` | Spoken-answer check: deterministic key match first, LLM judge (JSON, temperature 0) only when unsure. |
+| `resolve` | Marks doubts on a concept resolved only when server mastery ≥ 0.6. |
+| `delete-account` | Deletes the user (cascades all rows). |
+
+Grounding rules in the prompt: use only the retrieved book notes or certain Class-6 science, say "not sure, ask your
+teacher" otherwise, no invented numbers, ≤ 60 words for speech, reply in the student's language and script. The client
+marks answers with no retrieved passages as "Not in your book". Per-user daily limits (`ai_usage`): chat 120, TTS 600, STT 200, check 300.
+
+Memory loop: doubt saved → included as "open doubts" in later prompts (follow-up mode asks about it) → resolved when the
+student's mastery of that concept reaches 0.6 → grown-up report shows doubts and whether they are understood.
+
+## 4. Voice and lip sync
+Lesson lines are pre-made (293 clips, pace 0.92) and bundled in the APK (also in the public `tts` bucket); other lines
+come from `tts`. Playback uses an `<audio>` element with `preservesPitch`, so the speed slider (0.75–1.25×) changes pace
+without changing the voice. The mouth is driven every frame by a Web Audio analyser on that same audio (loudness →
+open/closed, 2–5 kHz vs 0.3–2 kHz energy → spread vs round shapes), so it stays in sync at any speed, stops when audio
+pauses, and never moves without sound. Music is ducked to 25 % while the mentor speaks; music, effects and voice have separate volumes.
+
+## 5. Recommendation and adaptivity
+* **Mastery (BKT)** per concept, server-side: slip 0.1, learn 0.15, prior 0.2; guess depends on question type
+  (+0.3 if a hint was used, +0.1 for answers under 1.2 s).
+* **Ability and difficulty (Elo-style Rasch):** P = σ(θ − b); steps shrink with answer counts.
+* **Prediction for item choice:** p = σ(logit(P_BKT) + 0.5(θ − b)); practice picks items with p closest to 0.75.
+* **Spaced repetition (FSRS-5, default weights)** for Recall cards, target retention 90 %, interval cap 180 days.
+* **Unlocks (mastery, never Pots):** lessons in order at ≥ 60 %; chapter challenge after all its lessons; next chapter
+  after the challenge ≥ 60 %; Term 2 after the Term 1 test ≥ 60 %.
+* **Next best activity:** ≥ 5 cards due → Recall; else weakest studied concept (< 0.5), routed to an unmastered
+  prerequisite first using the knowledge graph (127 edges); else continue the path.
+* **Placement check:** 6 adaptive questions (nearest difficulty to current θ); sets θ for difficulty only, unlocks nothing.
+* **Measuring effectiveness:** every answer stores the model's prediction (`p_pred`); the grown-up report shows the
+  Brier score (calibration) once there are ≥ 10 answers. A simulated-learner test (clearly labelled) found no
+  measurable gain of 75 %-targeting over random order in that simple simulation, so no effectiveness claim is made
+  beyond calibration until real usage data exists.
+
+## 6. Game economy (all server-side)
+Pots: +1 per correct checked answer (once per item per day, ≤ 60/day); lesson pass +10, +5 per new star; chapter
+challenge +25; term test +50; assignment +8; practice/Recall/flashcards (≥ 3 answers) +5 once per 4 h and +1 life;
+Bee Dash ≤ 5 per run (needs ≥ 2 s per Pot) and ≤ 20/day. Lives: 5, −1 per wrong answer in graded tests, +1 per
+30 min; at 0 lives graded answers are refused but classes, Recall and practice always stay open. Store items:
+hearts, hint packs, streak shields, costumes, Bee Dash themes; purchases are idempotent and cannot overspend.
+
+## 7. Offline
+Content bundle and lesson audio are inside the APK; newer bundles come from `content_meta`. Answers and finished
+sessions go to a local outbox and are sent in order when online (retry on reconnect, app resume and every 30 s);
+the server ignores duplicates.
+
+## 8. Private distribution
+`app_releases` (public read) lists the active APK with SHA-256 and size; the APK is in the public `releases` bucket.
+The native `AppUpdater` plugin downloads over HTTPS with progress, verifies SHA-256 and that the APK is signed by the
+same certificate as the installed app, asks for the "install unknown apps" permission when needed, and opens the
+Android installer. Android requires the user to confirm every install.
+
+## 9. Classroom flow (2.0.2)
+For each idea: **talk** (Hexa centred says "Idea N: …") → **story** (Hexa steps away; the pixel story plays with each
+teaching line) → **duo** (Hexa and the student side by side; quick check in the transcript panel; wrong answers get the
+book's explanation and an optional AI re-explanation) → **recap** (pinned Remember note, spoken). Pause, Replay,
+Back/Next and Ask work in every mode; the position is saved after each idea.
+
+## 10. Live remote config
+`app_config` rows (`season`, `announcement`; `active`, `starts_at`, `ends_at`) are readable by everyone and streamed
+by Realtime; the app applies only active rows inside their window, so switching on and off both reach open apps live.
+See docs/LIVE-UPDATES.md.

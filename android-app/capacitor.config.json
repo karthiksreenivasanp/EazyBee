@@ -1,0 +1,8 @@
+{
+  "appId": "in.eazybee.app",
+  "appName": "EazyBee",
+  "webDir": "www",
+  "server": { "androidScheme": "https" },
+  "android": { "allowMixedContent": false, "backgroundColor": "#FFC83D", "webContentsDebuggingEnabled": false },
+  "plugins": { "SystemBars": { "insetsHandling": "css" } }
+}

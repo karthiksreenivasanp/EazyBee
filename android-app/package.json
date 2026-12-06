@@ -1,0 +1,14 @@
+{
+ "name": "eazybee-android",
+ "private": true,
+ "version": "2.0.0",
+ "dependencies": {
+  "@capacitor/android": "^8.0.0",
+  "@capacitor/core": "^8.0.0",
+  "@capacitor/haptics": "^8.0.0",
+  "@capacitor/app": "^8.0.0"
+ },
+ "devDependencies": {
+  "@capacitor/cli": "^8.0.0"
+ }
+}

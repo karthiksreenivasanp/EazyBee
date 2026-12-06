@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Builds the signed EazyBee release APK. Needs Node 22+, JDK 21, Android SDK (ANDROID_HOME), ffmpeg.
+# Environment (never commit these): SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, EB_KEYSTORE, EB_KEY_ALIAS, EB_KEYSTORE_PASSWORD
+# Optional: EB_VERSION_CODE (default 3), EB_VERSION_NAME (default 2.0.0)
+set -euo pipefail
+cd "$(dirname "$0")/.."
+ROOT=$(pwd); APP=$ROOT/android-app; WWW=$APP/www
+VC=${EB_VERSION_CODE:-3}; VN=${EB_VERSION_NAME:-2.0.0}
+: "${SUPABASE_URL:?}"; : "${SUPABASE_PUBLISHABLE_KEY:?}"; : "${EB_KEYSTORE:?}"; : "${EB_KEYSTORE_PASSWORD:?}"
+case "$SUPABASE_PUBLISHABLE_KEY" in sb_secret_*|*service_role*) echo "Refusing: that is a secret key"; exit 1;; esac
+export ANDROID_HOME=${ANDROID_HOME:-/opt/android}; export ANDROID_SDK_ROOT=$ANDROID_HOME
+rm -rf "$WWW" && mkdir -p "$WWW"
+cp -r public/. "$WWW/" && rm -rf "$WWW/config.js" "$WWW/audio"
+printf "export const CONFIG = { supabaseUrl: '%s', supabaseKey: '%s', versionCode: %s, versionName: '%s', audioBase: 'local' };\n" "$SUPABASE_URL" "$SUPABASE_PUBLISHABLE_KEY" "$VC" "$VN" > "$WWW/config.js"
+# lesson narration: mono 48 kbps copies of the pre-made clips (same file names = same cache keys)
+mkdir -p "$ROOT/cache/tts2-small/en-IN" "$WWW/audio/en-IN"
+for f in "$ROOT"/cache/tts2/en-IN/*.mp3; do s="$ROOT/cache/tts2-small/en-IN/$(basename "$f")"; [ -f "$s" ] || ffmpeg -loglevel error -y -i "$f" -ac 1 -b:a 48k "$s"; done
+cp "$ROOT"/cache/tts2-small/en-IN/*.mp3 "$WWW/audio/en-IN/"
+node -e "const fs=require('fs');fs.writeFileSync('$WWW/audio/index.json',JSON.stringify(fs.readdirSync('$WWW/audio/en-IN').map(f=>'en-IN/'+f.slice(0,-4))))"
+cd "$APP"
+[ -d node_modules/@capacitor/app ] || npm install --no-audit --no-fund
+npx cap sync android
+MAN=android/app/src/main/AndroidManifest.xml
+sed -i '/android:usesCleartextTraffic="true"/d' $MAN
+for P in RECORD_AUDIO MODIFY_AUDIO_SETTINGS VIBRATE REQUEST_INSTALL_PACKAGES; do
+  grep -q "android.permission.$P" $MAN || sed -i "s|<uses-permission android:name=\"android.permission.INTERNET\" />|<uses-permission android:name=\"android.permission.INTERNET\" />\n    <uses-permission android:name=\"android.permission.$P\" />|" $MAN
+done
+grep -q 'android:screenOrientation' $MAN || sed -i 's|android:name=".MainActivity"|android:name=".MainActivity"\n            android:screenOrientation="portrait"|' $MAN
+grep -q 'android:scheme="in.eazybee.app"' $MAN || sed -i 's|</activity>|    <intent-filter>\n                <action android:name="android.intent.action.VIEW" />\n                <category android:name="android.intent.category.DEFAULT" />\n                <category android:name="android.intent.category.BROWSABLE" />\n                <data android:scheme="in.eazybee.app" android:host="auth" />\n            </intent-filter>\n        </activity>|' $MAN
+python3 "$ROOT/scripts/android-assets.py" android/app/src/main/res
+G=android/app/build.gradle
+sed -i -E "s/versionCode [0-9]+/versionCode $VC/; s/versionName \"[^\"]*\"/versionName \"$VN\"/" $G
+grep -q 'signingConfigs' $G || python3 - "$G" <<'PY'
+import sys; p=sys.argv[1]; s=open(p).read()
+s=s.replace("    buildTypes {\n        release {\n", "    signingConfigs {\n        release {\n            storeFile file(System.getenv('EB_KEYSTORE'))\n            storePassword System.getenv('EB_KEYSTORE_PASSWORD')\n            keyAlias System.getenv('EB_KEY_ALIAS') ?: 'eazybee'\n            keyPassword System.getenv('EB_KEYSTORE_PASSWORD')\n        }\n    }\n    buildTypes {\n        release {\n            signingConfig signingConfigs.release\n", 1)
+open(p,'w').write(s)
+PY
+cd android
+for a in 1 2 3; do ./gradlew --no-daemon -q assembleRelease && break || { echo "retry $a"; sleep 20; }; done
+OUT="$ROOT/dist/EazyBee-$VN.apk"; mkdir -p "$ROOT/dist"
+cp app/build/outputs/apk/release/app-release.apk "$OUT"
+BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+"$BT/apksigner" verify --print-certs "$OUT" | grep -E "Signer #1 certificate (DN|SHA-256)"
+sha256sum "$OUT"; ls -la "$OUT"

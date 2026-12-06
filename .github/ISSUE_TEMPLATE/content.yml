@@ -1,0 +1,10 @@
+name: Lesson or question error
+description: A fact, question, answer or story is wrong or unclear
+labels: [content]
+body:
+  - type: input
+    attributes: { label: Where, description: "Chapter, lesson and idea, e.g. Ch 4 · Magnets · Attraction and repulsion" }
+    validations: { required: true }
+  - type: textarea
+    attributes: { label: What is wrong and what it should say, description: Cite the NCERT Curiosity page if possible. }
+    validations: { required: true }

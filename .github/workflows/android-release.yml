@@ -1,0 +1,52 @@
+name: Android release
+# Push a tag like v2.0.3 (or run manually) to build a signed APK, attach it to a GitHub Release
+# and offer it to installed apps through the private update channel.
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      version_code: { description: 'Android versionCode (integer, must increase)', required: true }
+      version_name: { description: 'Version name, e.g. 2.0.3', required: true }
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+      SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+      SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+      EB_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      EB_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - uses: android-actions/setup-android@v3
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: npm ci
+      - name: Version
+        id: v
+        run: |
+          if [ -n "${{ inputs.version_name }}" ]; then echo "name=${{ inputs.version_name }}" >> $GITHUB_OUTPUT; echo "code=${{ inputs.version_code }}" >> $GITHUB_OUTPUT;
+          else N=${GITHUB_REF_NAME#v}; IFS=. read -r a b c <<< "$N"; echo "name=$N" >> $GITHUB_OUTPUT; echo "code=$((a*10000+b*100+c))" >> $GITHUB_OUTPUT; fi
+      - name: Narration audio (from the public voice cache)
+        run: node scripts/fetch-audio.mjs
+      - name: Signing key
+        run: echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/release.jks"
+      - name: Build signed APK
+        run: EB_KEYSTORE="$RUNNER_TEMP/release.jks" EB_VERSION_CODE=${{ steps.v.outputs.code }} EB_VERSION_NAME=${{ steps.v.outputs.name }} bash scripts/build-apk.sh
+      - name: GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.v.outputs.name }}
+          files: dist/EazyBee-${{ steps.v.outputs.name }}.apk
+          generate_release_notes: true
+      - name: Offer the update to installed apps
+        run: node scripts/publish-release.mjs dist/EazyBee-${{ steps.v.outputs.name }}.apk ${{ steps.v.outputs.code }} ${{ steps.v.outputs.name }} "See github.com/${{ github.repository }}/releases"
+      - run: rm -f "$RUNNER_TEMP/release.jks"
+        if: always()

@@ -1,0 +1,12 @@
+name: Bug report
+description: Something in the app or backend is broken
+labels: [bug]
+body:
+  - type: input
+    attributes: { label: App version, description: "Me → bottom of the page, e.g. 2.0.1" }
+    validations: { required: true }
+  - type: input
+    attributes: { label: Phone and Android version }
+  - type: textarea
+    attributes: { label: What happened, description: Steps, what you expected, what you saw. Screenshots help. }
+    validations: { required: true }

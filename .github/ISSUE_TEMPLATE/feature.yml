@@ -1,0 +1,7 @@
+name: Idea or feature
+description: Suggest a feature, season event or improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    attributes: { label: What and why, description: Who it helps (students, grown-ups, teachers) and how. }
+    validations: { required: true }

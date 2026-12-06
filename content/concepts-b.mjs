@@ -1,0 +1,205 @@
+// Concept layer for Chapters 7–12 (same format as concepts-a.mjs).
+export default {
+  c7s1: [
+    { id: 'c7s1.touch', name: 'Touch can fool us', sum: 'Our sense of touch cannot tell temperature reliably; a hand from cold water feels normal water as warm.', pre: [], rel: ['c1s2.method'], items: ['q0'],
+      teach: ['Put one hand in cold water and one in warm water.', 'Now put both in normal water. One hand feels warm, the other feels cold!', 'So touch can fool us. We need a thermometer.'],
+      quick: { q: 'Can touch tell temperature correctly?', o: ['No, it can fool us', 'Yes, always'], a: 0, why: 'The same water felt warm to one hand and cold to the other.' },
+      story: { bg: 'lab', cast: { a: ['waterGlass', 40, 56, 3], b: ['waterGlass', 120, 56, 3], c: ['waterGlass', 80, 56, 3], h: ['hand', 40, 30, 2], g: ['hand', 120, 30, 2] },
+        beats: [[0, 'in', 'a'], [0, 'in', 'b'], [0, 'tint', 'a', '#7FC8F8'], [0, 'tint', 'b', '#FF9F7F'], [0, 'in', 'h'], [0, 'in', 'g'], [1, 'in', 'c'], [1, 'move', 'h', 72, 30, 800], [1, 'move', 'g', 88, 30, 800], [1, 'say', 'h', 'warm?'], [1, 'say', 'g', 'cold?'], [2, 'caption', 'Touch can fool us']] } },
+    { id: 'c7s1.temp', name: 'Temperature and its scales', sum: 'Temperature tells how hot or cold something is; scales are Celsius (°C), Fahrenheit (°F) and Kelvin (K), and the SI unit is the kelvin.', pre: ['c7s1.touch'], rel: ['c5s1.units', 'c8s2.change'], items: ['q1', 'q2', 'q3', 'k0', 'k1', 'k2'],
+      teach: ['Temperature tells us how hot or cold something is.', 'We measure it with a thermometer, in degree Celsius, degree Fahrenheit or kelvin.', 'The SI unit of temperature is the kelvin, written K.'],
+      quick: { q: 'SI unit of temperature?', o: ['Kelvin', 'Celsius'], a: 0, why: 'Kelvin is the SI unit.' },
+      story: { bg: 'lab', cast: { t: ['thermo', 80, 50, 4] }, beats: [[0, 'in', 't'], [0, 'level', 't', 0.3], [0, 'level', 't', 0.8], [1, 'caption', '°C · °F · K'], [2, 'label', 't', 'SI unit: kelvin (K)']] } }
+  ],
+  c7s2: [
+    { id: 'c7s2.clinical', name: 'Clinical thermometer and body temperature', sum: 'A clinical thermometer measures body temperature; normal is about 37.0 °C or 98.6 °F; above that is fever.', pre: ['c7s1.temp'], rel: [], items: ['q0', 'q1', 'q3', 'k0', 'k1', 'k2'],
+      teach: ['A clinical thermometer measures body temperature.', 'Normal body temperature is about 37.0 °C, which is 98.6 °F.', 'A reading above that, like 40 °C, means fever.'],
+      quick: { q: 'Normal body temperature is about…', o: ['37.0 °C', '27.0 °C'], a: 0, why: '37.0 °C = 98.6 °F.' },
+      story: { bg: 'class', cast: { kid: ['bee:kiki', 56, 56, 1], t: ['thermo', 116, 50, 3] }, beats: [[0, 'in', 'kid'], [0, 'in', 't'], [1, 'level', 't', 0.55], [1, 'label', 't', '37.0 °C'], [2, 'level', 't', 0.85], [2, 'tint', 'kid', '#FFB0A0'], [2, 'label', 't', '40 °C fever']] } },
+    { id: 'c7s2.safe', name: 'Using a clinical thermometer safely', sum: 'Wash it before and after use, make sure it reads below normal, place it under the tongue for the set time, then read it.', pre: ['c7s2.clinical'], rel: [], items: ['q2'],
+      teach: ['Wash the thermometer before and after use.', 'Place it under the tongue for the set time, then read it. Digital ones show the number on a screen.'],
+      quick: { q: 'When should you clean a clinical thermometer?', o: ['Before and after use', 'Never'], a: 0, why: 'Cleaning keeps germs away.' },
+      story: { bg: 'class', cast: { t: ['thermo', 80, 50, 3] }, beats: [[0, 'in', 't'], [0, 'emit', 'bubbles', 80, 70, 8], [1, 'caption', 'Wash → measure → wash']] } }
+  ],
+  c7s3: [
+    { id: 'c7s3.lab', name: 'Laboratory thermometer', sum: 'A lab thermometer reads about –10 °C to 110 °C; keep it upright, read it while the bulb is in the liquid with the eye level to the top of the column.', pre: ['c7s1.temp', 'c5s2.correct'], rel: [], items: ['q0', 'q1', 'q2', 'q3', 'k0', 'k1', 'k2'],
+      teach: ['A laboratory thermometer usually reads from –10 °C to 110 °C.', 'Keep it upright and read it while the bulb is still in the water.', 'Keep your eye level with the top of the liquid. It is not used for the body because the reading changes once it is taken out.'],
+      quick: { q: 'Read a lab thermometer…', o: ['With the bulb still in the water', 'After taking it out'], a: 0, why: 'Out of the water, the reading changes quickly.' },
+      story: { bg: 'lab', cast: { g: ['beaker', 80, 64, 4], t: ['thermo', 80, 40, 3], e: ['bee:dash', 128, 40, 1] }, beats: [[0, 'in', 'g'], [0, 'in', 't'], [1, 'move', 't', 80, 52, 800], [1, 'level', 't', 0.6], [2, 'in', 'e'], [2, 'arrow', 116, 40, 90, 40]] } },
+    { id: 'c7s3.air', name: 'Air temperature', sum: 'Room thermometers show air temperature; weather reports give the day\'s maximum and minimum air temperature.', pre: ['c7s1.temp'], rel: ['c8s2.faster'], items: [],
+      teach: ['Room thermometers on walls show the air temperature.', 'Weather reports tell the maximum and minimum air temperature of the day.'],
+      quick: { q: 'Weather reports give the day\'s…', o: ['Maximum and minimum temperature', 'Body temperature'], a: 0, why: 'They report the highest and lowest air temperature.' },
+      story: { bg: 'sky', cast: { s: ['sun', 40, 24, 3], m: ['moon', 120, 24, 3], t: ['thermo', 80, 56, 3] }, beats: [[0, 'in', 't'], [1, 'in', 's'], [1, 'label', 's', 'max'], [1, 'in', 'm'], [1, 'label', 'm', 'min']] } }
+  ],
+  c8s1: [
+    { id: 'c8s1.evap', name: 'Evaporation and condensation', sum: 'Water turning into vapour is evaporation; vapour turning back into water is condensation.', pre: [], rel: ['c9s3.evap', 'c8s3.cycle'], items: ['q0', 'q1', 'q3', 'k0', 'k1'],
+      teach: ['Wet clothes dry because their water turns into vapour. That is evaporation.', 'A cold glass gets drops outside because vapour in the air turns into water. That is condensation.'],
+      quick: { q: 'Vapour turning into water is…', o: ['Condensation', 'Evaporation'], a: 0, why: 'Condensation is vapour becoming liquid.' },
+      story: { bg: 'sky', cast: { s: ['sun', 130, 20, 3], c: ['shirt', 50, 46, 3], g: ['waterGlass', 110, 66, 3] }, beats: [[0, 'in', 's'], [0, 'in', 'c'], [0, 'emit', 'vapor', 50, 40, 10], [1, 'in', 'g'], [1, 'tint', 'g', '#BFE8FF'], [1, 'emit', 'drip', 110, 66, 6]] } },
+    { id: 'c8s1.states', name: 'Three states of water', sum: 'Water exists as solid (ice), liquid (water) and gas (water vapour).', pre: ['c6s3.matter'], rel: ['c8s2.change'], items: ['q2', 'k2'],
+      teach: ['Water has three states: solid ice, liquid water and water vapour, a gas.'],
+      quick: { q: 'Ice is water in which state?', o: ['Solid', 'Gas'], a: 0, why: 'Ice is solid water.' },
+      story: { bg: 'lab', cast: { i: ['ice', 40, 60, 3], w: ['waterGlass', 80, 60, 3], v: ['cloud', 124, 46, 3] }, beats: [[0, 'in', 'i'], [0, 'label', 'i', 'Solid'], [0, 'in', 'w'], [0, 'label', 'w', 'Liquid'], [0, 'in', 'v'], [0, 'label', 'v', 'Gas']] } }
+  ],
+  c8s2: [
+    { id: 'c8s2.change', name: 'Melting and freezing', sum: 'Heating or cooling changes the state of water: solid to liquid is melting, liquid to solid is freezing.', pre: ['c8s1.states'], rel: ['c7s1.temp'], items: ['q0', 'k0'],
+      teach: ['Water changes its state on heating or cooling.', 'Solid to liquid is melting. Liquid to solid is freezing.'],
+      quick: { q: 'Ice turning into water is…', o: ['Melting', 'Freezing'], a: 0, why: 'Solid → liquid = melting.' },
+      story: { bg: 'kitchen', cast: { i: ['ice', 80, 56, 3], f: ['flame', 80, 80, 2] }, beats: [[0, 'in', 'i'], [1, 'in', 'f'], [1, 'grow', 'i', ['ice', 'drop'], 1500], [1, 'label', 'i', 'melting']] } },
+    { id: 'c8s2.faster', name: 'Faster evaporation', sum: 'Evaporation is faster with more exposed area, moving air, more heat and less humidity (water vapour in air).', pre: ['c8s1.evap'], rel: ['c1s2.method'], items: ['q1', 'q3', 'k1'],
+      teach: ['Spread-out clothes dry faster than folded ones: more exposed area.', 'Wind and heat speed up evaporation too.', 'Humidity is water vapour in the air. High humidity makes drying slower.'],
+      quick: { q: 'Clothes dry fastest on a…', o: ['Sunny, windy day', 'Humid, still day'], a: 0, why: 'Heat and moving air speed up evaporation.' },
+      story: { bg: 'sky', cast: { a: ['shirt', 50, 50, 3], b: ['shirt', 110, 56, 2] }, beats: [[0, 'in', 'a'], [0, 'in', 'b'], [0, 'label', 'a', 'spread'], [0, 'label', 'b', 'folded'], [1, 'emit', 'wind', 20, 40, 8], [1, 'emit', 'vapor', 50, 44, 10], [2, 'emit', 'drip', 110, 60, 3]] } },
+    { id: 'c8s2.cool', name: 'Evaporation causes cooling', sum: 'Evaporating water takes heat away, so sweat drying cools us and a clay surahi keeps water cool.', pre: ['c8s2.faster'], rel: [], items: ['q2', 'k2'],
+      teach: ['When water evaporates, it takes heat away. Evaporation causes cooling.', 'That is why drying sweat cools us, and a clay surahi keeps water cool.'],
+      quick: { q: 'Why does a clay surahi keep water cool?', o: ['Water evaporates from its surface', 'Clay is magnetic'], a: 0, why: 'Evaporation through the clay cools the water.' },
+      story: { bg: 'kitchen', cast: { s: ['pot', 80, 58, 4] }, beats: [[0, 'in', 's'], [0, 'emit', 'vapor', 80, 46, 10], [1, 'tint', 's', '#9FD8F5'], [1, 'caption', 'Evaporation = cooling']] } }
+  ],
+  c8s3: [
+    { id: 'c8s3.clouds', name: 'Clouds and rain', sum: 'Water vapour rises, cools and condenses into tiny droplets that form clouds; droplets join and fall as rain, hail or snow.', pre: ['c8s1.evap'], rel: [], items: ['q1', 'q2', 'k0', 'k2'],
+      teach: ['Water vapour rises and cools high up.', 'It condenses into tiny droplets, and they form clouds.', 'Droplets join, grow heavy and fall as rain, hail or snow.'],
+      quick: { q: 'Clouds are made of…', o: ['Tiny water droplets', 'Smoke'], a: 0, why: 'Clouds are condensed water vapour.' },
+      story: { bg: 'sky', cast: { c: ['cloud', 80, 24, 4] }, beats: [[0, 'emit', 'vapor', 80, 80, 12], [1, 'in', 'c'], [2, 'emit', 'rain', 80, 32, 16]] } },
+    { id: 'c8s3.cycle', name: 'The water cycle', sum: 'Water circulates between Earth\'s surface and the air by evaporation, condensation and rain: the water cycle.', pre: ['c8s3.clouds'], rel: ['c11s1.water'], items: ['q0', 'q3', 'k1'],
+      teach: ['Water evaporates, condenses into clouds and falls as rain, again and again.', 'This circulation of water between Earth and the air is the water cycle.'],
+      quick: { q: 'Which comes first in the water cycle?', o: ['Evaporation', 'Rain'], a: 0, why: 'Water must evaporate before clouds form.' },
+      story: { bg: 'sky', cast: { s: ['sun', 24, 20, 2], c: ['cloud', 110, 24, 3] }, beats: [[0, 'in', 's'], [0, 'emit', 'vapor', 40, 80, 8], [0, 'in', 'c'], [0, 'emit', 'rain', 110, 32, 10], [1, 'arrow', 40, 60, 100, 30], [1, 'arrow', 120, 40, 120, 76], [1, 'caption', 'The water cycle']] } }
+  ],
+  c9s1: [
+    { id: 'c9s1.handpick', name: 'Handpicking', sum: 'Handpicking removes unwanted solids from a mixture by hand using differences in size, colour and shape; useful when the unwanted part is small.', pre: [], rel: [], items: ['q1', 'k2'],
+      teach: ['Handpicking means picking out stones or husk by hand.', 'It works when they look different in size, colour or shape, and there are only a few.'],
+      quick: { q: 'Removing a few stones from rice is…', o: ['Handpicking', 'Filtration'], a: 0, why: 'The stones look different and are few.' },
+      story: { bg: 'kitchen', cast: { r: ['grain', 80, 64, 4], s: ['stone', 88, 60, 1], h: ['hand', 120, 30, 2] }, beats: [[0, 'in', 'r'], [0, 'in', 's'], [0, 'in', 'h'], [0, 'move', 'h', 92, 54, 800], [0, 'tap', 's', 'Pick the stone!'], [1, 'move', 's', 140, 20, 600]] } },
+    { id: 'c9s1.thresh', name: 'Threshing and winnowing', sum: 'Threshing beats stalks to free grains; winnowing uses wind to blow away lighter husk while heavier grains fall.', pre: ['c9s1.handpick'], rel: ['c11s1.air'], items: ['q0', 'q2', 'q3', 'k0', 'k1'],
+      teach: ['Threshing means beating the stalks to free the grains.', 'Winnowing lets the wind blow away the light husk.', 'The heavier grains fall straight down into a heap.'],
+      quick: { q: 'In winnowing, what does the wind carry away?', o: ['Light husk', 'Heavy grains'], a: 0, why: 'Husk is lighter than grain.' },
+      story: { bg: 'farm', cast: { s: ['stalk', 40, 60, 3], g: ['grain', 100, 30, 2] }, beats: [[0, 'in', 's'], [0, 'shake', 's'], [0, 'emit', 'spark', 40, 50, 6], [1, 'in', 'g'], [1, 'emit', 'husk', 100, 34, 12], [1, 'emit', 'wind', 70, 30, 6], [2, 'move', 'g', 100, 80, 900]] } }
+  ],
+  c9s2: [
+    { id: 'c9s2.sieve', name: 'Sieving', sum: 'A sieve separates solid particles of different sizes.', pre: [], rel: [], items: ['k2'],
+      teach: ['A sieve has small holes.', 'Small particles pass through, and bigger ones stay on top. This is sieving.'],
+      quick: { q: 'A sieve separates particles by…', o: ['Size', 'Colour'], a: 0, why: 'Only small particles fit through the holes.' },
+      story: { bg: 'kitchen', cast: { s: ['sieve', 80, 40, 4] }, beats: [[0, 'in', 's'], [1, 'shake', 's'], [1, 'emit', 'dots', 80, 52, 14]] } },
+    { id: 'c9s2.settle', name: 'Sedimentation and decantation', sum: 'Heavy insoluble bits settle at the bottom (sedimentation); tilting to pour off the liquid above is decantation.', pre: ['c6s3.soluble'], rel: [], items: ['q2', 'k0', 'k1'],
+      teach: ['Let muddy water stand. The heavy mud settles at the bottom: sedimentation.', 'Then tilt the vessel to pour the water off the top: decantation.'],
+      quick: { q: 'Pouring off water by tilting is…', o: ['Decantation', 'Sedimentation'], a: 0, why: 'Decant = pour off gently.' },
+      story: { bg: 'lab', cast: { b: ['beaker', 70, 60, 4], c: ['beaker', 124, 70, 3] }, beats: [[0, 'in', 'b'], [0, 'tint', 'b', '#B08A5A'], [0, 'emit', 'settle', 70, 50, 14], [1, 'in', 'c'], [1, 'spin', 'b', 40, 900], [1, 'emit', 'drip', 104, 60, 5]] } },
+    { id: 'c9s2.filter', name: 'Filtration', sum: 'A filter with tiny pores lets liquid through and holds back insoluble solids.', pre: ['c9s2.settle'], rel: [], items: ['q0', 'q1', 'q3'],
+      teach: ['A filter has tiny pores.', 'Water passes through, but insoluble bits stay behind. This is filtration.'],
+      quick: { q: 'Chalk powder in water can be separated by…', o: ['Filtration', 'Winnowing'], a: 0, why: 'Chalk is insoluble and is caught by the filter.' },
+      story: { bg: 'lab', cast: { f: ['funnel', 80, 40, 3], b: ['beaker', 80, 76, 3] }, beats: [[0, 'in', 'f'], [0, 'in', 'b'], [1, 'emit', 'drip', 80, 54, 8], [1, 'label', 'f', 'mud stays']] } }
+  ],
+  c9s3: [
+    { id: 'c9s3.evap', name: 'Evaporation to get salt', sum: 'Heating salty water (or leaving it in the Sun) evaporates the water and leaves the salt.', pre: ['c8s1.evap', 'c6s3.soluble'], rel: [], items: ['q0', 'q3', 'k1'],
+      teach: ['Salt dissolves in water, so filtering cannot separate it.', 'Heat the salty water or leave it in the Sun. The water evaporates and salt is left behind.'],
+      quick: { q: 'Salt from sea water is got by…', o: ['Evaporation', 'Sieving'], a: 0, why: 'The water leaves as vapour, salt stays.' },
+      story: { bg: 'sky', cast: { s: ['sun', 130, 20, 3], p: ['pan', 70, 66, 4], x: ['salt', 70, 62, 2] }, beats: [[0, 'in', 'p'], [1, 'in', 's'], [1, 'emit', 'vapor', 70, 56, 12], [1, 'in', 'x'], [1, 'label', 'x', 'salt']] } },
+    { id: 'c9s3.churn', name: 'Churning', sum: 'Stirring curd hard (churning) separates butter.', pre: [], rel: [], items: ['q1', 'k0'],
+      teach: ['Churning means stirring curd very fast.', 'The butter separates and floats up.'],
+      quick: { q: 'Butter is got from curd by…', o: ['Churning', 'Magnet'], a: 0, why: 'Fast stirring separates butter.' },
+      story: { bg: 'kitchen', cast: { c: ['curd', 80, 62, 4], b: ['butter', 80, 46, 2] }, beats: [[0, 'in', 'c'], [0, 'shake', 'c'], [1, 'in', 'b']] } },
+    { id: 'c9s3.magsep', name: 'Magnetic separation', sum: 'A magnet pulls magnetic materials like iron out of a mixture.', pre: ['c4s1.magnetic'], rel: ['c4s3.like'], items: ['q2', 'k2'],
+      teach: ['Mix iron powder with sawdust.', 'Move a magnet over it. The iron sticks to the magnet: magnetic separation.'],
+      quick: { q: 'Iron powder + sawdust: use a…', o: ['Magnet', 'Sieve'], a: 0, why: 'Only iron is magnetic.' },
+      story: { bg: 'lab', cast: { m: ['magnet', 80, 24, 3], s: ['sand', 80, 72, 4] }, beats: [[0, 'in', 's'], [1, 'in', 'm'], [1, 'move', 'm', 80, 48, 800], [1, 'emit', 'pull', 80, 70, 12]] } }
+  ],
+  c10s1: [
+    { id: 'c10s1.features', name: 'Features of living things', sum: 'Living things move, eat, grow, breathe, excrete, respond to stimuli, reproduce and die; without these a thing is non-living.', pre: [], rel: ['c2s1.biodiv'], items: ['q0', 'q2', 'q3', 'k0', 'k2'],
+      teach: ['Living things move, eat, grow, breathe, excrete, reproduce and die.', 'Removing waste from the body is called excretion.', 'If something has none of these features, it is non-living, like a stone.'],
+      quick: { q: 'A wooden log is…', o: ['Non-living', 'Living'], a: 0, why: 'It does not grow, breathe or reproduce.' },
+      story: { bg: 'sky', cast: { b: ['bird', 50, 40, 2], s: ['stone', 112, 76, 2] }, beats: [[0, 'in', 'b'], [0, 'move', 'b', 80, 30, 1500], [2, 'in', 's'], [2, 'label', 's', 'non-living']] } },
+    { id: 'c10s1.stimulus', name: 'Responding to stimuli', sum: 'Anything that makes a living thing respond, like touching a hot cup or stepping on a thorn, is a stimulus; plants such as touch-me-not respond too.', pre: ['c10s1.features'], rel: ['c10s2.growth'], items: ['q1', 'k1'],
+      teach: ['Something that makes a living thing respond is called a stimulus.', 'Touching a hot cup makes you pull back your hand. Plants respond too: touch-me-not leaves fold when touched.'],
+      quick: { q: 'Touch-me-not leaves fold when touched. The touch is a…', o: ['Stimulus', 'Habitat'], a: 0, why: 'A stimulus causes a response.' },
+      story: { bg: 'class', cast: { p: ['sprout', 70, 70, 3], s: ['sun', 130, 24, 2] }, beats: [[1, 'in', 'p'], [1, 'in', 's'], [1, 'spin', 'p', 20, 1500]] } }
+  ],
+  c10s2: [
+    { id: 'c10s2.germinate', name: 'Germination', sum: 'A seed with a seed coat germinates when it gets water, air and suitable light or dark conditions.', pre: ['c10s1.features'], rel: ['c2s2.dicot', 'c1s2.method'], items: ['q2', 'q3', 'k0', 'k1'],
+      teach: ['A seed has a protective seed coat.', 'It germinates, or sprouts, when it gets water, air and the right light or dark.', 'That is why grains are stored dry: without water, they cannot sprout.'],
+      quick: { q: 'Which does a seed need to germinate?', o: ['Water', 'A magnet'], a: 0, why: 'Water, air and suitable light/dark.' },
+      story: { bg: 'farm', cast: { s: ['seed', 80, 78, 3], d: ['drop', 80, 30, 2] }, beats: [[0, 'in', 's'], [1, 'in', 'd'], [1, 'move', 'd', 80, 70, 800], [1, 'grow', 's', ['seed', 'sprout'], 1500]] } },
+    { id: 'c10s2.growth', name: 'Roots down, shoots up', sum: 'During germination roots grow downwards and shoots grow upwards.', pre: ['c10s2.germinate'], rel: ['c10s1.stimulus'], items: ['q1', 'k2'],
+      teach: ['As the seed grows, the root grows downwards.', 'The shoot grows upwards, towards light.'],
+      quick: { q: 'Shoots grow…', o: ['Upwards', 'Downwards'], a: 0, why: 'Roots go down, shoots go up.' },
+      story: { bg: 'farm', cast: { s: ['sprout', 80, 66, 3] }, beats: [[0, 'in', 's'], [0, 'arrow', 80, 76, 80, 94], [1, 'arrow', 80, 54, 80, 30]] } },
+    { id: 'c10s2.cycle', name: 'Plant life cycle', sum: 'Seed → seedling → plant → flowers → new seeds, and the cycle continues.', pre: ['c10s2.growth'], rel: [], items: ['q0'],
+      teach: ['A seed becomes a seedling, then a young plant.', 'The plant flowers and makes new seeds. Those seeds grow again. That is the plant life cycle.'],
+      quick: { q: 'What comes after a seedling?', o: ['Young plant', 'Seed coat'], a: 0, why: 'Seedling grows into a young plant.' },
+      story: { bg: 'farm', cast: { a: ['seed', 30, 76, 2], b: ['sprout', 64, 72, 2], c: ['herb', 98, 68, 2], d: ['flower', 132, 66, 2] }, beats: [[0, 'in', 'a'], [0, 'in', 'b'], [0, 'arrow', 38, 76, 56, 76], [1, 'in', 'c'], [1, 'arrow', 72, 76, 90, 76], [1, 'in', 'd'], [1, 'arrow', 106, 76, 124, 76]] } }
+  ],
+  c10s3: [
+    { id: 'c10s3.mosquito', name: 'Mosquito life cycle', sum: 'A mosquito goes through egg, larva, pupa and adult; larvae and pupae live in water.', pre: ['c10s1.features'], rel: [], items: ['q0', 'k0'],
+      teach: ['A mosquito goes through four stages: egg, larva, pupa and adult.', 'The larva and pupa live in water. So removing stagnant water stops mosquitoes.'],
+      quick: { q: 'Which mosquito stage lives in water?', o: ['Larva', 'Adult'], a: 0, why: 'Larvae and pupae live in water.' },
+      story: { bg: 'pond', cast: { e: ['egg', 30, 78, 1], l: ['larva', 62, 84, 2], p: ['pupa', 96, 84, 2], a: ['mosquito', 132, 50, 2] }, beats: [[0, 'in', 'e'], [0, 'in', 'l'], [0, 'in', 'p'], [0, 'in', 'a'], [1, 'glow', 'l'], [1, 'glow', 'p']] } },
+    { id: 'c10s3.frog', name: 'Frog life cycle', sum: 'A frog goes from eggs (spawn) to tadpole (with a tail) to froglet to adult frog.', pre: ['c10s1.features'], rel: ['c2s3.habitat'], items: ['q1', 'q2', 'q3', 'k1', 'k2'],
+      teach: ['A frog lays a jelly-like cluster of eggs called spawn.', 'Eggs hatch into tadpoles, which swim with a tail.', 'Tadpoles grow legs and become froglets, then adult frogs. The tail disappears.'],
+      quick: { q: 'What comes after the tadpole?', o: ['Froglet', 'Egg'], a: 0, why: 'Tadpole → froglet → frog.' },
+      story: { bg: 'pond', cast: { e: ['egg', 30, 84, 2], t: ['tadpole', 70, 86, 2], g: ['frog', 120, 70, 3] }, beats: [[0, 'in', 'e'], [1, 'in', 't'], [1, 'move', 't', 90, 84, 1200], [2, 'in', 'g'], [2, 'move', 'g', 130, 64, 400]] } }
+  ],
+  c11s1: [
+    { id: 'c11s1.air', name: 'Air and wind', sum: 'Air is a mixture of gases (about 78% nitrogen, 21% oxygen, 1% others); moving air is wind, which can run windmills.', pre: ['c6s3.matter'], rel: ['c9s1.thresh'], items: ['q0', 'q2', 'q3', 'k0', 'k2'],
+      teach: ['Air is a mixture of gases: mostly nitrogen, then oxygen, and a little of others.', 'Moving air is called wind. It turns windmills and flies kites.'],
+      quick: { q: 'Moving air is called…', o: ['Wind', 'Cloud'], a: 0, why: 'Wind is air in motion.' },
+      story: { bg: 'sky', cast: { w: ['windmill', 60, 52, 4], k: ['kite', 124, 30, 2] }, beats: [[0, 'caption', '78% nitrogen · 21% oxygen'], [1, 'in', 'w'], [1, 'spin', 'w', 720, 2500], [1, 'emit', 'wind', 20, 40, 8], [1, 'in', 'k'], [1, 'sway', 'k', 2000]] } },
+    { id: 'c11s1.water', name: 'Saving water', sum: 'Water is precious; rainwater harvesting and old step-wells like the Bawadi store rain for later use.', pre: ['c8s3.cycle'], rel: [], items: ['q1', 'k1'],
+      teach: ['Water is precious for all living things.', 'Rainwater harvesting collects rain to use later. Old step-wells like the Bawadi stored water too.'],
+      quick: { q: 'Collecting rain for later use is…', o: ['Rainwater harvesting', 'Threshing'], a: 0, why: 'It saves rain for dry days.' },
+      story: { bg: 'sky', cast: { c: ['cloud', 70, 20, 3], h: ['house', 70, 66, 3], t: ['beaker', 120, 74, 3] }, beats: [[0, 'in', 'h'], [1, 'in', 'c'], [1, 'emit', 'rain', 70, 28, 10], [1, 'in', 't'], [1, 'arrow', 86, 66, 110, 72]] } }
+  ],
+  c11s2: [
+    { id: 'c11s2.sun', name: 'Energy from the Sun', sum: 'The Sun gives light and heat; solar cookers and solar panels use its energy, but they need sunshine.', pre: [], rel: ['c12s2.solar'], items: ['q0', 'q3', 'k0'],
+      teach: ['The Sun gives us light and heat.', 'Solar cookers and solar panels use the Sun\'s energy. But on cloudy days they work less.'],
+      quick: { q: 'A solar cooker uses…', o: ['The Sun\'s energy', 'Coal'], a: 0, why: 'It traps sunlight to cook.' },
+      story: { bg: 'sky', cast: { s: ['sun', 40, 24, 3], p: ['panel', 110, 66, 3] }, beats: [[0, 'in', 's'], [0, 'glow', 's'], [1, 'in', 'p'], [1, 'arrow', 50, 34, 100, 60], [1, 'emit', 'spark', 110, 60, 8]] } },
+    { id: 'c11s2.forest', name: 'Forests', sum: 'Forests give wood, fruits, medicines and homes to animals; trees take many years to grow, so cutting them harms us all.', pre: ['c2s3.habitat'], rel: ['c2s3.protect', 'c2s1.together'], items: ['q2', 'k2'],
+      teach: ['Forests give us wood, fruits and medicines, and they are home to many animals.', 'Trees take many years to grow, so forests cannot be regrown quickly.'],
+      quick: { q: 'Why is it hard to regrow forests quickly?', o: ['Trees take years to grow', 'Trees are heavy'], a: 0, why: 'Growth is slow.' },
+      story: { bg: 'forest', cast: { t: ['tree', 50, 48, 5], u: ['tree', 110, 50, 4], b: ['bird', 60, 26, 2] }, beats: [[0, 'in', 't'], [0, 'in', 'u'], [0, 'in', 'b'], [1, 'grow', 'u', ['sprout', 'shrub', 'tree'], 2500]] } },
+    { id: 'c11s2.soil', name: 'Soil, rocks and minerals', sum: 'Soil forms very slowly as rocks break down; earthworms loosen soil; roots hold soil, and cutting trees lets rain wash it away. Rocks and minerals are also resources.', pre: [], rel: ['c11s2.forest'], items: ['q1', 'k1'],
+      teach: ['Soil forms very slowly as rocks break down.', 'Earthworms turn and loosen the soil. Plant roots hold the soil in place.', 'Rocks and minerals are useful resources too.'],
+      quick: { q: 'Who are natural soil turners?', o: ['Earthworms', 'Magnets'], a: 0, why: 'Earthworms loosen soil.' },
+      story: { bg: 'farm', cast: { r: ['rock', 40, 70, 3], w: ['worm', 110, 86, 2] }, beats: [[0, 'in', 'r'], [0, 'emit', 'dots', 40, 80, 10], [1, 'in', 'w'], [1, 'move', 'w', 80, 88, 1500]] } }
+  ],
+  c11s3: [
+    { id: 'c11s3.fossil', name: 'Fossil fuels', sum: 'Coal, petroleum and natural gas are fossil fuels, formed from remains of plants and tiny organisms buried for millions of years.', pre: [], rel: ['c11s3.renew'], items: ['q1', 'k0'],
+      teach: ['Coal, petroleum and natural gas are fossil fuels.', 'They formed from remains of plants and tiny organisms buried for millions of years.'],
+      quick: { q: 'Which is a fossil fuel?', o: ['Coal', 'Wind'], a: 0, why: 'Coal formed from ancient plant remains.' },
+      story: { bg: 'farm', cast: { t: ['tree', 50, 40, 3], c: ['coal', 50, 86, 2] }, beats: [[0, 'in', 'c'], [1, 'in', 't'], [1, 'move', 't', 50, 86, 2000], [1, 'out', 't'], [1, 'caption', 'millions of years']] } },
+    { id: 'c11s3.renew', name: 'Renewable and non-renewable resources', sum: 'Renewable resources renew within a reasonable time (air, water, forests); non-renewable ones are limited (coal, petroleum, natural gas, minerals). Human-made resources are made by people.', pre: ['c11s3.fossil'], rel: ['c3s4.miles'], items: ['q0', 'q2', 'q3', 'k1', 'k2'],
+      teach: ['Renewable resources get renewed in a reasonable time, like air, water and forests.', 'Non-renewable resources are limited and run out, like coal, petroleum and natural gas.', 'Things made by people, like machines, are human-made resources. Use all resources wisely!'],
+      quick: { q: 'Petroleum is…', o: ['Non-renewable', 'Renewable'], a: 0, why: 'It takes millions of years to form.' },
+      story: { bg: 'sky', cast: { w: ['drop', 40, 50, 3], c: ['coal', 120, 50, 3] }, beats: [[0, 'in', 'w'], [0, 'label', 'w', 'renewable'], [1, 'in', 'c'], [1, 'label', 'c', 'runs out'], [2, 'caption', 'Use resources wisely']] } }
+  ],
+  c12s1: [
+    { id: 'c12s1.const', name: 'Stars and constellations', sum: 'Groups of stars that seem to form patterns are constellations, like Orion the hunter; Sirius near Orion is the brightest star in the night sky.', pre: [], rel: ['c12s3.galaxy'], items: ['q0', 'q1', 'k0', 'k2'],
+      teach: ['Groups of stars that seem to make patterns are called constellations.', 'Orion looks like a hunter. Near it is Sirius, the brightest star in the night sky.'],
+      quick: { q: 'The brightest star in the night sky is…', o: ['Sirius', 'The Pole Star'], a: 0, why: 'Sirius outshines all others at night.' },
+      story: { bg: 'night', cast: { a: ['star', 50, 20, 1], b: ['star', 70, 24, 1], c: ['star', 58, 44, 1], d: ['star', 62, 50, 1], e: ['star', 66, 56, 1], f: ['star', 48, 76, 1], g: ['star', 78, 74, 1], s: ['star', 120, 82, 2] },
+        beats: [[0, 'in', 'a'], [0, 'in', 'b'], [0, 'in', 'c'], [0, 'in', 'd'], [0, 'in', 'e'], [0, 'in', 'f'], [0, 'in', 'g'], [0, 'line', [[50, 20], [58, 44], [48, 76]], '#FFE07A'], [0, 'line', [[70, 24], [66, 56], [78, 74]], '#FFE07A'], [1, 'label', 'd', 'Orion'], [1, 'in', 's'], [1, 'glow', 's'], [1, 'label', 's', 'Sirius']] } },
+    { id: 'c12s1.pole', name: 'The Pole Star and Saptarishi', sum: 'The Big Dipper is Saptarishi in India; the Pole Star (Dhruva tara) stays nearly still in the north and helps find north.', pre: ['c12s1.const'], rel: ['c4s2.compass'], items: ['q2', 'q3', 'k1'],
+      teach: ['The Big Dipper is called Saptarishi in India.', 'The Pole Star, Dhruva tara, stays nearly still in the northern sky.', 'Other stars seem to circle around it, so it helps us find north.'],
+      quick: { q: 'Which star helps us find north?', o: ['Pole Star', 'Sirius'], a: 0, why: 'It stays nearly still in the north.' },
+      story: { bg: 'night', cast: { p: ['star', 80, 30, 2], q: ['star', 110, 50, 1], r: ['star', 120, 62, 1], s: ['star', 104, 70, 1] }, beats: [[0, 'in', 'q'], [0, 'in', 'r'], [0, 'in', 's'], [1, 'in', 'p'], [1, 'glow', 'p'], [1, 'label', 'p', 'Pole Star · North'], [2, 'orbit', 'q', 80, 30, 32, 4000], [2, 'orbit', 'r', 80, 30, 48, 4000]] } }
+  ],
+  c12s2: [
+    { id: 'c12s2.solar', name: 'The Sun and planets', sum: 'The Sun is a star; eight planets revolve around it: Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, Neptune. Earth goes around the Sun in about a year.', pre: [], rel: ['c11s2.sun'], items: ['q0', 'q1', 'k0'],
+      teach: ['The Sun is a star. It gives heat and light.', 'Eight planets go around it: Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus and Neptune.', 'Earth goes around the Sun in about one year.'],
+      quick: { q: 'Which planet is third from the Sun?', o: ['Earth', 'Mars'], a: 0, why: 'Mercury, Venus, then Earth.' },
+      story: { bg: 'space', cast: { s: ['sun', 80, 50, 3], m: ['planet', 104, 50, 1], v: ['planet', 114, 50, 1], e: ['earth', 126, 50, 1] }, beats: [[0, 'in', 's'], [0, 'glow', 's'], [1, 'in', 'm'], [1, 'in', 'v'], [1, 'in', 'e'], [1, 'orbit', 'm', 80, 50, 24, 2000], [1, 'orbit', 'v', 80, 50, 34, 3200], [2, 'orbit', 'e', 80, 50, 46, 5000], [2, 'label', 'e', 'Earth']] } },
+    { id: 'c12s2.moon', name: 'Satellites, asteroids and comets', sum: 'Objects that move around planets are satellites; the Moon is Earth\'s natural satellite. Asteroids lie between Mars and Jupiter; comets have long tails.', pre: ['c12s2.solar'], rel: [], items: ['q2', 'q3', 'k1', 'k2'],
+      teach: ['Objects that go around planets are called satellites. The Moon is Earth\'s natural satellite.', 'Rocky asteroids lie between Mars and Jupiter.', 'Comets have long, glowing tails.'],
+      quick: { q: 'Earth\'s natural satellite is the…', o: ['Moon', 'Sun'], a: 0, why: 'The Moon goes around the Earth.' },
+      story: { bg: 'space', cast: { e: ['earth', 70, 50, 2], m: ['moon', 96, 50, 1], c: ['comet', 20, 16, 2] }, beats: [[0, 'in', 'e'], [0, 'in', 'm'], [0, 'orbit', 'm', 70, 50, 26, 3000], [1, 'emit', 'dots', 120, 50, 12], [2, 'in', 'c'], [2, 'move', 'c', 150, 40, 2500]] } }
+  ],
+  c12s3: [
+    { id: 'c12s3.galaxy', name: 'The Milky Way and the Universe', sum: 'The Milky Way (Akash Ganga) is our home galaxy of countless stars; the Solar System is a tiny part of it, and the Universe has countless galaxies.', pre: ['c12s1.const', 'c12s2.solar'], rel: [], items: ['q0', 'q1', 'q2', 'k0', 'k1'],
+      teach: ['On a dark night, a faint band of light crosses the sky. It is our galaxy, the Milky Way.', 'In India it is called Akash Ganga. Our Solar System is a tiny part of it.', 'The Universe has countless galaxies!'],
+      quick: { q: 'Our home galaxy is the…', o: ['Milky Way', 'Big Dipper'], a: 0, why: 'Also called Akash Ganga.' },
+      story: { bg: 'night', cast: { g: ['galaxy', 80, 50, 5] }, beats: [[0, 'in', 'g'], [0, 'spin', 'g', 30, 3000], [1, 'label', 'g', 'Akash Ganga'], [2, 'emit', 'spark', 80, 50, 20]] } },
+    { id: 'c12s3.day', name: 'Why no stars by day', sum: 'Stars are in the sky by day too, but bright sunlight hides them.', pre: ['c12s1.const'], rel: [], items: ['q3', 'k2'],
+      teach: ['Stars are in the sky during the day too.', 'But sunlight is so bright that it hides them.'],
+      quick: { q: 'Why can\'t we see stars by day?', o: ['Sunlight hides them', 'They switch off'], a: 0, why: 'The Sun is far brighter.' },
+      story: { bg: 'sky', cast: { s: ['sun', 80, 30, 3], a: ['star', 40, 20, 1], b: ['star', 120, 24, 1] }, beats: [[0, 'in', 'a'], [0, 'in', 'b'], [1, 'in', 's'], [1, 'glow', 's'], [1, 'fade', 'a'], [1, 'fade', 'b']] } }
+  ]
+};
