@@ -1,5 +1,5 @@
 // Extra 12×12 pixel sprites for concept stories, assignments and costumes (same palette as pixel.js).
-import { addArt } from './pixel.js';
+import { addArt, addArt24 } from './pixel.js';
 const _ = '............';
 export const SPRITES = {
   beaker: [_, '..kkkkkkkk..', '...kw...k...', '...kw...k...', '...k....k...', '..k......k..', '..kbbbbbbk..', '.kbcbbbbbbk.', '.kbbbbbcbbk.', '.kbbbbbbbbk.', '..kkkkkkkk..', _],
@@ -67,3 +67,5 @@ export const SPRITES = {
   cape: ['.kkkkkkkkkk.', 'krrrrrrrrrrk', 'krrrrrrrrrrk', 'krRrrrrrrRrk', 'krrrrrrrrrrk', 'krrrRrrRrrrk', 'krrrrrrrrrrk', 'krRrrrrrrRrk', 'krrrrrrrrrrk', 'krrRrrrrRrrk', '.kkkkkkkkkk.', _]
 };
 addArt(SPRITES);
+// Hand-drawn 24×24 worm (sprite audit): the automatic upgrade breaks its one-pixel body into speckle.
+addArt24({ worm: ['........................', '........................', '........................', '........................', '........................', '........................', '........................', '........................', '........................', '........................', '........................', '........................', '........................', '........................', '..pppppp......ppppppkk..', '..pppppp......ppppppkk..', 'pppp..pppp..pppp........', 'pppp..pppp..pppp........', '........pppppp..........', '........pppppp..........', '........................', '........................', '........................', '........................'] });

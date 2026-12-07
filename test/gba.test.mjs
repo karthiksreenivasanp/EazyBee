@@ -107,3 +107,15 @@ test('a shaded sprite stays small: at most 16 elements', () => {
   const svg = px('honey', 34);
   assert.ok((svg.match(/<(path|rect)/g) || []).length <= 16, svg.length);
 });
+
+// Sprite audit (Task 9): automatic shading breaks one-pixel diagonals into single-pixel colour speckle (about a
+// quarter of their pixels); check, cross and worm read worse than their 12×12 originals, so they get hand-drawn
+// 24×24 art. Speckle = a painted pixel with no same-coloured pixel beside it.
+import '../public/sprites2.js';
+const speckle = g => { let p = 0, s = 0;
+  for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) { const c = g[y][x]; if (!c) continue; p++;
+    if (![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => g[y + dy]?.[x + dx] === c)) s++; }
+  return s / p; };
+test('check, cross and worm are drawn clean at 24×24 (under 5% speckle)', () => {
+  for (const name of ['check', 'cross', 'worm']) assert.ok(speckle(cellsOf(px(name, 48), 24, 24)) < 0.05, name);
+});

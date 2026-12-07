@@ -66,7 +66,11 @@ const ART = {
 };
 
 const cache = new Map();
-const ART24 = {};
+// Hand-drawn 24×24 art (sprite audit): the automatic upgrade speckles these one-pixel diagonals.
+const ART24 = {
+  check: ['........................', '........................', '....................YYkk', '....................ggkk', '..................YYggkk', '..................ggggkk', '................YYggkk..', '................ggggkk..', '..YYkk........YYggkk....', '..ggkk........ggggkk....', '..ggggkk....YYggkk......', '..ggggkk....ggggkk......', '....ggggkkYYggkk........', '....ggggkkggggkk........', '......ggggggkk..........', '......ggggggkk..........', '........ggkk............', '........ggkk............', '........................', '........................', '........................', '........................', '........................', '........................'],
+  cross: ['........................', '........................', '..ppkk............ppkk..', '..rrkk............rrkk..', '..rrrrkk........pprrkk..', '..rrrrkk........rrrrkk..', '....rrrrkk....pprrkk....', '....rrrrkk....rrrrkk....', '......rrrrkkpprrkk......', '......rrrrkkrrrrkk......', '........rrrrrrkk........', '........rrrrrrkk........', '......pprrkkrrrrkk......', '......rrrrkkrrrrkk......', '....pprrkk....rrrrkk....', '....rrrrkk....rrrrkk....', '..pprrkk........rrrrkk..', '..rrrrkk........rrrrkk..', '..rrkk............rrkk..', '..rrkk............rrkk..', '........................', '........................', '........................', '........................']
+};
 export function addArt(o) { Object.assign(ART, o); cache.clear(); }
 // Hand-drawn 24×24 replacements for sprites the automatic upgrade renders badly; drawn as-is, already shaded.
 export function addArt24(o) { Object.assign(ART24, o); cache.clear(); }
