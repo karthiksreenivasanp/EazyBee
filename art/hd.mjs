@@ -1004,16 +1004,6 @@ export const HD = { seed, sprout, tree, leafNet, leafPar, shrub, herb, flower, g
   magnet, magnifier, sun, star, cloud, moon, earth, planet, stone, rock, drop, flame, orange, carrot, waterGlass, beaker, thermo, nail, compass,
   ruler, glass, hand, sieve, iodine, ice, galaxy, coal, clip, wheel, bulb, book, swing, pen, car,
   butter, plank, shirt, bread, pan, milk, paper, sugar, house, eraser, bottle, sand };
-// Idle motion on the stage (skin.css .idle-*): plants sway from the ground, objects bob, sky things drift or
-// float, light sources pulse, the frog hops, the galaxy turns; heavy or rooted things rest.
-const IDLE = {
-  sway: 'sprout tree leafNet leafPar shrub herb flower grain millet stalk',
-  rest: 'taproot fibrous stone rock house sand coal plank glass pan swing',
-  float: 'moon earth planet fish tadpole mosquito',
-  drift: 'cloud', pulse: 'sun star flame bulb', hop: 'frog', spin: 'galaxy'
-};
-for (const [m, names] of Object.entries(IDLE)) for (const n of names.split(' ')) HD[n].idle = m;
-for (const n of Object.keys(HD)) HD[n].idle ||= 'bob';
 const frames = new Map();
 export const hasHD = n => !!HD[n];
 export function hdFrames(n) {

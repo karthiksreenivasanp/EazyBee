@@ -72,11 +72,9 @@ test('hdSVG draws a frame as crisp pixels at the asked size', () => {
   assert.match(svg, /viewBox="0 0 32 32"/); assert.match(svg, /width="48"/); assert.match(svg, /crispEdges/);
 });
 
-test('every detailed sprite has an idle motion, so a scene never stands still', () => {
-  const MOTIONS = ['sway', 'bob', 'float', 'drift', 'pulse', 'hop', 'spin', 'rest'];
-  for (const n of Object.keys(HD)) assert.ok(MOTIONS.includes(HD[n].idle), `${n}: ${HD[n].idle}`);
-  for (const n of ['tree', 'flower', 'grain']) assert.equal(HD[n].idle, 'sway', n);
-  assert.equal(HD.frog.idle, 'hop'); assert.equal(HD.cloud.idle, 'drift'); assert.equal(HD.sun.idle, 'pulse');
+test('how a picture moves is decided by where it is on the stage (env.js), not fixed per picture', async () => {
+  for (const n of Object.keys(HD_DATA)) assert.equal(HD_DATA[n].i, undefined, n);
+  assert.equal((await import('../public/hdart.js')).hdIdle, undefined);
 });
 
 test('the galaxy is a glowing spiral disk, brightest at its core', () => {

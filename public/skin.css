@@ -264,38 +264,81 @@ button.chip:active { transform: translateY(var(--apx)); filter: none; }
 @keyframes hdAlt1 { 0% { visibility: hidden; } 50% { visibility: visible; } }
 .rc-art svg, .hub-head > svg { image-rendering: pixelated; }
 
-/* ---------- a lively stage: idle motion for every actor, moving backdrops, an opening iris ---------- */
-/* transform and opacity only, so the browser can move them without repainting; reduced motion stops them all */
+/* ---------- a living stage: each thing sits in its place and moves the way it does there (public/env.js) ---------- */
+/* transform and opacity only, so the browser moves them without repainting; reduced motion stops them all */
 .stage.st-in { animation: stIn .5s cubic-bezier(.2, .7, .3, 1); }
 @keyframes stIn { from { clip-path: circle(0% at 50% 58%); } to { clip-path: circle(75% at 50% 58%); } }
-.stage .idle { display: block; width: 100%; height: 100%; will-change: transform; }
-.idle-bob { animation: idBob 2.6s ease-in-out infinite var(--d, 0s); }
-.idle-sway { transform-origin: 50% 94%; animation: idSway 3.2s ease-in-out infinite alternate var(--d, 0s); }
-.idle-float { animation: idFloat 5.5s ease-in-out infinite var(--d, 0s); }
-.idle-drift { animation: idDrift 9s ease-in-out infinite alternate var(--d, 0s); }
-.idle-pulse { animation: idPulse 1.8s ease-in-out infinite alternate var(--d, 0s); }
-.idle-hop { transform-origin: 50% 100%; animation: idHop 4.2s ease-out infinite var(--d, 0s); }
-.idle-spin { animation: idSpin 48s linear infinite var(--d, 0s); }
-@keyframes idBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4%); } }
-@keyframes idSway { from { transform: skewX(-4deg); } to { transform: skewX(4deg); } }      /* shear keeps pixel rows level */
-@keyframes idFloat { 0%, 100% { transform: translate(0, 0); } 33% { transform: translate(2%, -3%); } 66% { transform: translate(-2%, -1%); } }
-@keyframes idDrift { from { transform: translateX(-6%); } to { transform: translateX(6%); } }
-@keyframes idPulse { from { transform: scale(1); } to { transform: scale(1.07); } }
-@keyframes idHop { 0%, 70%, 100% { transform: none; } 77% { transform: translateY(-16%) scale(.95, 1.05); } 85% { transform: translateY(0) scale(1.07, .92); } 91% { transform: none; } }
-@keyframes idSpin { to { transform: rotate(360deg); } }
-.st-amb { position: absolute; z-index: 1; pointer-events: none; overflow: hidden; }
-.st-amb > i { position: absolute; display: block; will-change: transform, opacity; }
-.st-amb svg { display: block; width: 100%; height: 100%; }
-.amb-cloud { opacity: .9; animation: ambAcross var(--t) linear infinite var(--d); }
-.amb-bird { animation: ambAcross var(--t) linear infinite var(--d), ambWave 2.4s ease-in-out infinite; }
-.amb-bird .hd-anim { --hd-a0: hdAlt0 .36s; --hd-a1: hdAlt1 .36s; }
-@keyframes ambAcross { from { translate: 0 0; } to { translate: var(--x) 0; } }
-@keyframes ambWave { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-40%); } }
-.amb-star { background: #FFFFFF; animation: ambTwinkle var(--t) ease-in-out infinite alternate var(--d); }
-@keyframes ambTwinkle { from { opacity: .15; } to { opacity: 1; } }
-.amb-ripple { background: rgba(255, 255, 255, .55); animation: ambRipple var(--t) ease-in-out infinite var(--d); }
-@keyframes ambRipple { 0%, 100% { opacity: 0; transform: scaleX(.4); } 50% { opacity: 1; transform: scaleX(1); } }
-.amb-bubble { border: 1px solid rgba(255, 255, 255, .8); border-radius: 50%; animation: ambRise var(--t) ease-in infinite var(--d); }
-@keyframes ambRise { from { opacity: 0; transform: translateY(0); } 20% { opacity: 1; } to { opacity: 0; transform: translateY(-900%); } }
-.amb-mote { background: rgba(255, 246, 214, .8); animation: ambMote var(--t) ease-in-out infinite alternate var(--d); }
-@keyframes ambMote { from { opacity: .1; transform: translate(0, 0); } to { opacity: .8; transform: translate(150%, -400%); } }
+.stage .a-body { position: relative; }
+.stage .idle { display: block; width: 100%; height: 100%; }
+.actor > .a-shadow, .actor > .a-line, .actor > .a-ripple { position: absolute; display: block; pointer-events: none; }
+.actor > [hidden] { display: none; }
+/* contact shadow on the real surface: on the ground, the floor, a bench or a shelf */
+.a-shadow { left: 19%; width: 62%; height: 7%; translate: 0 -50%; border-radius: 50%; background: rgba(43, 29, 14, .24); }
+/* a clothesline the washing hangs from, with two pegs */
+.a-line { left: -30%; width: 160%; height: max(2px, 1.4%); translate: 0 -50%; background: #6B4423; }
+.a-line::before, .a-line::after { content: ''; position: absolute; top: -150%; width: 4%; height: 400%; background: #C58B4E; }
+.a-line::before { left: 38%; } .a-line::after { left: 58%; }
+/* where something sits in the water, the surface rings around it */
+.a-ripple { left: 8%; width: 84%; height: 9%; translate: 0 -50%; border: max(1px, .6%) solid rgba(255, 255, 255, .75); border-radius: 50%; animation: shRipple 2.6s ease-out infinite var(--d, 0s); }
+@keyframes shRipple { from { transform: scale(.55); opacity: .9; } to { transform: scale(1.15); opacity: 0; } }
+
+[data-behaviour] .idle { will-change: transform; }
+[data-behaviour=sway] .idle { transform-origin: 50% 94%; animation: bhSway 3.2s ease-in-out infinite alternate var(--d, 0s); }       /* wind */
+[data-behaviour=hop] .idle { transform-origin: 50% 100%; animation: bhHop 4.2s ease-out infinite var(--d, 0s); }
+[data-behaviour=hop] .a-shadow { animation: shHop 4.2s ease-out infinite var(--d, 0s); }                                    /* shadow stays down */
+[data-behaviour=paddle] .idle { animation: bhPaddle 3s ease-in-out infinite var(--d, 0s); }
+[data-behaviour=crawl] .idle { animation: bhCrawl 9s linear infinite var(--d, 0s); }
+[data-behaviour=swim] .idle { animation: bhSwim 8s ease-in-out infinite var(--d, 0s); }
+[data-behaviour=wiggle] .idle { transform-origin: 50% 80%; animation: bhWiggle .9s ease-in-out infinite alternate var(--d, 0s); }
+[data-behaviour=fly] .idle { animation: bhFly 4.4s ease-in-out infinite var(--d, 0s); }
+[data-behaviour=peck] .idle { transform-origin: 50% 92%; animation: bhPeck 3.6s ease-in-out infinite var(--d, 0s); }
+[data-behaviour=stand] .idle { transform-origin: 50% 100%; animation: bhBreathe 3.4s ease-in-out infinite alternate var(--d, 0s); }
+[data-behaviour=glow] .idle { animation: bhGlow 2.4s ease-in-out infinite alternate var(--d, 0s); }
+[data-behaviour=glow]::before { content: ''; position: absolute; inset: -8%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 236, 150, .55), rgba(255, 236, 150, 0)); animation: shHalo 2.4s ease-in-out infinite alternate var(--d, 0s); }
+[data-behaviour=spin] .idle { animation: bhSpin 48s linear infinite var(--d, 0s); }
+[data-behaviour=drift] .idle { animation: bhDrift 9s ease-in-out infinite alternate var(--d, 0s); }
+[data-behaviour=float] .idle { animation: bhFloat 6s ease-in-out infinite var(--d, 0s); }
+[data-behaviour=hover] .idle { animation: bhHover 3.4s ease-in-out infinite var(--d, 0s); }
+[data-behaviour=hover] .a-shadow { animation: shHover 3.4s ease-in-out infinite var(--d, 0s); }                             /* higher: smaller */
+[data-behaviour=bob] .idle { animation: bhPaddle 2.4s ease-in-out infinite var(--d, 0s); }
+[data-behaviour=hang] .idle { transform-origin: 50% 8%; animation: bhHang 2.8s ease-in-out infinite alternate var(--d, 0s); }  /* swings on the line */
+[data-behaviour=perch] .idle { transform-origin: 50% 90%; animation: bhPerch 5.2s ease-in-out infinite var(--d, 0s); }        /* looks about */
+[data-behaviour=flutter] .idle { animation: bhFlutter 1.7s ease-in-out infinite alternate var(--d, 0s); }
+[data-kind=kite]::after { content: ''; position: absolute; left: 50%; top: 82%; width: max(1px, .8%); height: 120%; background: rgba(255, 255, 255, .8); transform-origin: 50% 0; rotate: 28deg; }   /* the kite string */
+[data-facing=right][data-behaviour=crawl] .idle, [data-facing=right][data-behaviour=swim] .idle { animation-direction: reverse; }
+/* things set down indoors, or resting on the ground, keep still: [data-behaviour=rest] has no motion */
+
+@keyframes bhSway { from { transform: skewX(-3.5deg); } to { transform: skewX(3.5deg); } }      /* shear keeps pixel rows level */
+@keyframes bhHop { 0%, 70%, 100% { transform: none; } 77% { transform: translateY(-18%) scale(.95, 1.05); } 85% { transform: translateY(0) scale(1.08, .9); } 91% { transform: none; } }
+@keyframes shHop { 0%, 70%, 91%, 100% { transform: none; opacity: 1; } 77% { transform: scale(.6); opacity: .55; } }
+@keyframes bhPaddle { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(3%) rotate(-2deg); } }
+/* crawling and swimming: go one way, turn round, come back (sprites face left; right-facing ones run in reverse) */
+@keyframes bhCrawl { 0% { transform: translateX(7%); } 46% { transform: translateX(-7%); } 50% { transform: translateX(-7%) scaleX(-1); } 96% { transform: translateX(7%) scaleX(-1); } 100% { transform: translateX(7%); } }
+@keyframes bhSwim { 0% { transform: translate(12%, 0); } 12% { transform: translate(6%, -3%); } 24% { transform: translate(0, 0); } 36% { transform: translate(-6%, 3%); } 46% { transform: translate(-12%, 0); }
+  50% { transform: translate(-12%, 0) scaleX(-1); } 62% { transform: translate(-6%, -3%) scaleX(-1); } 74% { transform: translate(0, 0) scaleX(-1); } 86% { transform: translate(6%, 3%) scaleX(-1); } 96% { transform: translate(12%, 0) scaleX(-1); } 100% { transform: translate(12%, 0); } }
+@keyframes bhWiggle { from { transform: skewX(-6deg) translateX(-2%); } to { transform: skewX(6deg) translateX(2%); } }
+@keyframes bhFly { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(7%, -5%); } 50% { transform: translate(0, -1%); } 75% { transform: translate(-7%, -5%); } }
+@keyframes bhPeck { 0%, 62%, 100% { transform: none; } 68% { transform: rotate(-16deg); } 72% { transform: none; } 78% { transform: rotate(-16deg); } 82% { transform: none; } }
+@keyframes bhBreathe { from { transform: scaleY(1); } to { transform: scaleY(1.025); } }
+@keyframes bhGlow { from { transform: scale(1); } to { transform: scale(1.04); } }
+@keyframes shHalo { from { transform: scale(.85); opacity: .55; } to { transform: scale(1.15); opacity: 1; } }
+@keyframes bhSpin { to { transform: rotate(360deg); } }
+@keyframes bhDrift { from { transform: translateX(-6%); } to { transform: translateX(6%); } }
+@keyframes bhFloat { 0%, 100% { transform: translate(0, 0); } 33% { transform: translate(2%, -3%); } 66% { transform: translate(-2%, -1%); } }
+@keyframes bhHover { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4%); } }
+@keyframes shHover { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(.82); opacity: .7; } }
+@keyframes bhHang { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+@keyframes bhPerch { 0%, 36%, 100% { transform: none; } 40%, 74% { transform: scaleX(-1); } 54% { transform: scaleX(-1) rotate(-10deg); } 58% { transform: scaleX(-1); } 86% { transform: rotate(-10deg); } 90% { transform: none; } }
+@keyframes bhFlutter { from { transform: rotate(-9deg) translate(-2%, 1%); } to { transform: rotate(7deg) translate(2%, -2%); } }
+
+/* the backdrop's own moving parts: clouds drift with the wind, water glints shimmer, stars twinkle */
+.st-layer { position: absolute; z-index: 1; overflow: hidden; pointer-events: none; }
+.st-layer img { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.st-clouds .ly-strip { position: absolute; inset: 0 auto 0 0; width: 200%; height: 100%; display: flex; animation: lyDrift 110s linear infinite; will-change: transform; }
+.st-clouds .ly-strip img { position: static; width: 50%; }
+@keyframes lyDrift { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.st-water img:nth-child(1), .st-stars img:nth-child(1) { animation: lyA 1.8s steps(1) infinite; }
+.st-water img:nth-child(2), .st-stars img:nth-child(2) { animation: lyB 1.8s steps(1) infinite; }
+.st-stars img { animation-duration: 2.6s !important; }
+@keyframes lyA { 0% { opacity: 1; } 50% { opacity: 0; } }
+@keyframes lyB { 0% { opacity: 0; } 50% { opacity: 1; } }

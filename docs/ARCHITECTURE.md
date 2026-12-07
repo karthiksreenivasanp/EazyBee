@@ -111,12 +111,18 @@ A visual layer on top of the unchanged screens. `index.html` loads `skin.css` af
 * Routes that wait on the server after a session (quiz, recall, class) register `leaving()` from `ui.js` and stop if
   the student has already moved to another screen, so a late reply cannot cover it.
 
-## 12. Detailed lesson art, a lively stage, music, and the mentor's knowledge base
+## 12. Detailed lesson art, a living stage, music, and the mentor's knowledge base
 * Art: `art/hd.mjs` draws 71 sprites (32×32, frames for animals) → `npm run art` → `public/hd-data.js`
   (palette + one character per pixel, 93 KB). `public/hdart.js` turns them into SVG (`artHTML`) for the stage,
   lesson header, recap card, flashcards and home path; anything without a detailed version uses the 24×24 icon.
-* Stage: `scene.js` wraps every actor in an idle wrapper (`.idle-*` in skin.css) inside `.a-body`, so idle motion
-  never fights story moves; `ambient.js` adds a moving layer over the backdrop; each new scene opens with an iris.
+* Stage: `env.js` works out where each actor really is in its backdrop (ground, floor, bench or shelf, in front of
+  a wall, in the air, up a tree, under water or half in it, in space) and what kind of thing it is, and so how it
+  idles: plants sway in one wind outdoors, fish swim and turn, frogs hop (their shadow stays down), birds perch or
+  fly, washing swings on a line, things set on a bench keep still. `scene.js` puts the contact shadow on the real
+  surface, shows submerged parts through the water, and plays the idle on a wrapper inside `.a-body` so it never
+  fights story moves. Entrances follow the kind (plants grow up, things are set down, fliers fly in). The
+  backdrop's own clouds, water glints and stars are painted on separate layers (`backdropLayers` in tiles.js)
+  that drift, shimmer and twinkle; nothing extra is added. Each new scene opens with an iris.
   Story beats play stage sounds (clink, grow, splash, sparkle) and haptic taps (magnets, growth, shakes).
 * Music: `songs.js` (compositions + `compile`) and `audio.js` (pulse, triangle and noise voices; `scheduleSong`
   also renders offline for tests). The router announces every screen (`eb-route`) and the app picks the song.

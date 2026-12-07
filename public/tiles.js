@@ -68,7 +68,7 @@ function grassField(p, y0, y1, seed) {
   for (let i = 0; i < 90; i++) { const x = (R() * 158) | 0, y = y0 + 3 + ((R() * (y1 - y0 - 4)) | 0); p.set(x, y, sh); p.set(x + 2, y, sh); p.set(x + 1, y + 1, deep); p.set(x + 1, y - 1, hi); }
   for (let i = 0; i < 14; i++) { const x = 4 + ((R() * 150) | 0), y = y0 + 5 + ((R() * (y1 - y0 - 8)) | 0), c = FLOWERS[i % 3]; p.set(x, y, c); p.set(x - 1, y + 1, c); p.set(x + 1, y + 1, c); p.set(x, y + 2, c); p.set(x, y + 1, FLOWERS[3]); }
 }
-function stars(p, n, seed, y1 = 100) { const R = rng(seed); for (let i = 0; i < n; i++) { const x = (R() * 160) | 0, y = (R() * y1) | 0, c = STARS[i % 5 === 0 ? 1 : 0]; p.set(x, y, c); if (i % 7 === 0) { p.set(x - 1, y, c); p.set(x + 1, y, c); p.set(x, y - 1, c); p.set(x, y + 1, c); } } }
+function stars(p, n, seed, y1 = 100, frame = 0) { const R = rng(seed); for (let i = 0; i < n; i++) { const x = (R() * 160) | 0, y = (R() * y1) | 0, c = STARS[i % 5 === 0 ? 1 : 0]; if (frame && i % 3 === 0) continue; p.set(x, y, c); if (i % 7 === (frame ? 3 : 0)) { p.set(x - 1, y, c); p.set(x + 1, y, c); p.set(x, y - 1, c); p.set(x, y + 1, c); } } }
 function jar(p, x, y, h, c) { p.rect(x - 1, y - h - 1, 7, h + 2, '#3A4A5C'); p.rect(x, y - h, 5, h, c); p.rect(x, y - h, 1, h - 1, '#FFFFFF'); p.rect(x + 1, y - h - 3, 3, 2, '#C9D6E2'); }
 function windowBox(p, x, y, w, h) { p.rect(x, y, w, h, '#5B6E86'); p.rect(x + 2, y + 2, w - 4, h - 4, '#A8DCF8'); p.rect(x + 2, y + 2, w - 4, (h - 4) / 3 | 0, '#C9ECFF'); p.rect(x + (w / 2 | 0) - 1, y + 2, 2, h - 4, '#5B6E86'); p.rect(x + 2, y + (h / 2 | 0), w - 4, 2, '#5B6E86'); p.rect(x + 3, y + 3, 2, 5, '#FFFFFF'); p.rect(x - 2, y + h, w + 4, 3, '#8AA0B8'); }
 
@@ -82,7 +82,7 @@ const prop = (bg, name) => PROPS[bg].find(p => p[0] === name);
 
 export const BACKDROPS = {
   sky(p) {
-    bands(p, RAMPS.sky, 0, 72); cloud(p, 32, 14); cloud(p, 92, 24);
+    bands(p, RAMPS.sky, 0, 72);
     hills(p, 72, '#9AD873', '#86C964', '#5FA653', 1.3);
     tree(p, 10, 72); tree(p, 22, 71); tree(p, 152, 72);
     grassField(p, 72, 100, 7);
@@ -109,12 +109,11 @@ export const BACKDROPS = {
     p.rect(0, 74, 160, 1, BENCH[6]);
   },
   pond(p) {
-    bands(p, ['#C9EEFF', '#B4E6FF', '#9EDCFF'], 0, 52); cloud(p, 120, 16); { const [, x, y, r] = prop('pond', 'sun'); sun(p, x, y, r); }
+    bands(p, ['#C9EEFF', '#B4E6FF', '#9EDCFF'], 0, 52); { const [, x, y, r] = prop('pond', 'sun'); sun(p, x, y, r); }
     hills(p, 52, '#9AD873', '#86C964', '#5FA653', 4.1); p.rect(0, 52, 160, 3, '#5FA653');
     for (const x of [8, 150]) tree(p, x, 52);
     const W = RAMPS.water;
     for (let y = 55; y < 100; y++) p.rect(0, y, 160, 1, y < 60 ? W[1] : y < 80 ? W[2] : W[3]); p.rect(0, 55, 160, 1, W[0]);
-    const R = rng(11); for (let i = 0; i < 26; i++) { const x = (R() * 150) | 0, y = 59 + ((R() * 38) | 0); p.rect(x, y, 4 + ((R() * 6) | 0), 1, '#E8F8FF'); }
     for (const x of [3, 6, 152, 156]) { p.rect(x, 44, 1, 20, '#5A8A3A'); p.rect(x - 1, 44, 3, 4, '#8A5A30'); }
   },
   desert(p) {
@@ -135,7 +134,7 @@ export const BACKDROPS = {
     p.rect(0, 76, 160, 24, COUNTER[3]); for (let x = 6; x < 160; x += 38) { p.rect(x, 80, 30, 18, COUNTER[1]); p.rect(x + 1, 81, 28, 1, COUNTER[0]); p.rect(x + 13, 88, 4, 2, COUNTER[2]); }
   },
   farm(p) {
-    bands(p, ['#C6ECFF', '#B4E4FF', '#A8E2FF'], 0, 40); { const [, x, y, r] = prop('farm', 'sun'); sun(p, x, y, r); } cloud(p, 48, 14);
+    bands(p, ['#C6ECFF', '#B4E4FF', '#A8E2FF'], 0, 40); { const [, x, y, r] = prop('farm', 'sun'); sun(p, x, y, r); }
     p.rect(0, 40, 160, 12, '#8FD06A'); for (let x = 0; x < 160; x += 4) p.set(x, 40, '#6FB84A');
     p.rect(18, 26, 26, 22, '#C7334F'); p.rect(20, 28, 22, 20, '#E5484D'); for (let i = 0; i < 14; i++) p.rect(17 + i, 25 - (i >> 1), 28 - 2 * i, 1, '#8A2A2A'); p.rect(27, 36, 8, 12, '#7A2E22'); p.rect(28, 37, 6, 1, '#FFFFFF');
     for (let x = 60; x < 160; x += 10) { p.rect(x, 44, 2, 8, '#B88A55'); } p.rect(60, 46, 100, 1, '#B88A55'); p.rect(60, 49, 100, 1, '#B88A55');
@@ -153,7 +152,7 @@ export const BACKDROPS = {
     for (const [x, y] of [[44, 82], [112, 88], [70, 94]]) { p.rect(x - 2, y - 2, 5, 2, F[4]); p.set(x - 1, y - 2, F[5]); p.set(x + 1, y - 2, F[5]); p.rect(x, y, 1, 2, F[5]); }
   },
   night(p) {
-    bands(p, ['#1A2260', '#1F2A6B', '#253276', '#2B3A80'], 0, 75); stars(p, 46, 3, 60);
+    bands(p, ['#1A2260', '#1F2A6B', '#253276', '#2B3A80'], 0, 75);
     { const [, x, y, r] = prop('night', 'moon'); p.ball(x, y, r, MOON, '#C9B460'); p.ball(x + 2, y - 2, 2, [MOON[1], MOON[1], MOON[2], MOON[2]], null); }
     for (let x = 0; x < 160; x++) { const h = Math.round(8 + 5 * Math.sin(x / 15 + 2) + 2 * Math.sin(x / 5)); for (let y = 75 - h; y < 75; y++) p.set(x, y, y === 75 - h ? '#2A4A6A' : '#1C3150'); }
     for (const [x, b] of [[14, 75], [148, 75]]) tree(p, x, b, ['#2E5A6A', '#24485A', '#1C3A4A', '#142C38'], '#0E1E28');
@@ -164,10 +163,28 @@ export const BACKDROPS = {
     p.rect(0, 0, 160, 100, '#0D1030');
     const R = rng(21); for (let i = 0; i < 140; i++) { const x = (R() * 160) | 0, y = (R() * 100) | 0; if ((x + y) % 3 === 0) p.set(x, y, '#1C2050'); }
     for (let i = 0; i < 40; i++) { const x = 20 + ((R() * 60) | 0), y = 50 + ((R() * 30) | 0); if ((x + y) % 2) p.set(x, y, '#2A2468'); }
-    stars(p, 60, 17); { const [, x, y, r] = prop('space', 'planet'); p.ball(x, y, r, RAMPS.plum, '#2A1A50'); p.rect(x - 14, y, 29, 1, '#FFE07A'); p.rect(x - 12, y + 1, 25, 1, '#E89B0C'); }
+    { const [, x, y, r] = prop('space', 'planet'); p.ball(x, y, r, RAMPS.plum, '#2A1A50'); p.rect(x - 14, y, 29, 1, '#FFE07A'); p.rect(x - 12, y + 1, 25, 1, '#E89B0C'); }
   }
 };
 export function backdropPix(name) { const p = new Pix(160, 100); (BACKDROPS[name] || BACKDROPS.sky)(p); return p; }
 export function edgeColors(name) { const p = backdropPix(name); return { top: p.get(4, 0), bottom: p.get(4, 99) }; } // sampled at the side, away from centre paths
 const urls = new Map();
 export function backdropURL(name) { const k = BACKDROPS[name] ? name : 'sky'; if (!urls.has(k)) urls.set(k, toDataURL(backdropPix(k))); return urls.get(k); }
+
+// The parts of a backdrop that move, painted on their own transparent layers: the clouds drift with the wind,
+// the pond's light glints shimmer (two frames), stars twinkle (two frames). Indoor backdrops have none.
+const glints = (p, frame) => { const R = rng(frame ? 12 : 11); for (let i = 0; i < 26; i++) { const x = (R() * 150) | 0, y = 59 + ((R() * 38) | 0); p.rect(x, y, 4 + ((R() * 6) | 0), 1, '#E8F8FF'); } };
+const LAYERS = {
+  sky: [['clouds', [p => { cloud(p, 32, 14); cloud(p, 92, 24); }]]],
+  pond: [['clouds', [p => cloud(p, 120, 16)]], ['water', [p => glints(p, 0), p => glints(p, 1)]]],
+  farm: [['clouds', [p => cloud(p, 48, 14)]]],
+  night: [['stars', [p => stars(p, 46, 3, 60, 0), p => stars(p, 46, 3, 60, 1)]]],
+  space: [['stars', [p => stars(p, 60, 17, 100, 0), p => stars(p, 60, 17, 100, 1)]]]
+};
+export const layerKinds = name => (LAYERS[name] || []).map(l => l[0]);
+export const layerPix = (name, kind, frame) => { const p = new Pix(160, 100); LAYERS[name].find(l => l[0] === kind)[1][frame](p); return p; };
+const layerUrls = new Map();
+export function backdropLayers(name) {
+  return (LAYERS[name] || []).map(([kind, frames]) => ({ kind, frames: frames.map((_, i) => { const k = `${name}|${kind}|${i}`; if (!layerUrls.has(k)) layerUrls.set(k, toDataURL(layerPix(name, kind, i))); return layerUrls.get(k); }) }));
+}
+
