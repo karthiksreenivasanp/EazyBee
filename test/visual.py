@@ -103,6 +103,21 @@ async def main():
         n = await pg.evaluate("() => [...document.querySelectorAll('.path')].map(p => p.querySelectorAll(':scope > svg.trail').length)")
         check('home: exactly one trail per path after resize and term switch', all(x == 1 for x in n) and len(n) > 0, str(n))
         await pg.set_viewport_size({'width': 390, 'height': 844}); await shot(pg, 'std-home-trail')
+        # every backdrop at the lesson-card stage ratio and the class stage ratio, actors at their authored places
+        r = await pg.evaluate("""async () => { const { Scene } = await import('./scene.js'); const c = await (await fetch('data/content.json')).json();
+          const by = {}; for (const ch of c.chapters) for (const s of ch.sections) for (const k of s.concepts) if (k.story && !by[k.story.bg]) by[k.story.bg] = k.story;
+          const wrap = document.createElement('div'); wrap.id = 'bdtest'; wrap.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#222;overflow:auto;display:grid;grid-template-columns:340px 340px;gap:8px;padding:8px';
+          document.body.append(wrap); const out = [];
+          for (const [bg, st] of Object.entries(by)) for (const h of [212, 306]) { const host = document.createElement('div'); host.style.cssText = `width:340px;height:${h}px;position:relative`;
+            wrap.append(host); const sc = new Scene(host, st); sc.stage.style.height = h + 'px'; sc.stage.style.aspectRatio = 'auto'; await new Promise(f => requestAnimationFrame(() => requestAnimationFrame(f)));
+            sc.layout(); host.querySelectorAll('.actor.hidden').forEach(a => a.classList.remove('hidden'));
+            const b = sc.bg.getBoundingClientRect(); out.push([bg, h, Math.round(b.width), Math.round(b.height), getComputedStyle(sc.stage).backgroundImage.startsWith('linear-gradient')]); }
+          return out; }""")
+        bad = [x for x in r if abs(x[3] - x[2] * 100 / 160) > 1.5 or not x[4]]
+        check('backdrops: all 10 placed on the 160×100 board with continuing letterbox', len(r) == 20 and not bad, str(bad or len(r)))
+        await pg.screenshot(path=f'{OUT}/std-backdrops.png', full_page=False)
+        el = await pg.query_selector('#bdtest'); await el.evaluate('e => e.style.position = "absolute"'); await pg.set_viewport_size({'width': 720, 'height': 2400}); await pg.wait_for_timeout(300); await pg.screenshot(path=f'{OUT}/std-backdrops.png')
+        await pg.set_viewport_size({'width': 390, 'height': 844}); await el.evaluate('e => e.remove()')
         # long Devanagari text with no spaces must wrap inside its chat bubble
         await pg.goto(URL + '#/home'); await pg.wait_for_selector('.home .node'); await pg.click('.node.current'); await pg.wait_for_selector('.hub .step')
         await pg.click('text=Ask Prof. Hexa'); await pg.wait_for_selector('.chat-log')

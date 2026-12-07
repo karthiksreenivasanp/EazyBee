@@ -59,3 +59,43 @@ test('installSkin sets every frame, glyph, tile and stone variable', () => {
   assert.equal(n, 24);
   for (const k of ['--f-win', '--f-dlg', '--f-plum', '--g-cursor', '--g-more', '--t-grass', '--t-notebook', '--stone-open', '--stone-boss']) assert.match(set[k] || '', /^url\("data:image\//, k);
 });
+
+// ---------- Task 7: ten class backdrops ----------
+import { BACKDROPS, HORIZON, GROUND, MOON, STARS, BOARD, backdropPix, edgeColors } from '../public/tiles.js';
+const NAMES = ['sky', 'class', 'lab', 'pond', 'desert', 'kitchen', 'farm', 'forest', 'night', 'space'];
+
+test('every backdrop paints all 160×100 cells', () => {
+  for (const n of NAMES) {
+    assert.ok(BACKDROPS[n], n);
+    const p = backdropPix(n);
+    assert.equal(p.w, 160); assert.equal(p.h, 100);
+    assert.equal(p.cells.flat().filter(c => !c).length, 0, n);
+  }
+});
+
+test('each backdrop keeps the horizon its stories were written for', () => {
+  assert.deepEqual(HORIZON, { sky: 72, class: 76, lab: 70, pond: 55, desert: 66, kitchen: 70, farm: 52, forest: 70, night: 75, space: null });
+  for (const n of NAMES.filter(n => HORIZON[n] !== null)) {
+    const p = backdropPix(n), h = HORIZON[n];
+    for (const x of [40, 80, 120]) {
+      assert.ok(GROUND[n].includes(p.get(x, h)), `${n} x${x} y${h} is ground: ${p.get(x, h)}`);
+      assert.ok(!GROUND[n].includes(p.get(x, h - 1)), `${n} x${x} y${h - 1} is above ground: ${p.get(x, h - 1)}`);
+    }
+  }
+});
+
+test('night has its moon where the stories expect it, space has stars, class has its board', () => {
+  const night = backdropPix('night');
+  let moon = false; for (let y = 15; y <= 21; y++) for (let x = 128; x <= 134; x++) if (MOON.includes(night.get(x, y))) moon = true;
+  assert.ok(moon);
+  assert.ok(backdropPix('space').cells.flat().filter(c => STARS.includes(c)).length >= 40);
+  assert.equal(backdropPix('class').get(80, 25), BOARD);
+});
+
+test('edge colours continue the top and bottom rows; unknown names fall back to sky', () => {
+  const p = backdropPix('pond');
+  assert.deepEqual(edgeColors('pond'), { top: p.get(4, 0), bottom: p.get(4, 99) });
+  assert.equal(edgeColors('sky').bottom, backdropPix('sky').get(4, 99), 'sky letterbox continues the grass, not the centre path');
+  assert.notEqual(edgeColors('sky').bottom, backdropPix('sky').get(80, 99));
+  assert.deepEqual(backdropPix('nope').cells, backdropPix('sky').cells);
+});

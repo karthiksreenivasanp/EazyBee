@@ -1,6 +1,7 @@
 // Pixel-art story engine. A concept story = backdrop + cast + beats grouped by teaching step.
 // Coordinates are on a 160×100 stage; sprites are 12×12 pixel art drawn at `scale` stage units per pixel.
 import { px, hasArt } from './pixel.js';
+import { backdropURL, edgeColors } from './tiles.js';
 import { beeSVG } from './bee.js';
 import { mix } from './audio.js';
 import { sfx } from './fx.js';
@@ -18,6 +19,10 @@ export class Scene {
     host.innerHTML = '';
     this.stage = document.createElement('div'); this.stage.className = `stage bg-${story.bg || 'sky'}`;
     this.stage.innerHTML = '<i class="st-deco"></i><svg class="st-svg" viewBox="0 0 160 100" preserveAspectRatio="xMidYMid meet"></svg><div class="st-cap" aria-live="polite"></div>';
+    // pixel backdrop on the 160×100 board; letterbox bands continue its top and bottom rows
+    const bg = story.bg || 'sky', edge = edgeColors(bg);
+    this.bg = document.createElement('img'); this.bg.className = 'st-bg'; this.bg.alt = ''; this.bg.src = backdropURL(bg);
+    this.stage.prepend(this.bg); this.stage.style.background = `linear-gradient(${edge.top} 50%, ${edge.bottom} 50%)`;
     host.append(this.stage);
     this.svg = this.stage.querySelector('.st-svg'); this.cap = this.stage.querySelector('.st-cap');
     const entering = new Set(story.beats.filter(b => b[1] === 'in').map(b => b[2]));
@@ -41,7 +46,7 @@ export class Scene {
     Object.assign(a.el.style, { width: s + 'px', height: s + 'px', left: (this.ox + a.x * u - s / 2) + 'px', top: (this.oy + a.y * u - s / 2) + 'px' });
     a.el.querySelector('.a-body').style.transform = `scaleX(${a.flip ? -1 : 1}) rotate(${a.rot}deg)`;
   }
-  layout() { for (const id in this.actors) this.place(id); this.declutter(); }
+  layout() { const u = this.unit; Object.assign(this.bg.style, { left: this.ox + 'px', top: this.oy + 'px', width: W * u + 'px', height: H * u + 'px' }); for (const id in this.actors) this.place(id); this.declutter(); }
   anim(el, frames, ms, opts = {}) { if (fast()) { const last = frames[frames.length - 1]; Object.assign(el.style, last); return sleep(1); } return el.animate(frames, { duration: ms, easing: 'cubic-bezier(.3,1.4,.5,1)', fill: 'forwards', ...opts }).finished.catch(() => { }); }
   async move(id, x, y, ms = 700) {
     const a = this.actors[id]; if (!a) return;

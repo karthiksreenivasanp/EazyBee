@@ -210,3 +210,7 @@ button.chip:active { transform: translateY(var(--apx)); filter: none; }
 .a-label, .a-say, .st-cap { border: var(--fw-s) solid transparent; border-image: var(--f-chip) 3 fill / var(--fw-s) stretch; border-radius: 0; background: none; }
 .st-cap.ask { border-image-source: var(--f-honeychip); }
 .a-level { border-radius: 0; }
+
+/* ---------- story backdrops (drawn by tiles.js, placed by scene.js) ---------- */
+.st-bg { position: absolute; z-index: 0; image-rendering: pixelated; pointer-events: none; user-select: none; }
+.stage { border-radius: 0; }
