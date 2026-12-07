@@ -66,6 +66,23 @@ every tile, sprite and frame is drawn from scratch for EazyBee.
 3. **Hand-redraw all 118 sprites at 24×24.** Best possible sprites but very slow. Rejected as the default;
    kept as a per-sprite override (`ART24`) for any sprite the automatic upgrade renders badly.
 
+## UI system (every element follows these)
+
+The owner rejected the first mockup for loose alignment and inconsistent elements. These rules fix that:
+
+- **Edges:** 16 px screen margin; every block on a screen shares the same left and right edge.
+- **Spacing:** only 4, 8, 12, 16 and 24 px.
+- **Frame unit:** one art pixel = 3 px. Every frame is outline + light top-left edge + dark bottom-right edge,
+  9 px thick (6 px on chips, tags and small tiles).
+- **Heights:** primary buttons 56 · icon buttons and segmented controls 48 · stat pills 40 · chips and tags 32 ·
+  class controls 64 · tab bar items 56.
+- **Icons:** 24 px, or 48 px for feature icons; never in-between sizes, so pixels stay square.
+- **Type (Nunito, unchanged fonts):** title 20/900 · heading 18/900 · body 16/400 · label 14/800 ·
+  eyebrow 12/900 caps with 1.2 px tracking; line heights on a 4 px grid.
+- **Alignment:** icons and text centred on the same line; headers are a 48 · 1fr · 48 grid with the title
+  centred; lists keep a fixed icon or cursor column so text starts at the same x.
+- **No new text:** the restyle adds no labels, counters or copy that the app doesn't already show.
+
 ## Design (the parts decided)
 
 - **Palette ramps** (`public/gba.js`): 4-step ramps (highlight, base, shade, deep) for grass, trees, dirt,
