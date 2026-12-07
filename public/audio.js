@@ -68,7 +68,8 @@ export function scheduleSong(c, dest, name, t0, seconds, from = 0) {
 let playing = null, wanted = 'home';
 export const currentSong = () => playing?.name || null;
 export function setSong(name) { wanted = name; if (playing && playing.name !== name) playSong(name); }
-export function startMusic() { playSong(wanted); }
+// started after the screen has drawn, so setting up the voices never delays the first paint
+export function startMusic() { const go = () => playSong(wanted); (window.requestIdleCallback || (f => setTimeout(f, 200)))(go, { timeout: 600 }); }
 function playSong(name) {
   if (!SONGS[name] || mix.music <= 0 || playing?.name === name) return;
   const c = audioCtx(), g = c.createGain(); g.connect(buses.music); g.gain.setValueAtTime(0, c.currentTime); g.gain.linearRampToValueAtTime(1, c.currentTime + 0.4);

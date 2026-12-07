@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
 import { chapters, SUBJECT, allItems, edges, CONCEPTS, bundle } from '../content/index.mjs';
-import { buildKb } from './kb.mjs';
+import { reloadKb } from './kb.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const sb = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SECRET_KEY, { auth: { persistSession: false } });
@@ -28,13 +28,11 @@ const prior = { mcq: -0.4, pic: -0.5, tf: -0.6, fill: -0.2, ar: 0.5, match: 0.3,
 for (const [t, v] of Object.entries(prior)) await must(sb.from('items').update({ difficulty: v }).eq('qtype', t).eq('n_answers', 0), 'prior ' + t);
 await must(sb.from('items').update({ difficulty: 0.6 }).eq('kind', 'boss').gte('marks', 3).eq('n_answers', 0), 'boss prior');
 
-// knowledge base: NCERT text in ~70-word passages (server-only) + our concept notes (see scripts/kb.mjs)
-const kb = buildKb(chapters, ROOT, { allowNoBook: process.env.EB_ALLOW_NO_BOOK === '1' });
-await must(sb.from('kb_chunks').delete().gt('id', 0), 'clear kb');
-for (let k = 0; k < kb.length; k += 300) await must(sb.from('kb_chunks').insert(kb.slice(k, k + 300)), 'kb');
+// knowledge base: concept notes always; the textbook passages only when kb/ is here (see scripts/kb.mjs)
+const kb = await reloadKb(sb, chapters, ROOT);
 
 const b = bundle(VERSION);
 fs.mkdirSync(path.join(ROOT, 'public', 'data'), { recursive: true });
 fs.writeFileSync(path.join(ROOT, 'public', 'data', 'content.json'), JSON.stringify(b));
 await must(sb.from('content_meta').upsert({ key: 'sci6', version: VERSION, bundle: b, updated_at: new Date().toISOString() }), 'content_meta');
-console.log(JSON.stringify({ version: VERSION, chapters: chapters.length, lessons: lessons.length, concepts: concepts.length, items: items.length, kb: kb.length }));
+console.log(JSON.stringify({ version: VERSION, chapters: chapters.length, lessons: lessons.length, concepts: concepts.length, items: items.length, kb }));
