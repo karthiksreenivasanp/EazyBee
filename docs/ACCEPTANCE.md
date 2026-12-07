@@ -4,6 +4,34 @@ Status words: **Verified** = passed an automated test against the live backend o
 device-tested** = code compiled into the APK but not run on an Android phone (no emulator: the build machine has no
 KVM; no physical device was available); **Not done** / **Blocked** as stated.
 
+## Pixel restyle (branch `feat/gba-pixel-restyle`, 7 Dec 2026)
+Every screen keeps its layout and behaviour; only the look changes (pixel frames, tiles, stepping stones, ten class
+backdrops, ▶/▼ selection pointers, stepped motion). All art is original and drawn in code. Before/after screenshots:
+`docs/screenshots/gba-restyle/`.
+
+| Suite | Result |
+|---|---|
+| `npm test` (content, models, pixel toolkit, frames, tiles, backdrops) | 37/37 pass |
+| `npm run test:cloud` (live Supabase + AI edge function) | 24/24 pass |
+| `python3 test/e2e_v2.py` (Chromium, live backend) | 21/21 pass (new: a late session reply does not cover the screen the student moved to) |
+| `python3 test/offline_sync.py` | pass |
+| `python3 test/visual.py` (frames on every shared component; no clipping at 320 px with 130 % text; seasons; Devanagari wrap; home trail; classroom frames; 20 backdrop placements; pointer never covers option text or pictures; wrong-answer shake; reduced motion stops all motion) | 43/43 pass |
+
+| Measure (same dev server, desktop Chromium, 10 alternating runs each) | main | this branch |
+|---|---|---|
+| Boot to home path (median) | 161 ms | 163 ms (+1 %) |
+| Tap "Class" to stage painted (median) | 26.5 ms | 28 ms (+6 %) |
+
+The first measurement was +26 % to home: each shaded sprite was about 70 SVG elements. Drawing one path per colour
+brought it inside the 10 % budget. Class start varies about ±10 % between runs at this size.
+
+* Sprite audit: all 118 sprites rendered side by side at 48 px (12×12 original vs shaded 24×24). `check`, `cross`
+  and `worm` read worse (one-pixel diagonals turned into speckle) and now use hand-drawn 24×24 art.
+* Defect found and fixed: after a quiz, Recall or class, the server reply (up to about 10 s on a slow network)
+  replaced whatever screen the student had moved to. This was the intermittent "store stall" noted below.
+* `bash scripts/build-apk.sh dev` → `dist/EazyBee-dev.apk` (19.1 MB with narration); the publishable key only.
+  **Built, not device-tested**: no emulator (no KVM) and no phone available on the build machine.
+
 ## Test results (real runs)
 | Suite | Result | What it covers |
 |---|---|---|

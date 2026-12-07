@@ -81,7 +81,8 @@ when the phone is connected by USB with USB debugging on.
 | Screens, layout, colours, fonts, animations | `public/style.css`, `public/app.js`, `public/learn.js`, `public/ui.js` | browser, `python3 test/e2e_v2.py` | next APK release |
 | Classroom flow (talk / story / quick check / Remember) | `public/learn.js` (route `/class/:id`) | open a lesson class | next APK |
 | Pixel stories and their animations | `content/concepts-*.mjs` (`story`), `public/scene.js` | `npm test` + open the class | content: next app start; engine: next APK |
-| New pixel art, costumes | `public/sprites2.js`, `public/pixel.js` (12×12 grids) | browser | next APK |
+| New pixel art, costumes | `public/sprites2.js`, `public/pixel.js` (12×12 grids; see 6a) | `npm test`, browser | next APK |
+| Pixel look: window frames, screen tiles, stepping stones, class backdrops, cursor, motion | `public/frames.js`, `public/tiles.js`, `public/trail.js`, `public/skin.css` (see 6a) | `npm test`, `python3 test/visual.py` | next APK |
 | Bee characters, faces, lip shapes | `public/bee.js`, `public/rig.js`, `design/rig.json` | browser | next APK |
 | Lessons, questions, flashcards, quick checks | `content/index.mjs`, `content/concepts-*.mjs` | `npm test` | **next app start** after merge |
 | Drag-and-drop tasks | `content/assign.mjs`, renderers in `public/questions.js` | open the task | content: next start |
@@ -94,6 +95,28 @@ when the phone is connected by USB with USB debugging on.
 | Android: icon, permissions, native updater | `scripts/android-assets.py`, `android-app/android/app/src/main/**` | `npm run apk:dev` | next APK |
 | Download site | `site/` | open `site/index.html` | live after merge |
 | Automation | `.github/workflows/` | the PR's Actions tab | after merge |
+
+### 6a. The pixel skin (GBA-style look)
+All art is drawn in code from small character grids, so there are no image files to edit. `public/skin.css` loads
+after `style.css` and changes only how things look; no screen logic lives there.
+
+* **Sprites** (`public/pixel.js` `ART`, `public/sprites2.js` `SPRITES`): draw a 12×12 grid with the palette letters at
+  the top of `pixel.js` (`k` ink, `y` honey, `g` green, …; `.` is empty). `px(name, size)` upgrades it automatically to a
+  shaded 24×24 (Scale2x, then light from the top left). Costumes worn by the bees use `{ flat: true }` and stay 12×12.
+* **When the upgrade looks wrong** (thin diagonals turn into speckle): draw a 24×24 version and register it with
+  `addArt24({ name: [ …24 rows of 24 letters… ] })`; it is drawn exactly as written. `check`, `cross` and `worm` are
+  examples. `npm test` checks those three stay free of speckle.
+* **Frames** (`public/frames.js` `FRAMES`): each frame is an 8×8 grid (`dlg` is 10×10) cut into a 9-slice; `installSkin()`
+  turns every frame, glyph, tile and stone into a CSS variable (`--f-btn`, `--f-honey`, `--g-cursor`, `--t-grass`,
+  `--stone-open`, …) that `skin.css` uses as `border-image` or background. One art pixel is 3 CSS pixels.
+* **Tiles, stones and class backdrops** (`public/tiles.js`): 16×16 screen tiles, 21×21 stepping stones, and ten 160×100
+  backdrops (`sky`, `class`, `lab`, `pond`, `desert`, `kitchen`, `farm`, `forest`, `night`, `space`). Keep each
+  backdrop's horizon where `HORIZON` says; `test/skin.test.mjs` checks every cell is painted.
+* **Layout rules** in `skin.css`: 16 px screen edges, spacing 4/8/12/16/24, button 56 px, controls 48, pills 40,
+  chips 32; text stays Nunito; contrast at least 4.5:1. Motion is stepped and slow, and **reduced motion** (the app
+  setting) stops all of it; `python3 test/visual.py` checks this along with frames, clipping at 320 px with 130 % text,
+  seasons and long Indian-language text.
+* All art must be original. Do not copy sprites, tiles or frames from games or other apps.
 
 ## 7. Send your change to the team
 ```bash
