@@ -99,3 +99,27 @@ test('edge colours continue the top and bottom rows; unknown names fall back to 
   assert.notEqual(edgeColors('sky').bottom, backdropPix('sky').get(80, 99));
   assert.deepEqual(backdropPix('nope').cells, backdropPix('sky').cells);
 });
+
+// ---------- story stage: nothing important hides behind scenery or the student's corner ----------
+import { PROPS } from '../public/tiles.js';
+import { CONCEPTS } from '../content/index.mjs';
+const stories = Object.values(CONCEPTS).flatMap(v => Array.isArray(v) ? v : Object.values(v)).flatMap(x => x.concepts || [x]).filter(k => k?.story);
+// every place an actor stands: where it starts and every 'move' target; its box is 12×12 sprite pixels × scale
+const spots = k => Object.entries(k.story.cast).flatMap(([id, [art, x, y, sc = 3]]) =>
+  [[x, y], ...k.story.beats.filter(b => b[1] === 'move' && b[2] === id).map(b => [b[3], b[4]])].map(([ax, ay]) => ({ art, x: ax, y: ay, h: 6 * sc })));
+
+test('no story actor lands on a backdrop sun, moon, clock or planet', () => {
+  const hits = [];
+  for (const k of stories) for (const a of spots(k)) for (const [name, px, py, r] of PROPS[k.story.bg || 'sky'] || []) {
+    const R = r + 5;  // rays and outline
+    if (Math.abs(a.x - px) < a.h + R && Math.abs(a.y - py) < a.h + R) hits.push(`${k.id}: ${a.art} on the ${name}`);
+  }
+  assert.deepEqual(hits, []);
+});
+
+test("no story actor hides under the student's corner during a story", () => {
+  // story mode puts the student's slot at the bottom right: board x > 134 and y > 89 on the 1 : 0.9 stage
+  const hits = [];
+  for (const k of stories) for (const a of spots(k)) if (a.x + a.h > 134 && a.y + a.h > 89) hits.push(`${k.id}: ${a.art}@${a.x},${a.y}`);
+  assert.deepEqual(hits, []);
+});

@@ -88,6 +88,8 @@ async def main():
                 if 'Class complete' in (await pg.text_content('.modal h2')): break
                 if 'another way' in (await pg.text_content('.modal h2')): await pg.click('.modal .btn:nth-child(2)')
             if await pg.query_selector('.class-check .opt:not([disabled])'):
+                await pg.wait_for_timeout(400)
+                if await pg.evaluate("document.querySelector('.cls-panel').classList.contains('line-done')"): R.setdefault('more_glyph_during_check', 0); R['more_glyph_during_check'] += 1
                 await pg.evaluate(ANSWER_JS, False); quick_checks += 1; await pg.wait_for_timeout(300); continue
             v = await pg.evaluate("(() => { const vs = [...document.querySelectorAll('.class-mentor [data-v]')].filter(g => g.style.display !== 'none').map(g => g.dataset.v); const talking = document.querySelector('.class-mentor svg')?.classList.contains('talk'); return { v: vs[0], talking }; })()")
             if v['talking']: playing_samples += 1; visemes.add(v['v'])
@@ -122,6 +124,7 @@ async def main():
         check('classroom completes with quick checks', quick_checks >= 1 and await pg.query_selector('.modal h2') is not None, f'checks={quick_checks}')
         check('lip sync driven by real audio: several mouth shapes while speaking', len(visemes - {'X'}) >= 3, sorted(visemes))
         check('pause freezes narration and closes the mouth', paused_ok, paused_ok)
+        check('no ▼ "more" marker while a quick check is open', not R.get('more_glyph_during_check'), R.get('more_glyph_during_check'))
         # ---- lesson quiz ----
         await pg.click('text=Start quiz')
         n = await answer_quiz(pg, 0)
@@ -166,8 +169,9 @@ async def main():
             await pg.wait_for_timeout(500)
         check('review schedule saved on this phone and in the cloud', mem >= 3 and srv >= 3, f'local={mem} cloud={srv}')
         # ---- a late session reply must not cover the screen the student moved to ----
+        finishes = []
         async def slow_finish(r):
-            await asyncio.sleep(4)
+            finishes.append(round(time.time() % 1000, 1)); await asyncio.sleep(4)
             try: await r.continue_()
             except Exception: pass  # the page may have dropped or retried the request meanwhile
         await pg.route('**/rest/v1/rpc/finish_session*', slow_finish)
@@ -193,6 +197,8 @@ async def main():
         await pg.goto(URL + '#/store'); await pg.wait_for_selector('.shop-card'); await pg.wait_for_timeout(7000)
         away['quiz'] = await pg.evaluate("({store: !!document.querySelector('.scr.store .shop-card'), results: !!document.querySelector('.scr.results')})")
         away['resolve_calls'] = len(resolves)
+        away['mastery'] = await pg.evaluate("import('./cloud.js').then(C => Object.fromEntries(Object.entries(C.S.mastery || {}).filter(([k]) => k.startsWith('c1s1')).map(([k, v]) => [k, +(+v).toFixed(2)])))")
+        away['finish_requests'] = finishes
         await pg.unroute('**/rest/v1/rpc/finish_session*')
         check('a late session reply does not cover the screen the student moved to', away['store'] and not away['results'] and away['quiz']['store'] and not away['quiz']['results'], away)
         check('leaving during the wait still closes mastered doubts', away['resolve_calls'] >= 1, away)

@@ -87,7 +87,7 @@ route('/class/:id', async id => {
   const mode = async m => { if (stage.classList.contains('mode-' + m)) return; stage.className = `cls-stage mode-${m}` + (paused ? ' paused' : ''); await sleep(mix.reduced ? 0 : 600); };
   // transcript: the current line is bold, earlier lines stay above it (scroll back to re-read)
   const line = text => { panel.classList.remove('line-done'); sub.querySelectorAll('p.now').forEach(p => p.classList.remove('now')); const p = el('p', 'now', esc(text)); sub.append(p); panel.scrollTo({ top: panel.scrollHeight, behavior: mix.reduced ? 'auto' : 'smooth' }); };
-  const speak = async (text, who = hexa) => { line(text); const ok = await V.say(text, who); if (!ok && alive && !jump) await sleep(Math.max(1500, text.split(' ').length * 330 / mix.speed)); if (alive && !jump) panel.classList.add('line-done'); };
+  const speak = async (text, who = hexa) => { line(text); const ok = await V.say(text, who); if (!ok && alive && !jump) await sleep(Math.max(1500, text.split(' ').length * 330 / mix.speed)); if (alive && !jump && !panel.querySelector('.class-check')) panel.classList.add('line-done'); };
   const mainArt = k => { const a = Object.values(k.story.cast)[0]?.[0] || 'star'; return a.startsWith('bee:') ? 'star' : a; };
 
   async function teach(k) {
@@ -107,7 +107,7 @@ route('/class/:id', async id => {
     await mode('duo'); kid.mood('think', 1000);
     const q = { t: 'mcq', ...k.quick }, box = el('div', 'class-check');
     await speak(tries ? 'Let us try that one again.' : 'Quick check!');
-    panel.append(box); if (window.__eb) window.__eb.q = q;
+    panel.append(box); panel.classList.remove('line-done'); if (window.__eb) window.__eb.q = q;
     const done = new Promise(res => { const ui = renderQ(q, box, () => { if (ui.ready()) res({ sc: ui.local(), resp: ui.response() }); }); });
     requestAnimationFrame(() => box.scrollIntoView({ block: 'nearest', behavior: mix.reduced ? 'auto' : 'smooth' }));
     const { sc, resp } = await done;

@@ -72,9 +72,17 @@ function stars(p, n, seed, y1 = 100) { const R = rng(seed); for (let i = 0; i < 
 function jar(p, x, y, h, c) { p.rect(x - 1, y - h - 1, 7, h + 2, '#3A4A5C'); p.rect(x, y - h, 5, h, c); p.rect(x, y - h, 1, h - 1, '#FFFFFF'); p.rect(x + 1, y - h - 3, 3, 2, '#C9D6E2'); }
 function windowBox(p, x, y, w, h) { p.rect(x, y, w, h, '#5B6E86'); p.rect(x + 2, y + 2, w - 4, h - 4, '#A8DCF8'); p.rect(x + 2, y + 2, w - 4, (h - 4) / 3 | 0, '#C9ECFF'); p.rect(x + (w / 2 | 0) - 1, y + 2, 2, h - 4, '#5B6E86'); p.rect(x + 2, y + (h / 2 | 0), w - 4, 2, '#5B6E86'); p.rect(x + 3, y + 3, 2, 5, '#FFFFFF'); p.rect(x - 2, y + h, w + 4, 3, '#8AA0B8'); }
 
+// Discrete objects painted into a backdrop that a story actor must never land on: [name, x, y, radius].
+// The sky has no sun of its own: many sky stories bring their own sun, star or moon to the top right.
+export const PROPS = {
+  class: [['clock', 13, 7, 5]], pond: [['sun', 30, 14, 6]], desert: [['sun', 128, 18, 8]], farm: [['sun', 136, 14, 6]],
+  night: [['moon', 131, 18, 6]], space: [['planet', 126, 70, 9]]
+};
+const prop = (bg, name) => PROPS[bg].find(p => p[0] === name);
+
 export const BACKDROPS = {
   sky(p) {
-    bands(p, RAMPS.sky, 0, 72); sun(p, 141, 16); cloud(p, 32, 14); cloud(p, 92, 24);
+    bands(p, RAMPS.sky, 0, 72); cloud(p, 32, 14); cloud(p, 92, 24);
     hills(p, 72, '#9AD873', '#86C964', '#5FA653', 1.3);
     tree(p, 10, 72); tree(p, 22, 71); tree(p, 152, 72);
     grassField(p, 72, 100, 7);
@@ -86,7 +94,7 @@ export const BACKDROPS = {
     p.rect(26, 7, 108, 41, '#8A5A30'); p.rect(27, 8, 106, 39, '#A86B2C'); p.rect(29, 10, 102, 35, BOARD); p.rect(29, 10, 102, 1, '#3E7A66');
     for (const [x, y, w] of [[36, 16, 30], [36, 22, 44], [36, 28, 22]]) p.rect(x, y, w, 1, '#5E8E7E');
     p.rect(28, 46, 104, 3, '#8A5A30'); p.rect(40, 45, 6, 1, '#FFFFFF'); p.rect(50, 45, 4, 1, '#FFE07A');
-    p.ball(146, 18, 6, ['#FFFFFF', '#FFFDF6', '#E6D9BC', '#C9B98F'], '#3B2316'); p.rect(146, 14, 1, 5, '#3B2316'); p.rect(146, 18, 3, 1, '#3B2316');
+    { const [, x, y, r] = prop('class', 'clock'); p.ball(x, y, r, ['#FFFFFF', '#FFFDF6', '#E6D9BC', '#C9B98F'], '#3B2316'); p.rect(x, y - r + 2, 1, r - 1, '#3B2316'); p.rect(x, y, r - 2, 1, '#3B2316'); }
     windowBox(p, 4, 14, 18, 26);
     for (let y = 76; y < 100; y++) p.rect(0, y, 160, 1, FLOOR[(y - 76) % 6 === 5 ? 2 : (y >> 2) % 2 ? 1 : 0]);
     for (let y = 76; y < 100; y += 6) for (let x = ((y / 6) % 2) * 20 + 6; x < 160; x += 40) p.rect(x, y, 1, 6, FLOOR[2]);
@@ -101,7 +109,7 @@ export const BACKDROPS = {
     p.rect(0, 74, 160, 1, BENCH[6]);
   },
   pond(p) {
-    bands(p, ['#C9EEFF', '#B4E6FF', '#9EDCFF'], 0, 52); cloud(p, 120, 16); sun(p, 30, 14, 6);
+    bands(p, ['#C9EEFF', '#B4E6FF', '#9EDCFF'], 0, 52); cloud(p, 120, 16); { const [, x, y, r] = prop('pond', 'sun'); sun(p, x, y, r); }
     hills(p, 52, '#9AD873', '#86C964', '#5FA653', 4.1); p.rect(0, 52, 160, 3, '#5FA653');
     for (const x of [8, 150]) tree(p, x, 52);
     const W = RAMPS.water;
@@ -110,7 +118,7 @@ export const BACKDROPS = {
     for (const x of [3, 6, 152, 156]) { p.rect(x, 44, 1, 20, '#5A8A3A'); p.rect(x - 1, 44, 3, 4, '#8A5A30'); }
   },
   desert(p) {
-    bands(p, ['#FFE9B8', '#FFDCA0', '#FFD58A', '#FFCB78'], 0, 66); sun(p, 128, 18, 8);
+    bands(p, ['#FFE9B8', '#FFDCA0', '#FFD58A', '#FFCB78'], 0, 66); { const [, x, y, r] = prop('desert', 'sun'); sun(p, x, y, r); }
     for (let x = 0; x < 160; x++) { const h = Math.round(6 + 4 * Math.sin(x / 17 + 1) + 2 * Math.sin(x / 6)); for (let y = 66 - h; y < 66; y++) p.set(x, y, y === 66 - h ? '#D9A85A' : y < 66 - h + 2 ? '#F2D08A' : '#E8C070'); }
     for (const [x, b] of [[16, 66], [146, 66]]) { p.rect(x - 2, b - 18, 5, 18, '#2E7D3A'); p.rect(x - 1, b - 18, 2, 17, '#4CBB5C'); p.rect(x - 7, b - 12, 4, 3, '#2E7D3A'); p.rect(x - 7, b - 16, 2, 4, '#2E7D3A'); p.rect(x + 4, b - 10, 4, 3, '#2E7D3A'); p.rect(x + 6, b - 14, 2, 4, '#2E7D3A'); }
     const S = RAMPS.sand; for (let y = 66; y < 100; y++) p.rect(0, y, 160, 1, y < 70 ? S[1] : S[(y >> 2) % 2 ? 1 : 2]); p.rect(0, 66, 160, 1, S[0]);
@@ -127,7 +135,7 @@ export const BACKDROPS = {
     p.rect(0, 76, 160, 24, COUNTER[3]); for (let x = 6; x < 160; x += 38) { p.rect(x, 80, 30, 18, COUNTER[1]); p.rect(x + 1, 81, 28, 1, COUNTER[0]); p.rect(x + 13, 88, 4, 2, COUNTER[2]); }
   },
   farm(p) {
-    bands(p, ['#C6ECFF', '#B4E4FF', '#A8E2FF'], 0, 40); sun(p, 136, 14, 6); cloud(p, 48, 14);
+    bands(p, ['#C6ECFF', '#B4E4FF', '#A8E2FF'], 0, 40); { const [, x, y, r] = prop('farm', 'sun'); sun(p, x, y, r); } cloud(p, 48, 14);
     p.rect(0, 40, 160, 12, '#8FD06A'); for (let x = 0; x < 160; x += 4) p.set(x, 40, '#6FB84A');
     p.rect(18, 26, 26, 22, '#C7334F'); p.rect(20, 28, 22, 20, '#E5484D'); for (let i = 0; i < 14; i++) p.rect(17 + i, 25 - (i >> 1), 28 - 2 * i, 1, '#8A2A2A'); p.rect(27, 36, 8, 12, '#7A2E22'); p.rect(28, 37, 6, 1, '#FFFFFF');
     for (let x = 60; x < 160; x += 10) { p.rect(x, 44, 2, 8, '#B88A55'); } p.rect(60, 46, 100, 1, '#B88A55'); p.rect(60, 49, 100, 1, '#B88A55');
@@ -146,7 +154,7 @@ export const BACKDROPS = {
   },
   night(p) {
     bands(p, ['#1A2260', '#1F2A6B', '#253276', '#2B3A80'], 0, 75); stars(p, 46, 3, 60);
-    p.ball(131, 18, 6, MOON, '#C9B460'); p.ball(133, 16, 2, [MOON[1], MOON[1], MOON[2], MOON[2]], null);
+    { const [, x, y, r] = prop('night', 'moon'); p.ball(x, y, r, MOON, '#C9B460'); p.ball(x + 2, y - 2, 2, [MOON[1], MOON[1], MOON[2], MOON[2]], null); }
     for (let x = 0; x < 160; x++) { const h = Math.round(8 + 5 * Math.sin(x / 15 + 2) + 2 * Math.sin(x / 5)); for (let y = 75 - h; y < 75; y++) p.set(x, y, y === 75 - h ? '#2A4A6A' : '#1C3150'); }
     for (const [x, b] of [[14, 75], [148, 75]]) tree(p, x, b, ['#2E5A6A', '#24485A', '#1C3A4A', '#142C38'], '#0E1E28');
     const G = NIGHT_GROUND; for (let y = 75; y < 100; y++) p.rect(0, y, 160, 1, y < 77 ? G[3] : y < 88 ? G[1] : G[2]); p.rect(0, 75, 160, 1, G[0]);
@@ -156,7 +164,7 @@ export const BACKDROPS = {
     p.rect(0, 0, 160, 100, '#0D1030');
     const R = rng(21); for (let i = 0; i < 140; i++) { const x = (R() * 160) | 0, y = (R() * 100) | 0; if ((x + y) % 3 === 0) p.set(x, y, '#1C2050'); }
     for (let i = 0; i < 40; i++) { const x = 20 + ((R() * 60) | 0), y = 50 + ((R() * 30) | 0); if ((x + y) % 2) p.set(x, y, '#2A2468'); }
-    stars(p, 60, 17); p.ball(126, 70, 9, RAMPS.plum, '#2A1A50'); p.rect(112, 70, 29, 1, '#FFE07A'); p.rect(114, 71, 25, 1, '#E89B0C');
+    stars(p, 60, 17); { const [, x, y, r] = prop('space', 'planet'); p.ball(x, y, r, RAMPS.plum, '#2A1A50'); p.rect(x - 14, y, 29, 1, '#FFE07A'); p.rect(x - 12, y + 1, 25, 1, '#E89B0C'); }
   }
 };
 export function backdropPix(name) { const p = new Pix(160, 100); (BACKDROPS[name] || BACKDROPS.sky)(p); return p; }

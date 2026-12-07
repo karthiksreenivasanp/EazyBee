@@ -199,6 +199,7 @@ button.chip:active { transform: translateY(var(--apx)); filter: none; }
 .cls-stage.paused::after { border-radius: 0; }
 .cls-panel { border: var(--fw) solid transparent; border-image: var(--f-dlg) 3 fill / var(--fw) stretch; border-radius: 0; background: none; padding: var(--s1) var(--s2); display: flex; flex-direction: column; }
 .cls-panel .subtitle { font-size: 1rem; line-height: 1.5rem; }
+.cls-panel > * { flex-shrink: 0; }  /* the transcript and a quick check keep their full height; the panel scrolls instead */
 .cls-panel::after { content: ''; flex: none; align-self: flex-end; margin-top: auto; position: sticky; bottom: 0; width: 21px; height: 15px; background: var(--g-more) center / 21px 15px no-repeat; image-rendering: pixelated; visibility: hidden; }
 .cls-panel.line-done::after { visibility: visible; }
 .class-ctl { gap: var(--s2); }
@@ -209,6 +210,7 @@ button.chip:active { transform: translateY(var(--apx)); filter: none; }
 /* story stage labels and speech */
 .a-label, .a-say, .st-cap { border: var(--fw-s) solid transparent; border-image: var(--f-chip) 3 fill / var(--fw-s) stretch; border-radius: 0; background: none; }
 .st-cap.ask { border-image-source: var(--f-honeychip); }
+.mode-story .cls-story .st-cap { right: 21%; }  /* stop short of the student's corner slot */
 .a-level { border-radius: 0; }
 
 /* ---------- story backdrops (drawn by tiles.js, placed by scene.js) ---------- */

@@ -90,6 +90,22 @@ async def student_flow(br, vw, vh, tag, font=None):
             gone = await pg.evaluate("!document.querySelector('.cls-panel').classList.contains('line-done')")
             check('class: ▼ shows after a line and hides when the next starts', gone)
         except Exception as e: check('class: ▼ shows after a line and hides when the next starts', False, str(e).split(chr(10))[0])
+        # story mode: the caption must leave the student's corner free
+        await pg.evaluate("() => { const st = document.querySelector('.cls-stage'); st.className = 'cls-stage mode-story'; const c = document.querySelector('.cls-story .st-cap'); c.textContent = 'Science is everywhere!'; c.classList.add('on'); }")
+        await pg.wait_for_timeout(900)
+        cap = await pg.evaluate("""() => { const a = document.querySelector('.cls-story .st-cap').getBoundingClientRect(), b = document.querySelector('.cls-slot.pupil .cls-card').getBoundingClientRect();
+          return { overlap: a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top, cap: [a.left, a.right, a.top, a.bottom].map(Math.round), kid: [b.left, b.right, b.top, b.bottom].map(Math.round) }; }""")
+        await shot(pg, 'std-class-story')
+        check("class: the story caption leaves the student's corner free", not cap['overlap'], str(cap))
+        # quick check inside a full transcript: the transcript keeps its height above the question, and no ▼ while answering
+        q = await pg.evaluate("""async () => { const pn = document.querySelector('.cls-panel'), sub = pn.querySelector('.subtitle');
+          sub.innerHTML = ['Idea 1: What science is.', 'Science is a way of thinking, observing and doing things.', 'Quick check!'].map((t, i, a) => `<p class="${i === a.length - 1 ? 'now' : ''}">${t}</p>`).join('');
+          const box = document.createElement('div'); box.className = 'class-check';
+          box.innerHTML = '<div class="qtype">Choose one</div><p class="qtext">Where can we find science?</p><div class="opts"><button class="opt">Everywhere around us</button><button class="opt">Only in a laboratory</button></div>';
+          pn.append(box); await new Promise(f => setTimeout(f, 500));  // let the current line's slide-in finish
+          const s = sub.getBoundingClientRect(), b = box.getBoundingClientRect(), last = sub.lastElementChild.getBoundingClientRect();
+          const r = { subH: Math.round(s.height), lastBottom: Math.round(last.bottom), boxTop: Math.round(b.top) }; box.remove(); return r; }""")
+        check('class: quick check sits below the transcript, nothing overlaps', q['subH'] > 40 and q['lastBottom'] <= q['boxTop'], str(q))
         await pg.goto(URL + '#/home'); await pg.wait_for_selector('.home .node')
     for route, sel in [('/store', '.shop-card'), ('/me', '.me-top'), ('/recall', '.flash, .empty')]:
         await pg.goto(URL + '#' + route); await pg.wait_for_selector(sel); await pg.wait_for_timeout(400); await visit(pg, f'{tag}-{route[1:]}')

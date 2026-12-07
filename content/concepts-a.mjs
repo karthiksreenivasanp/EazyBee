@@ -31,7 +31,7 @@ export default {
     { id: 'c2s1.biodiv', name: 'Biodiversity', sum: 'The huge variety of plants and animals around us is called biodiversity.', pre: [], rel: ['c2s3.habitat', 'c11s2.forest'], items: ['q0', 'q3', 'k0'],
       teach: ['Look around! Trees, ants, birds, grass. So many kinds of life.', 'This variety of plants and animals is called biodiversity.'],
       quick: { q: 'Variety of plants and animals is called…', o: ['Biodiversity', 'Habitat'], a: 0, why: 'Bio means life; diversity means variety.' },
-      story: { bg: 'sky', cast: { t: ['tree', 30, 50, 4], b: ['bird', 70, 30, 2], a: ['ant', 90, 80, 2], f: ['flower', 120, 74, 2], fr: ['frog', 140, 78, 2] },
+      story: { bg: 'sky', cast: { t: ['tree', 30, 50, 4], b: ['bird', 70, 30, 2], a: ['ant', 90, 80, 2], f: ['flower', 120, 74, 2], fr: ['frog', 140, 76, 2] },
         beats: [[0, 'in', 't'], [0, 'in', 'b'], [0, 'move', 'b', 110, 24, 2000], [0, 'in', 'a'], [0, 'move', 'a', 70, 80, 2500], [1, 'in', 'f'], [1, 'in', 'fr'], [1, 'caption', 'Bio-diversity = variety of life']] } },
     { id: 'c2s1.together', name: 'Plants and animals help each other', sum: 'Trees give animals food and shelter; animals spread seeds of plants.', pre: ['c2s1.biodiv'], rel: ['c11s2.forest'], items: ['q1', 'q2', 'k1', 'k2'],
       teach: ['Plants and animals help each other.', 'Trees give birds food and homes.', 'Animals eat fruits and spread the seeds to new places.'],
@@ -61,7 +61,7 @@ export default {
       teach: ['The place where a plant or animal lives is its habitat.', 'Animals living on land are terrestrial, like a camel.', 'Animals living in water are aquatic, like a fish. A frog can live in both!'],
       quick: { q: 'A fish lives in water. It is…', o: ['Aquatic', 'Terrestrial'], a: 0, why: 'Aquatic = lives in water.' },
       story: { bg: 'pond', cast: { c: ['camel', 34, 64, 3], f: ['fish', 112, 84, 2], fr: ['frog', 84, 70, 2] },
-        beats: [[1, 'in', 'c'], [1, 'label', 'c', 'Land'], [2, 'in', 'f'], [2, 'move', 'f', 140, 86, 1500], [2, 'label', 'f', 'Water'], [2, 'in', 'fr'], [2, 'move', 'fr', 100, 80, 600]] } },
+        beats: [[1, 'in', 'c'], [1, 'label', 'c', 'Land'], [2, 'in', 'f'], [2, 'move', 'f', 140, 76, 1500], [2, 'label', 'f', 'Water'], [2, 'in', 'fr'], [2, 'move', 'fr', 100, 80, 600]] } },
     { id: 'c2s3.adapt', name: 'Adaptations', sum: 'Special features that help living things survive in their habitat are adaptations, like the camel\'s hump and the cactus\'s fleshy stem.', pre: ['c2s3.habitat'], rel: [], items: ['q2', 'k0'],
       teach: ['Special features that help living things survive are called adaptations.', 'A camel has long legs, wide hooves and stores fat in its hump.', 'A cactus has a thick, fleshy stem to live in the dry desert.'],
       quick: { q: 'Why does a cactus have a thick, fleshy stem?', o: ['To survive dry deserts', 'To swim'], a: 0, why: 'The fleshy stem is its desert adaptation.' },
@@ -187,7 +187,7 @@ export default {
     { id: 'c5s3.reference', name: 'Reference point and motion', sum: 'A reference point is a fixed point we measure from; an object is in motion if its position changes with time relative to it.', pre: ['c5s1.units'], rel: [], items: ['q2', 'q3'],
       teach: ['A reference point is a fixed point we measure from, like a kilometre stone.', 'If an object\'s position changes with time compared to that point, it is in motion.'],
       quick: { q: 'A bus passes "70 km" then "69 km" stones. It is…', o: ['In motion', 'At rest'], a: 0, why: 'Its position changed with time.' },
-      story: { bg: 'sky', cast: { s: ['stone', 30, 76, 2], c: ['car', 40, 74, 3] }, beats: [[0, 'in', 's'], [0, 'label', 's', 'Delhi 70 km'], [1, 'in', 'c'], [1, 'move', 'c', 130, 74, 2400]] } },
+      story: { bg: 'sky', cast: { s: ['stone', 30, 76, 2], c: ['car', 40, 74, 3] }, beats: [[0, 'in', 's'], [0, 'label', 's', 'Delhi 70 km'], [1, 'in', 'c'], [1, 'move', 'c', 130, 71, 2400]] } },
     { id: 'c5s3.types', name: 'Types of motion', sum: 'Linear motion is along a straight line, circular motion along a circle, oscillatory motion is to and fro.', pre: ['c5s3.reference'], rel: [], items: ['q0', 'q1', 'k0', 'k1', 'k2'],
       teach: ['Moving in a straight line is linear motion.', 'Moving in a circle is circular motion, like a wheel.', 'Moving to and fro, like a swing, is oscillatory motion.'],
       quick: { q: 'A swing shows…', o: ['Oscillatory motion', 'Linear motion'], a: 0, why: 'It moves to and fro.' },
@@ -203,7 +203,7 @@ export default {
       teach: ['Arranging objects into groups is called classification.', 'We group things by their properties. It makes them easier to study and find.'],
       quick: { q: 'Why do we group things?', o: ['To find patterns easily', 'To lose them'], a: 0, why: 'Groups make study and search easy.' },
       story: { bg: 'class', cast: { a: ['spoon', 30, 50, 2], b: ['bottle', 60, 50, 2], c: ['nail', 90, 50, 2], d: ['eraser', 120, 50, 2] },
-        beats: [[0, 'in', 'a'], [0, 'in', 'b'], [0, 'in', 'c'], [0, 'in', 'd'], [1, 'move', 'a', 40, 80, 900], [1, 'move', 'c', 60, 80, 900], [1, 'move', 'b', 110, 80, 900], [1, 'move', 'd', 130, 80, 900], [1, 'label', 'a', 'metal'], [1, 'label', 'b', 'plastic']] } }
+        beats: [[0, 'in', 'a'], [0, 'in', 'b'], [0, 'in', 'c'], [0, 'in', 'd'], [1, 'move', 'a', 40, 80, 900], [1, 'move', 'c', 60, 80, 900], [1, 'move', 'b', 110, 80, 900], [1, 'move', 'd', 130, 77, 900], [1, 'label', 'a', 'metal'], [1, 'label', 'b', 'plastic']] } }
   ],
   c6s2: [
     { id: 'c6s2.lustre', name: 'Lustre and hardness', sum: 'Shiny materials like metals are lustrous; hard materials are not pressed easily while soft ones like sponge are.', pre: ['c6s1.materials'], rel: [], items: ['q1', 'q3', 'k0'],

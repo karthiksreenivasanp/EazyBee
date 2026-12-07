@@ -145,7 +145,7 @@ export default {
     { id: 'c11s1.water', name: 'Saving water', sum: 'Water is precious; rainwater harvesting and old step-wells like the Bawadi store rain for later use.', pre: ['c8s3.cycle'], rel: [], items: ['q1', 'k1'],
       teach: ['Water is precious for all living things.', 'Rainwater harvesting collects rain to use later. Old step-wells like the Bawadi stored water too.'],
       quick: { q: 'Collecting rain for later use is…', o: ['Rainwater harvesting', 'Threshing'], a: 0, why: 'It saves rain for dry days.' },
-      story: { bg: 'sky', cast: { c: ['cloud', 70, 20, 3], h: ['house', 70, 66, 3], t: ['beaker', 120, 74, 3] }, beats: [[0, 'in', 'h'], [1, 'in', 'c'], [1, 'emit', 'rain', 70, 28, 10], [1, 'in', 't'], [1, 'arrow', 86, 66, 110, 72]] } }
+      story: { bg: 'sky', cast: { c: ['cloud', 70, 20, 3], h: ['house', 70, 66, 3], t: ['beaker', 120, 71, 3] }, beats: [[0, 'in', 'h'], [1, 'in', 'c'], [1, 'emit', 'rain', 70, 28, 10], [1, 'in', 't'], [1, 'arrow', 86, 66, 110, 72]] } }
   ],
   c11s2: [
     { id: 'c11s2.sun', name: 'Energy from the Sun', sum: 'The Sun gives light and heat; solar cookers and solar panels use its energy, but they need sunshine.', pre: [], rel: ['c12s2.solar'], items: ['q0', 'q3', 'k0'],
