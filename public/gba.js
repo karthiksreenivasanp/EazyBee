@@ -106,3 +106,7 @@ export function toDataURL(pix) {
   pix.cells.forEach((row, j) => row.forEach((col, i) => { if (col) { x.fillStyle = col; x.fillRect(i, j, 1, 1); } }));
   return c.toDataURL('image/png');
 }
+
+// WCAG contrast ratio between two hex colours (1–21).
+const relLum = hex => { const [r, g, b] = h2r(hex).map(v => v / 255).map(c => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+export function contrast(a, b) { const [x, y] = [relLum(a), relLum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); }

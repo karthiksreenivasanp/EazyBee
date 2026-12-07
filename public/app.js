@@ -3,6 +3,7 @@
 import './sprites2.js';
 import { route, go, back, render, here, screen, sheet, modal, toast, confetti, sleep, avatar, stat, el, esc, $, app, setParentCheck, onLeave, costumeArt, installSpeechPill } from './ui.js';
 import { px } from './pixel.js';
+import { installSkin } from './frames.js';
 import { Bee, CREW } from './bee.js';
 import { sfx, haptic, installTouch, prefs, savePrefs, countUp } from './fx.js';
 import { mix, saveMix, startMusic, stopMusic, audioCtx } from './audio.js';
@@ -24,7 +25,7 @@ setParentCheck(() => me.role === 'guardian');
 
 // ---------- start-up ----------
 async function boot() {
-  installTouch(); installSpeechPill();
+  installSkin(); installTouch(); installSpeechPill();
   app().insertAdjacentHTML('beforeend', '<section class="scr boot"><div class="logo"><b>Eazy</b><b>Bee</b></div><i class="spin"></i></section>');
   document.documentElement.style.fontSize = (mix.text || 100) + '%';
   const t0 = performance.now();
