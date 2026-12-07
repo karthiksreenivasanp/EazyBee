@@ -69,3 +69,26 @@ test('toSVG merges a horizontal run into one rect', () => {
   assert.match(svg, /shape-rendering="crispEdges"/);
   assert.match(svg, /viewBox="0 0 2 1"/);
 });
+
+// ---------- Task 2: px() renders shaded 24×24 sprites ----------
+import { px, addArt24 } from '../public/pixel.js';
+
+test('px upgrades 12×12 art to a 24×24 sprite', () => {
+  assert.match(px('bulb'), /viewBox="0 0 24 24"/);
+});
+
+test('px keeps 12×12 art when flat (costumes on the bee)', () => {
+  assert.match(px('bulb', 48, '', { flat: true }), /viewBox="0 0 12 12"/);
+});
+
+test('px uses a hand-drawn 24×24 override when one is registered', () => {
+  const rows = Array.from({ length: 24 }, (_, y) => (y === 0 ? 'k'.repeat(24) : '.'.repeat(24)));
+  addArt24({ magnet: rows });
+  const cells = rows.map(r => [...r].map(c => (c === 'k' ? '#2B1D0E' : null)));
+  assert.equal(px('magnet', 40, 'x'), toSVG(cells, 40, 'x'));
+});
+
+test('px falls back to the star for unknown art and caches its output', () => {
+  assert.equal(px('no-such-art', 30), px('star', 30));
+  assert.equal(px('bulb', 30), px('bulb', 30));
+});

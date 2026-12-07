@@ -91,11 +91,11 @@ export function confetti(n = 40) {
 const SLOT_ART = { hat_party: 'hatParty', hat_crown: 'crown', hat_wizard: 'hatWizard', hat_flower: 'hatFlower', face_shades: 'shades', neck_bow: 'bow', neck_scarf: 'scarf', back_cape: 'cape' };
 export function avatar(host, id, equipped = {}, opts = {}) {
   host.classList.add('avatar'); host.innerHTML = '';
-  const back = equipped.back ? el('div', 'cos cos-back', px(SLOT_ART[equipped.back], 64)) : null;
+  const back = equipped.back ? el('div', 'cos cos-back', px(SLOT_ART[equipped.back], 64, '', { flat: true })) : null;
   if (back) host.append(back);
   const b = el('div', 'av-bee'); host.append(b);
   const bee = new Bee(b, id, opts);
-  for (const slot of ['neck', 'face', 'head']) if (equipped[slot] && SLOT_ART[equipped[slot]]) host.append(el('div', 'cos cos-' + slot, px(SLOT_ART[equipped[slot]], 64)));
+  for (const slot of ['neck', 'face', 'head']) if (equipped[slot] && SLOT_ART[equipped[slot]]) host.append(el('div', 'cos cos-' + slot, px(SLOT_ART[equipped[slot]], 64, '', { flat: true })));
   return bee;
 }
 export const costumeArt = id => SLOT_ART[id];
