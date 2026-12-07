@@ -27,6 +27,8 @@ export function back() {
 let isParent = () => false; export const setParentCheck = f => (isParent = f);
 let cleanup = [];
 export const onLeave = fn => cleanup.push(fn);
+// Call at the start of a route: the returned check turns true once the student has left it (a slow server reply must not pull them back).
+export function leaving() { let left = false; onLeave(() => (left = true)); return () => left; }
 export async function render() {
   cleanup.splice(0).forEach(f => { try { f(); } catch { } });
   closeAllOverlays(); V.stopAll();

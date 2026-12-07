@@ -165,6 +165,22 @@ async def main():
             if srv >= 3: break
             await pg.wait_for_timeout(500)
         check('review schedule saved on this phone and in the cloud', mem >= 3 and srv >= 3, f'local={mem} cloud={srv}')
+        # ---- a late session reply must not cover the screen the student moved to ----
+        async def slow_finish(r):
+            await asyncio.sleep(4)
+            try: await r.continue_()
+            except Exception: pass  # the page may have dropped or retried the request meanwhile
+        await pg.route('**/rest/v1/rpc/finish_session*', slow_finish)
+        await pg.goto(URL + '#/cards/c1s1'); await pg.wait_for_selector('.flash')
+        last = "document.querySelector('.recall .qbar i')?.style.width === '100%'"
+        for _ in range(30):
+            await pg.click('text=Show answer'); await pg.wait_for_selector('.btn.grade'); await pg.click('.btn.grade.leaf')
+            await pg.wait_for_function(f"{last} || !!document.querySelector('.flash-ctl .btn.honey')")
+            if await pg.evaluate(last): break
+        await pg.goto(URL + '#/store'); await pg.wait_for_selector('.shop-card'); await pg.wait_for_timeout(7000)
+        away = await pg.evaluate("({store: !!document.querySelector('.scr.store .shop-card'), results: !!document.querySelector('.scr.results')})")
+        await pg.unroute('**/rest/v1/rpc/finish_session*')
+        check('a late session reply does not cover the screen the student moved to', away['store'] and not away['results'], away)
         # ---- store ----
         await pg.goto(URL + '#/store'); await pg.wait_for_selector('.shop-card')
         pots = int(await pg.text_content('.stat.pots b'))

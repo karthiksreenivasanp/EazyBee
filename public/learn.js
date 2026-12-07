@@ -1,6 +1,6 @@
 // Learning screens: lesson hub, interactive classroom with stories, quizzes (lesson, boss, term, practice, placement),
 // drag-and-drop assignments, Recall flashcards (FSRS) and the mentor doubt chat.
-import { route, go, here, screen, sheet, modal, toast, confetti, sleep, avatar, onLeave, el, esc, shuffle, stat, $ } from './ui.js';
+import { route, go, here, screen, sheet, modal, toast, confetti, sleep, avatar, onLeave, leaving, el, esc, shuffle, stat, $ } from './ui.js';
 import { px } from './pixel.js';
 import { Bee } from './bee.js';
 import { sfx, haptic, stars as starBurst } from './fx.js';
@@ -141,6 +141,7 @@ route('/class/:id', async id => {
   dots.querySelectorAll('i').forEach(d => (d.className = 'done'));
   await mode('duo'); kid.mood('joy', 2500); hexa.mood('joy', 2500);
   const r = await finishSession(sid, 'class', id, { pos: ci });
+  if (!alive) return;
   confetti(); sfx('levelup');
   await speak('Class done! Now try the lesson quiz.');
   const nx = await modal({ title: 'Class complete!', html: `<p>You learned ${N} ideas.${r?.earned ? ` +${r.earned} Pots` : ''}</p>`, bee: HEXA, buttons: [{ label: 'Start quiz', value: 'quiz', cls: 'honey' }, { label: 'Lesson page', value: 'hub' }] });
@@ -238,6 +239,7 @@ const outOfLives = async () => {
   go(v === 'p' ? '/quiz/practice/auto' : v === 'r' ? '/recall' : v === 's' ? '/store' : '/home');
 };
 route('/quiz/:kind/:ref', async (kind, ref) => {
+  const gone = leaving();
   if (!KIND[kind]) return go('/home');
   const [mode, sKind] = KIND[kind];
   const graded = ['quiz', 'boss', 'term'].includes(mode);
@@ -297,6 +299,7 @@ route('/quiz/:kind/:ref', async (kind, ref) => {
   bar.firstChild.style.width = '100%';
   const score = total ? got / total : 0;
   const res = await finishSession(sid, sKind, kind === 'practice' || kind === 'placement' ? null : ref, kind === 'placement' ? { theta } : {});
+  if (gone()) return;
   if (k_concepts(ids).length) k_concepts(ids).forEach(c => (S.mastery[c] ?? 0) >= 0.6 && resolveDoubts(c));
   const fs = res?.score ?? score; results({ kind, ref, score: fs, stars: kind === 'lesson' ? (fs >= 1 ? 3 : fs >= 0.75 ? 2 : fs >= 0.6 ? 1 : 0) : null, earned: res?.earned ?? 0, achievements: res?.achievements || [], offline: !res });
 });
@@ -357,6 +360,7 @@ export function dueCards(now = Date.now()) {
 }
 route('/recall', () => { const { due, newOnes } = dueCards(); return recallSession([...due.slice(0, 20), ...newOnes].slice(0, 20), { title: 'Recall', kind: 'recall', ref: null, empty: !due.length && !newOnes.length }); });
 async function recallSession(ids, { title, kind, ref, empty }) {
+  const gone = leaving();
   const s = screen('recall', { title, backTo: kind === 'cards' ? `/lesson/${ref}` : '/home' });
   if (empty || !ids.length) { s.append(el('div', 'empty', `${px('brain', 72)}<h2>All caught up!</h2><p>Cards come back here just before you would forget them. Finish a class to add new cards.</p>`)); return; }
   const meter = el('div', 'qbar', '<i></i>'), card = el('div', 'flash'), ctl = el('div', 'flash-ctl'), heard = el('div', 'heard');
@@ -396,6 +400,7 @@ async function recallSession(ids, { title, kind, ref, empty }) {
   }
   meter.firstChild.style.width = '100%';
   const r = await finishSession(sid, kind, ref);
+  if (gone()) return;
   results({ kind: kind === 'cards' ? 'cards' : 'recall', ref, score: r?.score ?? 1, earned: r?.earned ?? 0, achievements: r?.achievements || [], offline: !r });
 }
 
