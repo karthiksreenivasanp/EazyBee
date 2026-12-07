@@ -214,3 +214,28 @@ button.chip:active { transform: translateY(var(--apx)); filter: none; }
 /* ---------- story backdrops (drawn by tiles.js, placed by scene.js) ---------- */
 .st-bg { position: absolute; z-index: 0; image-rendering: pixelated; pointer-events: none; user-select: none; }
 .stage { border-radius: 0; }
+
+/* ---------- interaction and delight (visual only; reduced motion switches all of it off via style.css) ---------- */
+/* selected option: ▶ cursor in a fixed left column, bobbing in two slow steps */
+.opt { position: relative; }
+.opts:not(.grid2):not(.grid3) > .opt { padding-left: calc(var(--s3) + 24px); }
+.opt.sel::before { content: ''; position: absolute; left: var(--s1); top: 50%; width: 24px; height: 24px; background: var(--g-cursor) center / 24px 24px no-repeat;
+  image-rendering: pixelated; transform: translateY(-50%); animation: cbob 1.4s steps(1) infinite; }
+/* tiles (pictures, true/false) point down from just above the top edge instead, so the art and words stay clear;
+   rows open up to 24 px so a pointer never lands on the tile above */
+.opts.grid2, .opts.grid3 { row-gap: var(--s5); padding-top: var(--s3); }
+.opts.grid2 > .opt.sel::before, .opts.grid3 > .opt.sel::before { left: 50%; top: calc(-1 * var(--fw) - 18px); width: 21px; height: 15px;
+  background: var(--g-more) center / 21px 15px no-repeat; transform: translateX(-50%); animation-name: cbobg; }
+@keyframes cbob { 0% { transform: translate(0, -50%); } 50% { transform: translate(3px, -50%); } }
+@keyframes cbobg { 0% { transform: translateX(-50%); } 50% { transform: translate(-50%, 3px); } }
+/* wrong answer: two hard pixel jolts, then rest */
+.opt.wrong { animation: pxshk .36s steps(1) 1; }
+@keyframes pxshk { 0% { transform: translateX(-3px); } 50% { transform: translateX(3px); } 100% { transform: none; } }
+/* the current stepping stone bobs 3px, 800ms a step */
+.node.current .disc { animation: nbob 1.6s steps(1) infinite; }
+@keyframes nbob { 0% { transform: none; } 50% { transform: translateY(-3px); } }
+/* screens: quick stepped fade; class: stepped iris in */
+.scr { animation: pxIn .16s steps(4); }
+@keyframes pxIn { from { opacity: 0; } to { opacity: 1; } }
+.scr.class { animation: iris .24s steps(6); }  /* no fill: the clip must not outlive the entry */
+@keyframes iris { from { clip-path: circle(0% at 50% 40%); } to { clip-path: circle(150% at 50% 40%); } }

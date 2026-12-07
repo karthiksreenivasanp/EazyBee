@@ -118,6 +118,57 @@ async def main():
         await pg.screenshot(path=f'{OUT}/std-backdrops.png', full_page=False)
         el = await pg.query_selector('#bdtest'); await el.evaluate('e => e.style.position = "absolute"'); await pg.set_viewport_size({'width': 720, 'height': 2400}); await pg.wait_for_timeout(300); await pg.screenshot(path=f'{OUT}/std-backdrops.png')
         await pg.set_viewport_size({'width': 390, 'height': 844}); await el.evaluate('e => e.remove()')
+        # motion: the current stone bobs slowly; with reduced motion nothing keeps running
+        await pg.goto(URL + '#/home'); await pg.wait_for_selector('.home .node.current'); await pg.wait_for_timeout(300)
+        bob = await pg.evaluate("() => document.querySelector('.node.current .disc').getAnimations().map(a => [a.animationName, a.effect.getTiming().duration, a.playState])")
+        check('motion: current stone bobs in two steps of at least 666 ms', any(n == 'nbob' and d >= 1332 and st == 'running' for n, d, st in bob), str(bob))
+        # the selection cursor never covers an option's words or picture (lists and picture tiles, narrow and wide)
+        cover = await pg.evaluate("""async () => {
+          const art = '<svg width="56" height="56" viewBox="0 0 1 1"><rect width="1" height="1"/></svg>', out = [];
+          for (const w of [300, 390]) {
+            const box = document.createElement('div'); box.style.cssText = `position:absolute;left:0;top:200px;width:${w}px;z-index:99`;
+            box.innerHTML = `<div class="opts"><button class="opt sel">Everywhere around us, even in the kitchen at home</button></div>
+              <div class="opts grid3 pics" style="margin-top:24px">${['Leaf', 'Stem', 'Root', 'Seed', 'Bud'].map((t, i) => `<button class="opt${i === 4 ? ' sel' : ''}">${art}<span>${t}</span></button>`).join('')}</div>
+              <div class="opts grid2" style="margin-top:24px"><button class="opt tfb sel">${art.replace(/56/g, '28')}True</button><button class="opt tfb">False</button></div>`;
+            document.getElementById('app').append(box); await new Promise(f => requestAnimationFrame(() => requestAnimationFrame(f)));
+            for (const o of box.querySelectorAll('.opt.sel')) {
+              const b = getComputedStyle(o, '::before'), r = o.getBoundingClientRect(), cs = getComputedStyle(o);
+              const m = new DOMMatrix(b.transform === 'none' ? undefined : b.transform);
+              const c = { l: r.left + parseFloat(cs.borderLeftWidth) + parseFloat(b.left) + m.e, t: r.top + parseFloat(cs.borderTopWidth) + parseFloat(b.top) + m.f };
+              c.r = c.l + parseFloat(b.width); c.b = c.t + parseFloat(b.height);
+              const rng = document.createRange(), parts = [...o.querySelectorAll('svg')].map(x => x.getBoundingClientRect());
+              for (const n of [...o.childNodes, ...o.querySelectorAll('span')].flatMap(x => x.nodeType === 3 ? [x] : [...x.childNodes].filter(y => y.nodeType === 3))) { rng.selectNodeContents(n); parts.push(...rng.getClientRects()); }
+              for (const q of parts) if (q.width && c.l < q.right - 1 && c.r > q.left + 1 && c.t < q.bottom - 1 && c.b > q.top + 1) out.push(`${w}px ${o.textContent.trim().slice(0, 12)}`);
+              if (b.content === 'none' || !parseFloat(b.width)) out.push(`${w}px no cursor on ${o.textContent.trim().slice(0, 12)}`);
+              const tile = !!o.closest('.grid2, .grid3');
+              if (tile && c.b > r.top + 0.5) out.push(`${w}px pointer sits on its own tile frame`);
+              for (const x of box.querySelectorAll('.opt')) { if (x === o) continue; const q = x.getBoundingClientRect(); if (c.l < q.right && c.r > q.left && c.t < q.bottom && c.b > q.top) out.push(`${w}px pointer covers ${x.textContent.trim()}`); }
+            }
+            box.remove();
+          }
+          return out; }""")
+        check('cursor: the selection pointer never covers option words or pictures', not cover, str(cover))
+        shake = await pg.evaluate("""async () => {
+          const o = document.createElement('button'); o.className = 'opt'; o.textContent = 'x'; document.getElementById('app').append(o);
+          o.classList.add('wrong'); const a = o.getAnimations()[0]; const xs = [];
+          if (a) for (const t of [0.2, 0.7]) { a.currentTime = t * a.effect.getTiming().duration; xs.push(new DOMMatrix(getComputedStyle(o).transform).e); }
+          o.remove(); return xs; }""")
+        check('wrong answer: a visible two-step pixel shake', len(shake) == 2 and round(shake[0]) != round(shake[1]) and all(abs(x) >= 2 for x in shake), str(shake))
+        await pg.evaluate("() => { const m = JSON.parse(localStorage.getItem('eb.mix') || '{}'); m.reduced = true; localStorage.setItem('eb.mix', JSON.stringify(m)); }")
+        running = {}
+        moving = "() => document.getAnimations().filter(a => a.playState === 'running' && a.effect.getTiming().duration > 1).map(a => a.animationName || a.id || 'js').slice(0, 5)"  # a 0.01 ms animation cannot move anything
+        await pg.reload(); await pg.wait_for_selector('.home .node')
+        for route, sel in [('/home', '.home .node'), ('/quiz/lesson/c1s1', '.qbody .qtype')]:
+            await pg.goto(URL + '#' + route)
+            try: await pg.wait_for_selector(sel, timeout=20000)
+            except Exception: running[route + ' (did not open)'] = [await pg.evaluate("() => location.hash + ' | ' + (document.querySelector('.scr')?.className || '') + ' | ' + (document.querySelector('.modal')?.textContent || '').slice(0, 80)")]; continue
+            await pg.wait_for_timeout(300)
+            running[route] = await pg.evaluate(moving)
+        await pg.goto(URL + '#/home'); await pg.wait_for_selector('.home .node.current'); await pg.click('.node.current'); await pg.wait_for_selector('.hub .step'); await pg.click('.step:nth-child(1)'); await pg.wait_for_selector('.cls-stage'); await pg.wait_for_timeout(300)
+        running['/class'] = await pg.evaluate(moving)
+        check('motion: reduced motion leaves no animation running on home, quiz and class', not any(running.values()), str(running))
+        await pg.evaluate("() => { const m = JSON.parse(localStorage.getItem('eb.mix') || '{}'); m.reduced = false; localStorage.setItem('eb.mix', JSON.stringify(m)); }")
+        await pg.goto(URL + '#/home'); await pg.reload(); await pg.wait_for_selector('.home .node')
         # long Devanagari text with no spaces must wrap inside its chat bubble
         await pg.goto(URL + '#/home'); await pg.wait_for_selector('.home .node'); await pg.click('.node.current'); await pg.wait_for_selector('.hub .step')
         await pg.click('text=Ask Prof. Hexa'); await pg.wait_for_selector('.chat-log')
