@@ -156,6 +156,27 @@ async def main():
           if (fr) for (let i = 0; i < 40; i++) { const v = [...fr.children].map(s => getComputedStyle(s).visibility === 'visible'); seen.add(v.join()); if (v.every(Boolean)) both++; await new Promise(f => setTimeout(f, 100)); }
           host.remove(); return { vb, seen: [...seen], both }; }""")
         check('stage: lesson actors use the detailed 32×32 art', hd['vb'].count('0 0 32 32') >= 3, str(hd['vb']))
+        # a lively stage: every actor idles, the backdrop has moving life, the scene opens with a transition, and it stays smooth
+        live = await pg.evaluate("""async () => { const { Scene } = await import('./scene.js'), out = {};
+          for (const bg of ['sky', 'night', 'pond']) {
+            const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:0;top:0;width:360px;height:225px;z-index:9999'; document.body.append(host);
+            const sc = new Scene(host, { bg, cast: { a: ['tree', 30, 50, 4], b: ['frog', 70, 70, 3], c: ['magnet', 100, 50, 2], d: ['sun', 130, 20, 2], e: ['cloud', 60, 18, 2], f: ['bee:pip', 140, 70, 1] }, beats: [] });
+            const opening = sc.stage.getAnimations().map(a => a.animationName);
+            await new Promise(f => setTimeout(f, 600));
+            const idle = [...host.querySelectorAll('.actor')].map(a => { const i = a.querySelector('.idle'); return i ? i.getAnimations().filter(x => x.playState === 'running').map(x => x.animationName).join('+') || 'still' : 'none'; });
+            const amb = [...host.querySelectorAll('.st-amb > *')].filter(e => e.getAnimations().some(x => x.playState === 'running')).length;
+            const gaps = []; let last = performance.now();
+            await new Promise(done => { const t0 = last; const tick = now => { gaps.push(now - last); last = now; if (now - t0 < 2000) requestAnimationFrame(tick); else done(); }; requestAnimationFrame(tick); });
+            gaps.sort((a, b) => a - b);
+            out[bg] = { opening, idle, amb, p95: Math.round(gaps[Math.floor(gaps.length * 0.95)]), worst: Math.round(gaps[gaps.length - 1]) };
+            host.remove();
+          }
+          return out; }""")
+        check('stage: every actor has an idle motion', all(all(x not in ('none', 'still') for x in v['idle']) for v in live.values()), str({k: v['idle'] for k, v in live.items()}))
+        check('stage: sky, night and pond backdrops have moving life', all(v['amb'] >= 3 for v in live.values()), str({k: v['amb'] for k, v in live.items()}))
+        check('stage: a new scene opens with a transition', all('stIn' in v['opening'] for v in live.values()), str({k: v['opening'] for k, v in live.items()}))
+        check('stage: animation stays smooth (95 % of frames under 34 ms, none over 120 ms)', all(v['p95'] <= 34 and v['worst'] <= 120 for v in live.values()), str({k: (v['p95'], v['worst']) for k, v in live.items()}))
+
         check('stage: the frog blinks (its frames take turns, never both at once)', len(hd['seen']) == 2 and hd['both'] == 0, str(hd))
         # music: every song renders through the real engine, audible and never clipping; each screen has its song
         mus = await pg.evaluate("""async () => { const A = await import('./audio.js'), { SONGS } = await import('./songs.js'), out = {};
@@ -163,6 +184,11 @@ async def main():
             const d = (await c.startRendering()).getChannelData(0); let pk = 0, ss = 0; for (const v of d) { pk = Math.max(pk, Math.abs(v)); ss += v * v; }
             out[n] = [+pk.toFixed(3), +Math.sqrt(ss / d.length).toFixed(4)]; } return out; }""")
         check('music: every song plays, audible and never clipping', len(mus) == 3 and all(0.05 < pk < 0.95 and rms > 0.01 for pk, rms in mus.values()), str(mus))
+        sfxr = await pg.evaluate("""async () => { const F = await import('./fx.js'), out = {};
+          for (const n of Object.keys(F.SFX)) { const c = new OfflineAudioContext(1, 44100, 44100); F.SFX[n](c, 0.01);
+            const d = (await c.startRendering()).getChannelData(0); let pk = 0; for (const v of d) pk = Math.max(pk, Math.abs(v)); out[n] = +pk.toFixed(3); } return out; }""")
+        need = ['tap', 'good', 'bad', 'clink', 'grow', 'splash', 'sparkle']
+        check('sound: every effect is audible and never clips, including the stage effects', all(n in sfxr for n in need) and all(0.01 < v < 0.95 for v in sfxr.values()), str(sfxr))
         songs = {}
         for route, sel in [('/home', '.home .node'), ('/store', '.shop-card')]:
             await pg.goto(URL + '#' + route); await pg.wait_for_selector(sel); await pg.wait_for_timeout(300)

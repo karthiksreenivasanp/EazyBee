@@ -143,7 +143,7 @@ route('/class/:id', async id => {
   await mode('duo'); kid.mood('joy', 2500); hexa.mood('joy', 2500);
   const r = await finishSession(sid, 'class', id, { pos: ci });
   if (!alive) return;
-  confetti(); sfx('levelup');
+  confetti(); sfx('levelup'); haptic('heavy');
   await speak('Class done! Now try the lesson quiz.');
   const nx = await modal({ title: 'Class complete!', html: `<p>You learned ${N} ideas.${r?.earned ? ` +${r.earned} Pots` : ''}</p>`, bee: HEXA, buttons: [{ label: 'Start quiz', value: 'quiz', cls: 'honey' }, { label: 'Lesson page', value: 'hub' }] });
   go(nx === 'quiz' ? `/quiz/lesson/${id}` : `/lesson/${id}`);
@@ -317,7 +317,7 @@ export async function results({ kind, ref, score, stars, earned, achievements, o
   if (offline) s.append(el('p', 'note', 'Saved on this phone. It will sync when you are online.'));
   if (kind === 'placement') s.append(el('p', 'note', 'Every learner starts at Chapter 1. Questions and explanations will now adjust to you.'));
   else if (!pass && kind !== 'practice') s.append(el('p', 'note', `You need ${Math.round(PASS * 100)}% to move on. Try the class again or practise.`));
-  if (pass && kind !== 'practice') { confetti(); sfx('levelup'); }
+  if (pass && kind !== 'practice') { confetti(); sfx('levelup'); haptic('heavy'); }
   const row = el('div', 'res-btns');
   const again = el('button', 'btn', px('replay', 20) + 'Try again'); again.onclick = () => go(`/quiz/${kind}/${ref}`);
   const home = el('button', 'btn honey', 'Continue'); home.onclick = () => go(kind === 'lesson' ? `/lesson/${ref}` : '/home');

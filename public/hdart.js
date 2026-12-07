@@ -5,6 +5,8 @@ import { toSVG } from './gba.js';
 import { px } from './pixel.js';
 
 export const hasHD = n => !!HD_DATA[n];
+// how a sprite idles on the stage: sway, bob, float, drift, pulse, hop, spin or rest (see skin.css .idle-*)
+export const hdIdle = n => HD_DATA[n]?.i || 'bob';
 const svgs = new Map();
 export function hdSVG(n, size = 48, frame = 0) {
   const k = `${n}|${size}|${frame}`;

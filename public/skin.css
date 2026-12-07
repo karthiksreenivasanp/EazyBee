@@ -263,3 +263,39 @@ button.chip:active { transform: translateY(var(--apx)); filter: none; }
 @keyframes hdAlt0 { 0% { visibility: visible; } 50% { visibility: hidden; } }
 @keyframes hdAlt1 { 0% { visibility: hidden; } 50% { visibility: visible; } }
 .rc-art svg, .hub-head > svg { image-rendering: pixelated; }
+
+/* ---------- a lively stage: idle motion for every actor, moving backdrops, an opening iris ---------- */
+/* transform and opacity only, so the browser can move them without repainting; reduced motion stops them all */
+.stage.st-in { animation: stIn .5s cubic-bezier(.2, .7, .3, 1); }
+@keyframes stIn { from { clip-path: circle(0% at 50% 58%); } to { clip-path: circle(75% at 50% 58%); } }
+.stage .idle { display: block; width: 100%; height: 100%; will-change: transform; }
+.idle-bob { animation: idBob 2.6s ease-in-out infinite var(--d, 0s); }
+.idle-sway { transform-origin: 50% 94%; animation: idSway 3.2s ease-in-out infinite alternate var(--d, 0s); }
+.idle-float { animation: idFloat 5.5s ease-in-out infinite var(--d, 0s); }
+.idle-drift { animation: idDrift 9s ease-in-out infinite alternate var(--d, 0s); }
+.idle-pulse { animation: idPulse 1.8s ease-in-out infinite alternate var(--d, 0s); }
+.idle-hop { transform-origin: 50% 100%; animation: idHop 4.2s ease-out infinite var(--d, 0s); }
+.idle-spin { animation: idSpin 48s linear infinite var(--d, 0s); }
+@keyframes idBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4%); } }
+@keyframes idSway { from { transform: skewX(-4deg); } to { transform: skewX(4deg); } }      /* shear keeps pixel rows level */
+@keyframes idFloat { 0%, 100% { transform: translate(0, 0); } 33% { transform: translate(2%, -3%); } 66% { transform: translate(-2%, -1%); } }
+@keyframes idDrift { from { transform: translateX(-6%); } to { transform: translateX(6%); } }
+@keyframes idPulse { from { transform: scale(1); } to { transform: scale(1.07); } }
+@keyframes idHop { 0%, 70%, 100% { transform: none; } 77% { transform: translateY(-16%) scale(.95, 1.05); } 85% { transform: translateY(0) scale(1.07, .92); } 91% { transform: none; } }
+@keyframes idSpin { to { transform: rotate(360deg); } }
+.st-amb { position: absolute; z-index: 1; pointer-events: none; overflow: hidden; }
+.st-amb > i { position: absolute; display: block; will-change: transform, opacity; }
+.st-amb svg { display: block; width: 100%; height: 100%; }
+.amb-cloud { opacity: .9; animation: ambAcross var(--t) linear infinite var(--d); }
+.amb-bird { animation: ambAcross var(--t) linear infinite var(--d), ambWave 2.4s ease-in-out infinite; }
+.amb-bird .hd-anim { --hd-a0: hdAlt0 .36s; --hd-a1: hdAlt1 .36s; }
+@keyframes ambAcross { from { translate: 0 0; } to { translate: var(--x) 0; } }
+@keyframes ambWave { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-40%); } }
+.amb-star { background: #FFFFFF; animation: ambTwinkle var(--t) ease-in-out infinite alternate var(--d); }
+@keyframes ambTwinkle { from { opacity: .15; } to { opacity: 1; } }
+.amb-ripple { background: rgba(255, 255, 255, .55); animation: ambRipple var(--t) ease-in-out infinite var(--d); }
+@keyframes ambRipple { 0%, 100% { opacity: 0; transform: scaleX(.4); } 50% { opacity: 1; transform: scaleX(1); } }
+.amb-bubble { border: 1px solid rgba(255, 255, 255, .8); border-radius: 50%; animation: ambRise var(--t) ease-in infinite var(--d); }
+@keyframes ambRise { from { opacity: 0; transform: translateY(0); } 20% { opacity: 1; } to { opacity: 0; transform: translateY(-900%); } }
+.amb-mote { background: rgba(255, 246, 214, .8); animation: ambMote var(--t) ease-in-out infinite alternate var(--d); }
+@keyframes ambMote { from { opacity: .1; transform: translate(0, 0); } to { opacity: .8; transform: translate(150%, -400%); } }

@@ -72,6 +72,20 @@ test('hdSVG draws a frame as crisp pixels at the asked size', () => {
   assert.match(svg, /viewBox="0 0 32 32"/); assert.match(svg, /width="48"/); assert.match(svg, /crispEdges/);
 });
 
+test('every detailed sprite has an idle motion, so a scene never stands still', () => {
+  const MOTIONS = ['sway', 'bob', 'float', 'drift', 'pulse', 'hop', 'spin', 'rest'];
+  for (const n of Object.keys(HD)) assert.ok(MOTIONS.includes(HD[n].idle), `${n}: ${HD[n].idle}`);
+  for (const n of ['tree', 'flower', 'grain']) assert.equal(HD[n].idle, 'sway', n);
+  assert.equal(HD.frog.idle, 'hop'); assert.equal(HD.cloud.idle, 'drift'); assert.equal(HD.sun.idle, 'pulse');
+});
+
+test('the galaxy is a glowing spiral disk, brightest at its core', () => {
+  const p = hdFrames('galaxy')[0], pts = painted(p), lum2 = (x, y) => lum(p.get(x, y) || '#000000');
+  assert.ok(pts.length >= 380, `${pts.length} pixels painted`);
+  const core = lum2(16, 16), rim = Math.max(lum2(4, 16), lum2(28, 16));
+  assert.ok(core > 0.7 && core > rim * 2, `core ${core.toFixed(2)} rim ${rim.toFixed(2)}`);
+});
+
 test('the shipped sprite data is up to date with the drawings (run npm run art)', () => {
   assert.deepEqual(HD_DATA, JSON.parse(JSON.stringify(encode())));
 });

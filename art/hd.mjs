@@ -382,7 +382,7 @@ function ant() {
 ant.anim = 'walk';
 function camel() {
   const p = fresh();
-  for (let x = 1; x < 31; x++) for (let y = 29; y <= 30; y++) p.set(x, y, SAND[y === 29 ? 1 : 2]);           // sand
+  for (let y = 28; y <= 30; y++) { const w = [9, 13, 14.5][y - 28]; for (let x = Math.round(15.5 - w); x <= Math.round(15.5 + w); x++) p.set(x, y, SAND[y === 28 ? 1 : y === 30 ? 3 : 2]); }   // a low dune under its feet
   for (const [x, far] of [[8, 1], [11, 0], [19, 1], [22, 0]]) {                                             // legs with knees; far legs darker
     const c = CAMEL[far ? 3 : 2], d = CAMEL[far ? 4 : 3];
     for (let y = 19; y <= 28; y++) { p.set(x, y, c); p.set(x + 1, y, d); }
@@ -779,15 +779,25 @@ function ice() {
   return p;
 }
 function galaxy() {
-  const p = fresh(), cx = 15.5, cy = 15.5;
-  for (const arm of [0, Math.PI]) for (let t = 0; t < 3.6; t += 0.04) {    // two spiral arms
-    const r = 2.5 + t * 3.75, a = arm + t * 1.35, x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r * 0.78;
-    for (const [dx, dy] of [[0, 0], [1, 0], [0, 1]]) if (x > 1 && x < 30 && y > 1 && y < 30) p.set(Math.floor(x + dx), Math.floor(y + dy), VIOLET[t < 1.6 ? 1 : t < 2.8 ? 2 : 3]);
-  }
-  ell(p, cx, cy, 4.6, 3.8, BULB, { bias: 0.25 });
-  for (const [x, y] of [[4, 4], [26, 6], [25, 26], [5, 25], [28, 16]]) { p.set(x, y, PAPER[0]); p.set(x + 1, y, PAPER[1]); }
-  return p;
+  // a spiral disk seen at a tilt: a hot white core, two bright arms with dark dust lanes between, fading to deep violet
+  const G = ['#FFFBEA', '#FFE9A8', '#F7C6E8', '#C9A2F2', '#9A7BE8', '#6E58C8', '#463A96', '#2A2468'];
+  const draw = twinkle => {
+    const p = fresh(), cx = 16, cy = 16, rx = 14.4, ry = 11.6, rot = -0.35, c = Math.cos(rot), s = Math.sin(rot);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const dx = x + 0.5 - cx, dy = y + 0.5 - cy, u = (dx * c + dy * s) / rx, v = (-dx * s + dy * c) / ry, r = Math.hypot(u, v);
+      if (r > 1) continue;
+      const th = Math.atan2(v, u), arm = Math.cos(2 * (th - 2.6 * Math.log(r + 0.08)));
+      let b = Math.pow(1 - r, 1.4) * 0.75 + Math.pow(Math.max(0, arm), 2) * 0.6 * (1 - r) + Math.exp(-r * r / 0.014) * 1.1;
+      if (arm < -0.55 && r > 0.22 && r < 0.85) b *= 0.62;                                   // dust lane
+      p.set(x, y, G[b > 1 ? 0 : b > 0.74 ? 1 : b > 0.55 ? 2 : b > 0.41 ? 3 : b > 0.29 ? 4 : b > 0.18 ? 5 : b > 0.09 ? 6 : 7]);
+    }
+    const stars = [[7, 9], [24, 21], [21, 8], [10, 22]];
+    stars.forEach(([x, y], k) => { const on = (k % 2 === 0) !== twinkle; p.set(x, y, '#FFFFFF'); if (on) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) p.set(x + a, y + b, '#FFFFFF'); else p.set(x + 1, y, '#FFFFFF'); });
+    return p;
+  };
+  return [draw(false), draw(true)];
 }
+galaxy.anim = 'shine';
 function coal() {
   const p = fresh();
   for (const [cx, cy, rx, ry] of [[10, 17, 7.5, 6], [21, 16, 7.5, 6.5], [15.5, 11.5, 6, 5]]) ell(p, cx, cy, rx, ry, COAL, { rim: 0.12 });
@@ -994,6 +1004,16 @@ export const HD = { seed, sprout, tree, leafNet, leafPar, shrub, herb, flower, g
   magnet, magnifier, sun, star, cloud, moon, earth, planet, stone, rock, drop, flame, orange, carrot, waterGlass, beaker, thermo, nail, compass,
   ruler, glass, hand, sieve, iodine, ice, galaxy, coal, clip, wheel, bulb, book, swing, pen, car,
   butter, plank, shirt, bread, pan, milk, paper, sugar, house, eraser, bottle, sand };
+// Idle motion on the stage (skin.css .idle-*): plants sway from the ground, objects bob, sky things drift or
+// float, light sources pulse, the frog hops, the galaxy turns; heavy or rooted things rest.
+const IDLE = {
+  sway: 'sprout tree leafNet leafPar shrub herb flower grain millet stalk',
+  rest: 'taproot fibrous stone rock house sand coal plank glass pan swing',
+  float: 'moon earth planet fish tadpole mosquito',
+  drift: 'cloud', pulse: 'sun star flame bulb', hop: 'frog', spin: 'galaxy'
+};
+for (const [m, names] of Object.entries(IDLE)) for (const n of names.split(' ')) HD[n].idle = m;
+for (const n of Object.keys(HD)) HD[n].idle ||= 'bob';
 const frames = new Map();
 export const hasHD = n => !!HD[n];
 export function hdFrames(n) {

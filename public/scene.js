@@ -1,11 +1,12 @@
 // Pixel-art story engine. A concept story = backdrop + cast + beats grouped by teaching step.
 // Coordinates are on a 160×100 stage; sprites are 12×12 pixel art drawn at `scale` stage units per pixel.
 import { px, hasArt } from './pixel.js';
-import { artHTML } from './hdart.js';
+import { artHTML, hdIdle } from './hdart.js';
+import { ambientHTML } from './ambient.js';
 import { backdropURL, edgeColors } from './tiles.js';
 import { beeSVG } from './bee.js';
 import { mix } from './audio.js';
-import { sfx } from './fx.js';
+import { sfx, haptic } from './fx.js';
 
 const W = 160, H = 100;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -23,7 +24,9 @@ export class Scene {
     // pixel backdrop on the 160×100 board; letterbox bands continue its top and bottom rows
     const bg = story.bg || 'sky', edge = edgeColors(bg);
     this.bg = document.createElement('img'); this.bg.className = 'st-bg'; this.bg.alt = ''; this.bg.src = backdropURL(bg);
-    this.stage.prepend(this.bg); this.stage.style.background = `linear-gradient(${edge.top} 50%, ${edge.bottom} 50%)`;
+    this.amb = document.createElement('div'); this.amb.className = 'st-amb'; this.amb.setAttribute('aria-hidden', 'true'); this.amb.innerHTML = ambientHTML(bg);
+    this.stage.prepend(this.bg, this.amb); this.stage.style.background = `linear-gradient(${edge.top} 50%, ${edge.bottom} 50%)`;
+    this.stage.classList.add('st-in');                                    // the scene opens with an iris
     host.append(this.stage);
     this.svg = this.stage.querySelector('.st-svg'); this.cap = this.stage.querySelector('.st-cap');
     const entering = new Set(story.beats.filter(b => b[1] === 'in').map(b => b[2]));
@@ -34,7 +37,13 @@ export class Scene {
   get unit() { return Math.min(this.stage.clientWidth / W, (this.stage.clientHeight || this.stage.clientWidth * H / W) / H); }
   get ox() { return (this.stage.clientWidth - W * this.unit) / 2; }
   get oy() { return ((this.stage.clientHeight || this.stage.clientWidth * H / W) - H * this.unit) / 2; }
-  art(name, size, id = '') { return name.startsWith('bee:') ? beeSVG(name.slice(4), { mouth: false }) : artHTML(hasArt(name) ? name : 'star', size, { delay: [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 997, 7) / 997 * 3 }); }
+  // every actor idles on its own wrapper (story moves transform .actor and .a-body, so the two never fight);
+  // a per-actor offset keeps several actors from moving in step
+  art(name, size, id = '') {
+    const bee = name.startsWith('bee:'), n = bee || hasArt(name) ? name : 'star', off = [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 997, 7) / 997 * 3;
+    const inner = bee ? beeSVG(name.slice(4), { mouth: false }) : artHTML(n, size, { delay: off });
+    return `<span class="idle idle-${bee ? 'bob' : hdIdle(n)}" style="--d:${(-off).toFixed(2)}s">${inner}</span>`;
+  }
   add(id, [art, x, y, scale = 3, flip = 0], visible) {
     const el = document.createElement('div'); el.className = 'actor' + (visible ? '' : ' hidden'); el.dataset.id = id;
     el.innerHTML = `<div class="a-body">${this.art(art, 48, id)}</div>`;
@@ -47,7 +56,7 @@ export class Scene {
     Object.assign(a.el.style, { width: s + 'px', height: s + 'px', left: (this.ox + a.x * u - s / 2) + 'px', top: (this.oy + a.y * u - s / 2) + 'px' });
     a.el.querySelector('.a-body').style.transform = `scaleX(${a.flip ? -1 : 1}) rotate(${a.rot}deg)`;
   }
-  layout() { const u = this.unit; Object.assign(this.bg.style, { left: this.ox + 'px', top: this.oy + 'px', width: W * u + 'px', height: H * u + 'px' }); for (const id in this.actors) this.place(id); this.declutter(); }
+  layout() { const u = this.unit, b = { left: this.ox + 'px', top: this.oy + 'px', width: W * u + 'px', height: H * u + 'px' }; Object.assign(this.bg.style, b); Object.assign(this.amb.style, b); for (const id in this.actors) this.place(id); this.declutter(); }
   anim(el, frames, ms, opts = {}) { if (fast()) { const last = frames[frames.length - 1]; Object.assign(el.style, last); return sleep(1); } return el.animate(frames, { duration: ms, easing: 'cubic-bezier(.3,1.4,.5,1)', fill: 'forwards', ...opts }).finished.catch(() => { }); }
   async move(id, x, y, ms = 700) {
     const a = this.actors[id]; if (!a) return;
@@ -103,21 +112,21 @@ export class Scene {
       case 'spin': return this.anim(body, [{ transform: `rotate(0deg)` }, { transform: `rotate(${a[1]}deg)` }], dur(a[2] || 900), { easing: 'ease-in-out', fill: 'none' });
       case 'label': this.tag(a[0], a[1], 'a-label'); return sleep(dur(250));
       case 'say': this.tag(a[0], a[1], 'a-say'); sfx('chirp'); return sleep(dur(500));
-      case 'glow': el.classList.add('glow'); return sleep(dur(300));
-      case 'shake': return this.anim(body, [{ transform: 'translateX(0)' }, { transform: 'translateX(-8%)' }, { transform: 'translateX(8%)' }, { transform: 'translateX(-5%)' }, { transform: 'translateX(0)' }], dur(420), { fill: 'none' });
+      case 'glow': el.classList.add('glow'); sfx('sparkle'); return sleep(dur(300));
+      case 'shake': haptic('light'); return this.anim(body, [{ transform: 'translateX(0)' }, { transform: 'translateX(-8%)' }, { transform: 'translateX(8%)' }, { transform: 'translateX(-5%)' }, { transform: 'translateX(0)' }], dur(420), { fill: 'none' });
       case 'swap': body.innerHTML = this.art(a[1], 48, a[0]); A.art = a[1]; return this.anim(body, [{ transform: 'scale(.6)' }, { transform: 'scale(1)' }], dur(300), { fill: 'none' });
-      case 'emit': this.particles(a[0], a[1], a[2], a[3]); return sleep(dur(450));
+      case 'emit': this.particles(a[0], a[1], a[2], a[3]); if (['rain', 'drip', 'bubbles'].includes(a[0])) sfx('splash'); else if (a[0] === 'spark') sfx('sparkle'); return sleep(dur(450));
       case 'arrow': return this.drawLine([[a[0], a[1]], [a[2], a[3]]], '#2B1D0E', true);
       case 'line': return this.drawLine(a[0], a[1]);
       case 'orbit': { const [, cx, cy, r, ms = 3000] = a; const u = this.unit; A.x = cx; A.y = cy - r; this.place(a[0]); const fr = []; for (let k = 0; k <= 12; k++) { const t = k / 12 * Math.PI * 2; fr.push({ transform: `translate(${Math.sin(t) * r * u}px,${(1 - Math.cos(t)) * r * u}px)` }); } this.loop(el, fr, ms); return sleep(dur(400)); }
       case 'attract': case 'repel': {
         const B = this.actors[a[1]]; if (!B) return;
         const mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2, gap = 6 * Math.max(A.scale, B.scale);
-        if (op === 'attract') { await Promise.all([this.move(a[0], mx - gap * Math.sign(B.x - A.x || 1), A.y, 600), this.move(a[1], mx + gap * Math.sign(B.x - A.x || 1), B.y, 600)]); this.particles('spark', mx, my, 6); sfx('coin'); }
-        else { const d = Math.sign(B.x - A.x || 1) * 14; await Promise.all([this.move(a[0], A.x - d, A.y, 500), this.move(a[1], B.x + d, B.y, 500)]); sfx('bad'); }
+        if (op === 'attract') { await Promise.all([this.move(a[0], mx - gap * Math.sign(B.x - A.x || 1), A.y, 600), this.move(a[1], mx + gap * Math.sign(B.x - A.x || 1), B.y, 600)]); this.particles('spark', mx, my, 6); sfx('clink'); haptic('medium'); }
+        else { const d = Math.sign(B.x - A.x || 1) * 14; await Promise.all([this.move(a[0], A.x - d, A.y, 500), this.move(a[1], B.x + d, B.y, 500)]); sfx('bad'); haptic('light'); }
         return;
       }
-      case 'grow': { const stages = a[1], each = (a[2] || 1500) / stages.length; for (const s of stages) { body.innerHTML = this.art(s, 48, a[0]); A.art = s; await this.anim(body, [{ transform: 'scale(.4)' }, { transform: 'scale(1)' }], dur(Math.min(600, each)), { fill: 'none' }); await sleep(dur(each / 2)); } return; }
+      case 'grow': { const stages = a[1], each = (a[2] || 1500) / stages.length; for (const s of stages) { body.innerHTML = this.art(s, 48, a[0]); A.art = s; sfx('grow'); haptic('light'); await this.anim(body, [{ transform: 'scale(.4)' }, { transform: 'scale(1)' }], dur(Math.min(600, each)), { fill: 'none' }); await sleep(dur(each / 2)); } return; }
       case 'level': { let g = el.querySelector('.a-level'); if (!g) { g = document.createElement('i'); g.className = 'a-level'; g.innerHTML = '<b></b>'; el.append(g); } g.firstChild.style.height = Math.round(a[1] * 100) + '%'; return sleep(dur(500)); }
       case 'tap': return this.waitTap(a[0], a[1]);
       case 'tint': el.style.setProperty('--tint', a[1]); el.classList.add('tinted'); return sleep(dur(200));
