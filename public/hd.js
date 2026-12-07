@@ -98,6 +98,9 @@ export function outline(p, rules, fallback = ['#5A3418', '#2E1A0C']) {
   for (const [x, y, c] of edge) p.set(x, y, c);
 }
 const ink = (R, d = 0) => [darken(darken(R[3 + d] || R[4])), darken(darken(darken(R[4])))];
+// warm materials: darken toward a neutral brown instead, so outlines do not turn crimson
+const mixHex = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('').toUpperCase();
+const inkW = R => [mixHex(R[4], '#2A1A12', 0.55), mixHex(R[4], '#120A06', 0.75)];
 
 // ---------- materials ----------
 const LEAF = ramp5('#4FB04A'), LEAF2 = ramp5('#3E9A48'), BARK = ramp5('#9A6434'), SOIL = ramp5('#8C5A32');
@@ -295,6 +298,179 @@ function cactus() {
   return p;
 }
 
+// ---------- animals (extra frames animate them on the stage: see skin.css .hd-anim) ----------
+const FROG = ramp5('#5DBB4E'), CREAM = ramp5('#F2E7B8'), BIRD = ramp5('#4A8FD8'), BEAK = ramp5('#F2A63A'), FISH = ramp5('#F28C38');
+const ANT = ramp5('#6A3B2E'), CAMEL = ramp5('#C8955A'), SAND = ramp5('#E8C98A'), WORM = ramp5('#E88A92'), TAD = ramp5('#5E6B46');
+const BUG = ramp5('#6B6258'), WING = ['#F4FAFF', '#E2F0FA', '#C8DCEB', '#A9C2D6', '#8AA6BE'], EGG = ramp5('#F0E2C6'), COCOON = ramp5('#A87A4A');
+const WHITE = '#FFFFFF', PUPIL = '#1C1620';
+function eye(p, x, y, { big = false } = {}) {            // white with a dark pupil and a glint that is meant to stand alone
+  if (big) { p.rect(x - 1, y - 1, 3, 3, WHITE); p.rect(x, y - 1, 2, 3, PUPIL); } else { p.rect(x, y, 2, 2, PUPIL); }
+  p.set(x, y - (big ? 1 : 0), WHITE); keep(p, x, y - (big ? 1 : 0));
+}
+function frog() {
+  const draw = closed => {
+    const p = fresh();
+    ell(p, 6.5, 19.5, 5.5, 3.6, FROG, { rot: -0.35 }); ell(p, 25.5, 19.5, 5.5, 3.6, FROG, { rot: 0.35 });   // back legs
+    for (const [x0, d] of [[1, 1], [30, -1]]) for (let i = 0; i < 4; i++) p.set(x0 + d * i * 2, 24 + (i % 2), FROG[2]);   // webbed toes
+    ell(p, 16, 15.5, 11, 7.6, FROG, { rim: 0.12 });
+    ell(p, 16, 19, 6.5, 3.6, CREAM);
+    for (const x of [10, 22]) { p.rect(x - 2, 21, 4, 3, FROG[2]); p.rect(x - 3, 23, 6, 1, FROG[1]); }       // front feet
+    for (const ex of [10.5, 21.5]) {
+      ell(p, ex, 7.8, 4.3, 4.6, FROG);
+      if (closed) { for (let x = Math.round(ex) - 3; x <= Math.round(ex) + 2; x++) p.set(x, 8, FROG[4]); }
+      else { ell(p, ex, 7.6, 3, 3, [WHITE, WHITE, WHITE, '#D7DBCF', '#D7DBCF']); eye(p, Math.round(ex) - 1, 8, { big: true }); }
+    }
+    for (let x = 12; x <= 20; x++) p.set(x, 16 + (x === 12 || x === 20 ? -1 : 0), FROG[4]);      // smile
+    p.set(14, 13, FROG[4]); p.set(18, 13, FROG[4]);                                              // nostrils
+    outline(p, [[FROG, ...ink(FROG)], [CREAM, ...ink(FROG)], [[WHITE, '#D7DBCF', PUPIL], ...ink(FROG)]]);
+    return p;
+  };
+  return [draw(false), draw(true)];
+}
+frog.anim = 'blink';
+function bird() {
+  const BELLY = [CREAM[1], CREAM[1], CREAM[2], CREAM[3], CREAM[3]];
+  const draw = up => {
+    const p = fresh();
+    poly(p, [[8, 15], [3, 12], [3.5, 20.5], [8.5, 20]], (x, y) => BIRD[y < 16 ? 2 : 3]);                       // tail
+    ell(p, 14.5, 17.5, 8.6, 6.6, BIRD, { rot: -0.12 });
+    ell(p, 16.5, 20.5, 5.6, 3.4, BELLY, { bias: 0.1 });
+    ell(p, 23.2, 11.5, 5.6, 5.2, BIRD, { rim: 0.12 });
+    poly(p, [[27.6, 10.2], [31.2, 12.2], [27.6, 13.6]], (x, y) => BEAK[y < 12 ? 1 : 3]);                        // beak
+    eye(p, 24, 10, { big: true });
+    if (up) poly(p, [[11, 15], [7, 6], [12.5, 7.5], [18.5, 14]], (x, y) => BIRD[x + y < 21 ? 1 : 2]);        // wing raised
+    else ell(p, 12.5, 17.5, 6.4, 3.6, BIRD, { rot: 0.3, bias: -0.25, rim: 0.2 });                              // wing folded
+    for (const x of [13, 18]) { seg(p, x, 24, x, 27, BEAK[3]); p.set(x - 1, 28, BEAK[3]); p.set(x + 1, 28, BEAK[3]); p.set(x, 28, BEAK[3]); }   // legs
+    outline(p, [[BIRD, ...ink(BIRD)], [BELLY, ...ink(BIRD)], [BEAK, ...ink(BIRD)]]);
+    return p;
+  };
+  return [draw(false), draw(true)];
+}
+bird.anim = 'flick';
+function fish() {
+  const draw = flick => {
+    const p = fresh();
+    poly(p, flick ? [[21, 16], [30.5, 11], [28, 17], [29.5, 23.2]] : [[21, 16], [30.5, 9.3], [28.5, 16], [30.5, 22.7]], (x, y) => FISH[y < 16 ? 2 : 3]);   // tail
+    poly(p, [[9, 10], [14, 7.8], [18, 10.2]], FISH[3]);                                                       // dorsal fin
+    ell(p, 13, 16, 10, 6.6, FISH, { rim: 0.1 });
+    for (let y = 12; y <= 20; y += 3) for (let x = 12 + (y % 2); x <= 19; x += 3) if (p.get(x, y) === FISH[2] || p.get(x, y) === FISH[1]) { p.set(x, y, FISH[3]); p.set(x + 1, y + 1, FISH[3]); }   // scales
+    for (let y = 12; y <= 19; y++) p.set(9 + (y > 13 && y < 18 ? 1 : 0), y, FISH[3]);                       // gill
+    ell(p, 14, 19.5, 3.2, 1.6, FISH, { rot: 0.5, bias: -0.3 });                                           // side fin
+    eye(p, 6, 14, { big: true });
+    outline(p, [[FISH, ...inkW(FISH)]]);
+    return p;
+  };
+  return [draw(false), draw(true)];
+}
+fish.anim = 'swim';
+function ant() {
+  const draw = step => {
+    const p = fresh();
+    const legs = step ? [[13, 18, 8, 25], [14, 18, 15, 26], [15, 18, 21, 25]] : [[13, 18, 10, 26], [14, 18, 13, 25], [15, 18, 19, 26]];
+    for (const [x0, y0, x1, y1] of legs) { seg(p, x0, y0, (x0 + x1) / 2 + (x1 < x0 ? -1 : 1), y0 + 3, ANT[3]); seg(p, (x0 + x1) / 2 + (x1 < x0 ? -1 : 1), y0 + 3, x1, y1, ANT[3]); }
+    ell(p, 24, 16.5, 6.4, 4.8, ANT, { rim: 0.12 });
+    ell(p, 14.5, 16, 3.4, 2.6, ANT);
+    ell(p, 7.6, 15.5, 4.2, 3.8, ANT, { rim: 0.12 });
+    stem(p, [[6, 12.5], [5, 9], [3.5, 6.5]], ANT, 1); stem(p, [[8.5, 12], [8.5, 8.5], [7, 6]], ANT, 1);    // antennae
+    eye(p, 5, 15);
+    outline(p, [[ANT, ...inkW(ANT)]]);
+    return p;
+  };
+  return [draw(false), draw(true)];
+}
+ant.anim = 'walk';
+function camel() {
+  const p = fresh();
+  for (let x = 1; x < 31; x++) for (let y = 29; y <= 30; y++) p.set(x, y, SAND[y === 29 ? 1 : 2]);           // sand
+  for (const [x, far] of [[8, 1], [11, 0], [19, 1], [22, 0]]) {                                             // legs with knees; far legs darker
+    const c = CAMEL[far ? 3 : 2], d = CAMEL[far ? 4 : 3];
+    for (let y = 19; y <= 28; y++) { p.set(x, y, c); p.set(x + 1, y, d); }
+    p.set(x - 1, 24, c); p.set(x - 1, 28, c);
+  }
+  ell(p, 12, 10.5, 5.8, 5, CAMEL);                                                                          // the hump
+  ell(p, 14.5, 15.8, 10.4, 5.4, CAMEL);
+  stem(p, [[22, 14], [24.5, 10], [26, 6.5]], CAMEL, 3);                                                     // neck
+  ell(p, 27, 5.8, 3.9, 2.7, CAMEL, { rot: 0.2 });
+  seg(p, 2.5, 13, 4, 18, CAMEL[3]);                                                                        // tail
+  p.set(30, 6, CAMEL[4]); eye(p, 26, 5);
+  outline(p, [[CAMEL, ...inkW(CAMEL)], [SAND, ...inkW(CAMEL)]]);
+  return p;
+}
+function worm() {
+  const draw = ph => {
+    const p = fresh();
+    for (let x = 1; x <= 27; x++) {
+      const y = 21.5 + Math.sin(x * 0.42 + ph) * 1.8, ring = x % 3 === 0;
+      for (let k = -1; k <= 2; k++) p.set(x, Math.round(y) + k, ring ? WORM[3] : WORM[k <= -1 ? 1 : k === 2 ? 3 : 2]);
+    }
+    p.set(27, Math.round(21.5 + Math.sin(27 * 0.42 + ph) * 1.8), WORM[0]);
+    outline(p, [[WORM, ...inkW(WORM)]]);
+    return p;
+  };
+  return [draw(0), draw(Math.PI * 0.6)];
+}
+worm.anim = 'wiggle';
+function tadpole() {
+  const draw = ph => {
+    const p = fresh();
+    for (let x = 12; x <= 30; x++) {                                     // tail: a thin fin that wiggles
+      const t = (x - 12) / 18, w = 3.2 * (1 - t) + 0.6, y = 20 + Math.sin(t * 4 + ph) * 1.6 * t;
+      for (let yy = Math.round(y - w); yy <= Math.round(y + w); yy++) p.set(x, yy, Math.abs(yy - y) < 1 ? TAD[3] : TAD[1]);
+    }
+    ell(p, 8.5, 20, 6.8, 5.6, TAD, { rim: 0.12 });
+    eye(p, 5, 18, { big: true });
+    outline(p, [[TAD, ...ink(TAD)]]);
+    return p;
+  };
+  return [draw(0), draw(2.2)];
+}
+tadpole.anim = 'wiggle';
+function mosquito() {
+  const draw = up => {
+    const p = fresh();
+    for (const [x0, x1, y1] of [[13, 7, 28], [16, 15, 29], [19, 25, 28]]) { seg(p, x0, 21, (x0 + x1) / 2, 25, BUG[3]); seg(p, (x0 + x1) / 2, 25, x1, y1, BUG[3]); }   // legs
+    if (up) { ell(p, 14, 13.5, 6, 2.4, WING, { rot: -0.9 }); ell(p, 20, 13, 6, 2.4, WING, { rot: -0.5 }); }
+    else { ell(p, 13, 15.5, 6.5, 2.4, WING, { rot: -0.35 }); ell(p, 20, 15, 6.5, 2.4, WING, { rot: -0.15 }); }
+    ell(p, 23.5, 21, 5.4, 2.3, BUG, { rot: 0.15 });
+    for (const x of [21, 24, 27]) { p.set(x, 21, BUG[1]); p.set(x, 22, BUG[1]); }                            // stripes
+    ell(p, 16.5, 20.5, 3.6, 3, BUG, { rim: 0.15 });
+    ell(p, 12, 20.5, 2.4, 2.2, BUG);
+    seg(p, 10, 21, 2, 23.5, BUG[3]);                                                                          // proboscis
+    eye(p, 11, 20);
+    outline(p, [[BUG, ...ink(BUG)], [WING, '#7E95A8', '#5C7083']]);
+    return p;
+  };
+  return [draw(false), draw(true)];
+}
+mosquito.anim = 'buzz';
+function larva() {
+  const draw = ph => {
+    const p = fresh();
+    for (let i = 0; i < 7; i++) { const x = 8 + i * 3.4, y = 21 + (i % 2 ? ph : -ph) * 0.5; ell(p, x, y, 2.6 - i * 0.12, 3.4 - i * 0.18, CREAM, { rim: 0.2 }); }
+    ell(p, 5.5, 20.5, 2.8, 3, COCOON);
+    seg(p, 30, 21, 30, 18, CREAM[3]);
+    outline(p, [[CREAM, ...inkW(COCOON)], [COCOON, ...inkW(COCOON)]]);
+    return p;
+  };
+  return [draw(1), draw(-1)];
+}
+larva.anim = 'wiggle';
+function pupa() {
+  const p = fresh();
+  seg(p, 13, 3, 13, 8, COCOON[3]);
+  ell(p, 14.5, 17.5, 5.4, 10.3, COCOON, { rot: 0.08 });
+  for (const y of [13, 17, 21, 25]) for (let x = 10; x <= 19; x++) if (p.get(x, y) && p.get(x, y) !== COCOON[0]) p.set(x, y, COCOON[3]);
+  outline(p, [[COCOON, ...inkW(COCOON)]]);
+  return p;
+}
+function egg() {
+  const p = fresh();
+  ell(p, 16, 15.5, 11.6, 13.4, EGG, { rot: 0.05 });
+  for (const [x, y] of [[12, 19], [19, 22], [20, 13], [14, 25]]) { p.set(x, y, EGG[3]); p.set(x + 1, y, EGG[3]); }
+  outline(p, [[EGG, ...inkW(COCOON)]]);
+  return p;
+}
+
 // ---------- clean-up ----------
 // Orphan pixels (no same-coloured pixel among the 8 around them) read as noise at this size. Each one takes the
 // colour most of its neighbours have; pixels on the silhouette only take colours from other silhouette pixels so
@@ -314,7 +490,8 @@ export function clean(p) {
 }
 
 // ---------- registry ----------
-export const HD = { seed, sprout, tree, leafNet, leafPar, shrub, herb, flower, grain, millet, stalk, taproot, fibrous, cactus };
+export const HD = { seed, sprout, tree, leafNet, leafPar, shrub, herb, flower, grain, millet, stalk, taproot, fibrous, cactus,
+  frog, bird, fish, ant, camel, worm, tadpole, mosquito, larva, pupa, egg };
 const frames = new Map();
 export const hasHD = n => !!HD[n];
 export function hdFrames(n) {
