@@ -1,0 +1,105 @@
+"""Visual checks for the pixel skin: frames on every shared component, no clipping on narrow phones with large
+text, season colours still visible, long Indian-script text wraps inside frames. Saves screenshots to
+test/results/skin/. Creates one student and one grown-up and deletes exactly those two afterwards."""
+import asyncio, json, os, random, string, subprocess, sys
+from playwright.async_api import async_playwright
+
+URL = 'http://localhost:8765/index.html'
+OUT = 'test/results/skin'; os.makedirs(OUT, exist_ok=True)
+ACC, FAILS = {}, []
+ANSWER_JS = open('test/e2e_v2.py').read().split('ANSWER_JS = """')[1].split('"""')[0]
+FRAMED = '.btn, .chip, .stat, .opt, .tab.on, .tabs'  # inactive tabs sit inside the framed bar (approved mockup)
+
+def check(name, ok, detail=''):
+    print(('PASS ' if ok else 'FAIL ') + name + (f' — {detail}' if detail and not ok else ''), flush=True)
+    if not ok: FAILS.append(name)
+
+async def shot(pg, name): await pg.wait_for_timeout(250); await pg.screenshot(path=f'{OUT}/{name}.png')
+
+async def unframed(pg):
+    return await pg.evaluate("""sel => [...document.querySelectorAll(sel)].filter(e => e.offsetParent && !getComputedStyle(e).borderImageSource.includes('data:image/svg')).map(e => e.className).slice(0, 5)""", FRAMED)
+
+async def clipped(pg):
+    return await pg.evaluate("""() => { const scr = document.querySelector('.scr'); const bad = [];
+      if (scr && scr.scrollWidth > scr.clientWidth + 1) bad.push('screen');
+      for (const e of document.querySelectorAll('.btn, .opt, .chip, .stat, .tab, .step, .next-card, .unit, .row-btn, .shop-card, .msg, .feedback, .kid'))
+        if (e.offsetParent && e.scrollWidth > e.clientWidth + 1) bad.push(e.className);
+      return bad.slice(0, 5); }""")
+
+async def visit(pg, name, framed=True):
+    await shot(pg, name)
+    if framed:
+        u = await unframed(pg); check(f'{name}: frames on buttons, chips, pills, options, tabs', not u, str(u))
+
+async def answer_all(pg):
+    while True:
+        await pg.wait_for_function("document.querySelector('.qfoot .btn.big') || document.querySelector('.results')", timeout=30000)
+        if await pg.query_selector('.results'): return
+        await pg.wait_for_function("window.__eb && window.__eb.q && document.querySelector('.qbody .qtype')")
+        qid = await pg.evaluate('window.__eb.q.id')
+        await pg.evaluate(ANSWER_JS, False); await pg.click('.qfoot .btn.big'); await pg.wait_for_selector('.feedback', timeout=8000)
+        await pg.click('.qfoot .btn.big')
+        await pg.wait_for_function(f"!window.__eb.q || window.__eb.q.id !== '{qid}' || document.querySelector('.results') || document.querySelector('.modal')", timeout=20000)
+        if await pg.query_selector('.modal'): await pg.click('.modal .btn', force=True)
+
+async def student_flow(br, vw, vh, tag, font=None):
+    ctx = await br.new_context(viewport={'width': vw, 'height': vh}, device_scale_factor=2, bypass_csp=True)
+    pg = await ctx.new_page()
+    if font: await pg.add_init_script(f"document.addEventListener('DOMContentLoaded', () => document.documentElement.style.fontSize = '{font}')")
+    rnd = ''.join(random.choices(string.ascii_lowercase, k=6))
+    await pg.goto(URL); await pg.wait_for_selector('.welcome'); await pg.wait_for_timeout(600); await visit(pg, f'{tag}-welcome')
+    await pg.click("text=I'm a student"); await pg.click('text=I am new'); await pg.click('text=Make my bee')
+    await pg.fill('.field input', 'Asha'); await pg.click('.onb .btn.honey')
+    await pg.click('.bee-grid .pick:nth-child(3)'); await visit(pg, f'{tag}-pick'); await pg.click('.onb .btn.honey')
+    await pg.click('.chips .chip:nth-child(1)'); await visit(pg, f'{tag}-interests'); await pg.click('.onb .btn.honey')
+    pw = 'pw-' + rnd + '42'; ins = await pg.query_selector_all('.field input'); await ins[0].fill(pw); await ins[1].fill(pw)
+    await pg.click('.onb .btn.honey'); await pg.wait_for_selector('.idcard b', timeout=20000)
+    code = (await pg.text_content('.idcard b')).strip(); ACC.setdefault('students', []).append(code)
+    await visit(pg, f'{tag}-idcard')
+    await pg.click('text=I wrote it down'); await pg.click('text=Start')
+    await pg.wait_for_selector('.qbody .qtype'); await visit(pg, f'{tag}-quiz')
+    if font: c = await clipped(pg); check(f'{tag}: quiz has no clipped elements', not c, str(c))
+    await answer_all(pg); await visit(pg, f'{tag}-results')
+    await pg.click('.res-btns .btn.honey'); await pg.wait_for_selector('.home .path .node'); await pg.wait_for_timeout(500); await visit(pg, f'{tag}-home')
+    if font: c = await clipped(pg); check(f'{tag}: home has no clipped elements', not c, str(c))
+    await pg.click('.node.current'); await pg.wait_for_selector('.hub .step'); await visit(pg, f'{tag}-hub')
+    if font: c = await clipped(pg); check(f'{tag}: hub has no clipped elements', not c, str(c))
+    for route, sel in [('/store', '.shop-card'), ('/me', '.me-top'), ('/recall', '.flash, .empty')]:
+        await pg.goto(URL + '#' + route); await pg.wait_for_selector(sel); await pg.wait_for_timeout(400); await visit(pg, f'{tag}-{route[1:]}')
+        if font: c = await clipped(pg); check(f'{tag}: {route} has no clipped elements', not c, str(c))
+    return ctx, pg
+
+async def main():
+    async with async_playwright() as p:
+        br = await p.chromium.launch(args=['--autoplay-policy=no-user-gesture-required'])
+        ctx, pg = await student_flow(br, 390, 844, 'std')
+        # long Devanagari text with no spaces must wrap inside its chat bubble
+        await pg.goto(URL + '#/home'); await pg.wait_for_selector('.home .node'); await pg.click('.node.current'); await pg.wait_for_selector('.hub .step')
+        await pg.click('text=Ask Prof. Hexa'); await pg.wait_for_selector('.chat-log')
+        w = await pg.evaluate("""() => { const log = document.querySelector('.chat-log'); const m = document.createElement('div'); m.className = 'msg me';
+          m.textContent = 'वि'.repeat(30); log.append(m); return [m.getBoundingClientRect().right, log.getBoundingClientRect().right]; }""")
+        await shot(pg, 'std-chat'); check('chat: long Devanagari text stays inside the chat log', w[0] <= w[1] + 1, str(w))
+        # season colours still show
+        await pg.goto(URL + '#/home'); await pg.wait_for_selector('.home .node')
+        bg = await pg.evaluate("() => { document.documentElement.classList.add('season-diwali'); return getComputedStyle(document.getElementById('app')).backgroundColor; }")
+        await shot(pg, 'std-home-diwali'); check('season: diwali background colour still applies', bg == 'rgb(255, 243, 224)', bg)
+        # grown-up screens
+        g = await (await br.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, bypass_csp=True)).new_page()
+        rnd = ''.join(random.choices(string.ascii_lowercase, k=6)); gmail = f'parent-{rnd}@example.com'; ACC['guardian'] = gmail
+        await g.goto(URL); await g.click("text=I'm a grown-up"); await g.click('.seg button[data-t="new"]'); await g.wait_for_function("document.querySelectorAll('.field input').length === 3")
+        f = await g.query_selector_all('.field input'); await f[0].fill('Meena'); await f[1].fill(gmail); await f[2].fill('Pw-' + rnd + '99')
+        await visit(g, 'grownup-signup'); await g.click('.auth-body .btn.honey'); await g.wait_for_selector('.parent .kids'); await visit(g, 'grownup-home')
+        # narrow phone with large text
+        await student_flow(br, 320, 640, 'narrow', font='130%')
+        await br.close()
+
+def cleanup():
+    emails = [ACC['guardian']] if ACC.get('guardian') else []
+    emails += ['bee-' + c[4:].lower() + '@students.eazybee.app' for c in ACC.get('students', [])]
+    if not emails or not os.environ.get('SUPABASE_SECRET_KEY'): return print('CLEANUP skipped', emails)
+    js = "import { createClient } from '@supabase/supabase-js'; const a = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SECRET_KEY, { auth: { persistSession: false } }); const want = new Set(JSON.parse(process.argv[1])); const { data } = await a.auth.admin.listUsers({ perPage: 1000 }); let n = 0; for (const u of data.users) if (want.has(u.email)) { const r = await a.auth.admin.deleteUser(u.id); if (!r.error) n++; } console.log('CLEANUP deleted', n, 'of', want.size);"
+    subprocess.run(['node', '--input-type=module', '-e', js, json.dumps(emails)])
+
+try: asyncio.run(main())
+finally: cleanup()
+print(f'\n{len(FAILS)} failed' if FAILS else '\nALL PASS'); sys.exit(1 if FAILS else 0)
