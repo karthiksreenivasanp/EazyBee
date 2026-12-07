@@ -471,6 +471,240 @@ function egg() {
   return p;
 }
 
+// ---------- lesson objects ----------
+const RED = ramp5('#D9443A'), BLUE = ramp5('#3A6FD8'), STEEL = ['#F4F6F8', '#D4DAE0', '#A9B3BD', '#7E8994', '#5A6470'];
+const GLASS = ['#FFFFFF', '#E6F6FC', '#C6E7F4', '#9CCDE3', '#77AFCB'], WATER = ramp5('#4AA0E6'), SUNY = ramp5('#FFC83A'), ORANGE = ramp5('#F28A1E');
+const CARROT = ramp5('#F07A24'), STONE = ramp5('#B9A98F'), ROCK = ramp5('#8E9098'), OCEAN = ramp5('#3A86D6'), LAND = ramp5('#5DB548');
+const PLAN = ramp5('#E8A25A'), RING = ramp5('#D9C49A'), BRASS = ramp5('#D9A441'), MOON = ramp5('#EDE3B4'), WOOD = ramp5('#A8703C');
+const CLOUD = ['#FFFFFF', '#F3F8FC', '#DDE8F2', '#BCCBDA', '#98AABD'];
+const sphere = (nx, ny) => { const q = nx * nx + ny * ny; if (q > 1) return null; return nx * LIGHT[0] + ny * LIGHT[1] + Math.sqrt(1 - q) * LIGHT[2]; };
+// a tube bent into any path: `across` in [-1, 1] across the tube, (dx, dy) the outward direction at that point
+const tube = (across, dx, dy) => { const nz = Math.sqrt(Math.max(0, 1 - across * across)); return across * dx * LIGHT[0] + across * dy * LIGHT[1] + nz * LIGHT[2]; };
+
+function magnet() {
+  const p = fresh(), cx = 16, cy = 13.5, ro = 13.2, ri = 6.4, mid = (ro + ri) / 2, hw = (ro - ri) / 2;
+  for (let y = 2; y < 28; y++) for (let x = 2; x < 30; x++) {
+    const X = x + 0.5, Y = y + 0.5; let l = null;
+    if (Y < cy) { const c = X < cx ? cx - mid : cx + mid; if (Math.abs(X - c) <= hw) l = tube((X - c) / hw, 1, 0); }
+    else { const r = Math.hypot(X - cx, Y - cy); if (Math.abs(r - mid) <= hw) l = tube((r - mid) / hw, (X - cx) / r, (Y - cy) / r); }
+    if (l === null) continue;
+    const b = band(l), steel = Y < 7.5;                                 // bare steel at the poles
+    p.set(x, y, steel ? STEEL[Math.min(3, Math.max(1, b))] : (X < cx ? RED : BLUE)[Math.max(1, b)]);
+  }
+  outline(p, [[RED, ...inkW(RED)], [[...BLUE, ...STEEL], ...ink(BLUE)]]);
+  return p;
+}
+function magnifier() {
+  const p = fresh(), cx = 15.8, cy = 11.2, ro = 10.1, ri = 7.5;
+  for (let i = 0; i <= 10; i++) { const t = i / 10, x = 22.5 + t * 7.5, y = 19.5 + t * 8.5; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (Math.abs(a) + Math.abs(b) < 2) p.set(Math.round(x + a), Math.round(y + b), WOOD[a + b < 0 ? 1 : a + b > 0 ? 3 : 2]); }
+  for (let y = 0; y < 23; y++) for (let x = 4; x < 28; x++) {
+    const X = x + 0.5 - cx, Y = y + 0.5 - cy, r = Math.hypot(X, Y);
+    if (r <= ri) { const ang = Math.atan2(Y, X), hl = r > ri * 0.42 && r < ri * 0.78 && ang < -1.75 && ang > -2.9;
+      p.set(x, y, hl ? GLASS[0] : r > ri - 1.6 && X + Y > 2 ? GLASS[3] : GLASS[r < ri * 0.5 ? 1 : 2]); }
+    else if (r <= ro) p.set(x, y, STEEL[band(tube((r - (ro + ri) / 2) / ((ro - ri) / 2), X / r, Y / r))]);
+  }
+  outline(p, [[STEEL, ...ink(STEEL)], [GLASS, ...ink(STEEL)], [WOOD, ...inkW(WOOD)]]);
+  return p;
+}
+function sun() {
+  const draw = long => {
+    const p = fresh(), cx = 14.7, cy = 12.8;
+    for (let k = 0; k < 8; k++) {
+      const a = k * Math.PI / 4 + (long ? 0 : Math.PI / 8), tip = long ? 12.2 : 10.6, w = 2.2, ca = Math.cos(a), sa = Math.sin(a);
+      poly(p, [[cx + ca * 8.6 - sa * w, cy + sa * 8.6 + ca * w], [cx + ca * tip, cy + sa * tip], [cx + ca * 8.6 + sa * w, cy + sa * 8.6 - ca * w]], SUNY[ca + sa < -0.3 ? 1 : 2]);
+    }
+    ell(p, cx, cy, 8, 8, SUNY, { bias: 0.1 });
+    outline(p, [[SUNY, '#7A4408', '#4E2A04']]);
+    return p;
+  };
+  return [draw(true), draw(false)];
+}
+sun.anim = 'shine';
+function star() {
+  const p = fresh(), cx = 16, cy = 14.2, R = 13.3, r = 5.6, pts = [];
+  for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, d = k % 2 ? r : R; pts.push([cx + Math.cos(a) * d, cy + Math.sin(a) * d]); }
+  poly(p, pts, (x, y) => {                                                   // bevelled: each point has a lit and a shaded facet
+    const a = Math.atan2(y + 0.5 - cy, x + 0.5 - cx), k = Math.round((a + Math.PI / 2) / (2 * Math.PI / 5)), pa = -Math.PI / 2 + k * 2 * Math.PI / 5;
+    const sd = Math.sin(a - pa) >= 0 ? 1 : -1, nx = Math.cos(pa + sd * Math.PI / 2) * 0.7 + Math.cos(pa) * 0.3, ny = Math.sin(pa + sd * Math.PI / 2) * 0.7 + Math.sin(pa) * 0.3;
+    const l = -(nx + ny) * 0.7; return SUNY[l > 0.35 ? 1 : l > -0.2 ? 2 : 3];
+  });
+  ell(p, cx - 2, cy - 2.5, 1.4, 1.4, [SUNY[0], SUNY[0], SUNY[0], SUNY[1], SUNY[1]]);
+  outline(p, [[SUNY, '#7A4408', '#4E2A04']]);
+  return p;
+}
+function cloud() {
+  const p = fresh();
+  ell(p, 16, 16.5, 12.6, 3.6, CLOUD); ell(p, 9.5, 13.5, 6, 5.4, CLOUD); ell(p, 23.5, 13.5, 6.4, 5.4, CLOUD); ell(p, 16.5, 10.8, 7.2, 6.4, CLOUD);
+  outline(p, [[CLOUD, '#4E6480', '#34475E']]);
+  for (const [x, y] of [[7, 22], [12, 24], [17, 22], [22, 24], [26, 22]]) seg(p, x, y, x - 1, y + 3, WATER[3]);   // rain
+  return p;
+}
+function moon() {
+  const p = fresh();
+  for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+    const X = x + 0.5, Y = y + 0.5;
+    if (Math.hypot(X - 14, Y - 14.8) > 13 || Math.hypot(X - 20.5, Y - 13.2) < 11.2) continue;
+    const l = sphere((X - 14) / 13, (Y - 14.8) / 13); p.set(x, y, MOON[band(l + 0.15)]);
+  }
+  for (const [x, y, r] of [[5, 13, 1.6], [7, 20, 1.2], [9, 8, 1]]) ell(p, x, y, r, r, [MOON[3], MOON[3], MOON[3], MOON[2], MOON[2]]);   // craters
+  outline(p, [[MOON, '#5A5232', '#3C361E']]);
+  return p;
+}
+function earth() {
+  const p = fresh(), cx = 16, cy = 16, R = 14.8;
+  const land = (u, v) => [[-0.35, -0.3, 0.42, 0.3], [0.3, 0.35, 0.33, 0.42], [-0.15, 0.55, 0.18, 0.12], [0.5, -0.45, 0.15, 0.1]].some(([a, b, ra, rb]) => ((u - a) / ra) ** 2 + ((v - b) / rb) ** 2 < 1 + 0.25 * Math.sin(u * 13 + v * 7));
+  for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+    const u = (x + 0.5 - cx) / R, v = (y + 0.5 - cy) / R, l = sphere(u, v); if (l === null) continue;
+    p.set(x, y, (land(u, v) ? LAND : OCEAN)[band(l)]);
+  }
+  for (const [x0, y0, n] of [[9, 7, 5], [18, 21, 4]]) for (let i = 0; i < n; i++) p.set(x0 + i, y0 + (i > 2 ? 1 : 0), CLOUD[0]);   // cloud wisps
+  outline(p, [[OCEAN, ...ink(OCEAN)], [LAND, ...ink(OCEAN)], [CLOUD, ...ink(OCEAN)]]);
+  return p;
+}
+function planet() {
+  const p = fresh(), cx = 16, cy = 14.6, rot = -0.18, c = Math.cos(rot), s = Math.sin(rot);
+  const ring = front => { for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+    const X = x + 0.5 - cx, Y = y + 0.5 - cy, u = (X * c + Y * s) / 15, v = (-X * s + Y * c) / 4.4, q = u * u + v * v;
+    if (q > 1 || q < 0.58 || (v > 0) !== front) continue; p.set(x, y, RING[u < -0.3 ? 1 : u > 0.5 ? 3 : 2]); } };
+  ring(false);
+  for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+    const u = (x + 0.5 - cx) / 8.8, v = (y + 0.5 - cy) / 8.8, l = sphere(u, v); if (l === null) continue;
+    const stripe = Math.floor((v + 1) * 4) % 2; p.set(x, y, PLAN[Math.min(4, band(l) + (stripe && band(l) < 4 ? 1 : 0))]);
+  }
+  ring(true);
+  outline(p, [[PLAN, ...inkW(PLAN)], [RING, ...inkW(PLAN)]]);
+  return p;
+}
+function stone() {
+  const p = fresh();
+  ell(p, 14.7, 22.6, 11.3, 6.1, STONE);
+  for (const [x, y] of [[9, 23], [17, 21], [20, 25]]) { p.set(x, y, STONE[3]); p.set(x + 1, y, STONE[3]); }
+  outline(p, [[STONE, ...inkW(STONE)]]);
+  return p;
+}
+function rock() {
+  const p = fresh(), facets = [[8, 17, 1], [17, 13.5, 1], [24, 17.5, 3], [12.5, 22.5, 2], [23.5, 23.5, 4], [4, 23, 2]];
+  poly(p, [[1.5, 24.5], [4.5, 16.5], [9, 12.5], [16, 10.8], [22.5, 12], [27, 15.5], [28.5, 22], [25.5, 25.8], [5, 25.8]], (x, y) => {
+    const f = facets.reduce((b, q) => Math.hypot(x + 0.5 - q[0], y + 0.5 - q[1]) < Math.hypot(x + 0.5 - b[0], y + 0.5 - b[1]) ? q : b);
+    return ROCK[f[2]];
+  });
+  seg(p, 15, 14, 17, 19, ROCK[4]); seg(p, 17, 19, 16, 22, ROCK[4]);        // a crack
+  outline(p, [[ROCK, ...ink(ROCK)]]);
+  return p;
+}
+function drop() {
+  const p = fresh(), cx = 16, cy = 19.6, R = 9.4;
+  for (let y = 1; y < 30; y++) for (let x = 4; x < 28; x++) {
+    const X = x + 0.5 - cx, Y = y + 0.5;
+    const hw = Y < cy ? R * Math.pow((Y - 1) / (cy - 1), 1.25) : Math.sqrt(Math.max(0, R * R - (Y - cy) ** 2));
+    if (Math.abs(X) > hw) continue;
+    const l = sphere(X / R, Math.max(-1, (Y - cy) / R)); p.set(x, y, WATER[band((l ?? 0.3) + 0.05)]);
+  }
+  for (const [x, y] of [[11, 15], [11, 16], [12, 14], [11, 17], [12, 22]]) p.set(x, y, WATER[0]);   // glint
+  outline(p, [[WATER, ...ink(WATER)]]);
+  return p;
+}
+function flame() {
+  const OUT = ['#FFD27A', '#FFB040', '#F27A22', '#D9501A', '#B23E16'], MID = ['#FFF4B0', '#FFE27A', '#FFD040'], CORE = '#FFFDEB';
+  const draw = lean => {
+    const p = fresh(), cx = 15.8, cy = 19.8, R = 9.8, tip = [15 + lean * 3, 1.5];
+    const inside = (x, y, k) => {                                          // k scales the flame toward its base
+      const X = (x + 0.5 - cx) / k, Y = (y + 0.5 - cy) / k + cy;
+      if (Y >= cy) return Math.hypot(X, Y - cy) <= R;
+      const t = (cy - Y) / (cy - tip[1]); if (t > 1) return false;
+      const centre = (tip[0] - cx) * t * t, hw = R * Math.pow(1 - t, 0.9) * (1 + 0.12 * Math.sin(t * 9 + lean));
+      return Math.abs(X - centre) <= hw;
+    };
+    for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+      if (inside(x, y, 0.36)) p.set(x, y, CORE); else if (inside(x, y, 0.66)) p.set(x, y, MID[y > 22 ? 2 : y > 16 ? 1 : 0]);
+      else if (inside(x, y, 1)) p.set(x, y, OUT[x + y < 30 ? 1 : x > 20 ? 3 : 2]);
+    }
+    outline(p, [[[...OUT, ...MID, CORE], '#8E2E12', '#5E1C0A']]);
+    return p;
+  };
+  return [draw(0), draw(1)];
+}
+flame.anim = 'flicker';
+function orange() {
+  const p = fresh();
+  ell(p, 17.3, 17.2, 12.5, 11.8, ORANGE);
+  for (let y = 9; y <= 25; y += 3) for (let x = 9 + (y % 2) * 2; x <= 26; x += 4) { const c = p.get(x, y); if (c === ORANGE[2] || c === ORANGE[1]) { p.set(x, y, ORANGE[3]); p.set(x + 1, y, ORANGE[3]); } }   // pores
+  ell(p, 12, 11, 2.4, 1.8, [ORANGE[0], ORANGE[0], ORANGE[0], ORANGE[1], ORANGE[1]], { rot: -0.6 });
+  stem(p, [[17, 6], [17.5, 3.5]], WOOD, 2);
+  blade(p, [18.5, 4], [24.5, 1.2], 2.2, LEAF, { n: 0, vein: LEAF[1] });
+  outline(p, [[ORANGE, ...inkW(ORANGE)], [WOOD, ...inkW(WOOD)], [veined(LEAF), ...LEAF_INK]]);
+  return p;
+}
+function carrot() {
+  const p = fresh();
+  for (const [tx, ty, w] of [[14.5, 1.5, 1.7], [18.5, 0.8, 1.9], [22.5, 2, 1.7]]) blade(p, [18.5, 8.5], [tx, ty], w, LEAF, { n: 0, vein: LEAF[1] });
+  for (let y = 8; y <= 29; y++) {
+    const t = (y - 8) / 21, hw = 4.6 * Math.pow(1 - t, 0.85) + 0.3, cx = 18.5 - t * 1.2;
+    for (let x = Math.round(cx - hw); x <= Math.round(cx + hw - 0.5); x++) { const a = (x + 0.5 - cx) / hw; p.set(x, y, CARROT[a < -0.45 ? 1 : a < 0.35 ? 2 : 3]); }
+  }
+  for (const y of [12, 16, 20, 24]) for (let x = 18; x <= 21; x++) if (p.get(x, y)) p.set(x - (y % 8 ? 0 : 2), y, CARROT[4]);   // ridges
+  outline(p, [[CARROT, ...inkW(CARROT)], [veined(LEAF), ...LEAF_INK]]);
+  return p;
+}
+function glassBody(p, top, bot, x0t, x1t, x0b, x1b, level, liquid) {
+  for (let y = top; y <= bot; y++) {
+    const t = (y - top) / (bot - top), x0 = Math.round(x0t + (x0b - x0t) * t), x1 = Math.round(x1t + (x1b - x1t) * t);
+    for (let x = x0; x <= x1; x++) {
+      const edge = x === x0 || x === x1, wet = y >= level && !edge && y < bot - 1, f = (x - x0) / Math.max(1, x1 - x0);
+      p.set(x, y, edge ? GLASS[3] : y >= bot - 1 ? GLASS[2] : wet ? liquid[y === level ? 1 : f > 0.75 ? 3 : 2] : GLASS[f < 0.2 ? 0 : 1]);
+    }
+    if (y > top + 1 && y < bot - 2) p.set(Math.round(x0t + (x0b - x0t) * t) + 2, y, GLASS[0]);                  // highlight stripe
+  }
+}
+function waterGlass() {
+  const p = fresh();
+  glassBody(p, 3, 28, 6, 27, 8, 25, 14, WATER);
+  outline(p, [[[...GLASS, ...WATER], ...ink(WATER)]]);
+  return p;
+}
+function beaker() {
+  const p = fresh();
+  glassBody(p, 5, 28, 5, 26, 5, 26, 16, WATER);
+  for (let x = 4; x <= 27; x++) p.set(x, 4, GLASS[2]); p.set(3, 3, GLASS[2]); p.set(4, 3, GLASS[2]);          // rim and spout
+  for (const y of [9, 13, 17, 21]) for (let x = 21; x <= 24; x++) if (x < 24 || y % 8 === 1) p.set(x, y, STEEL[4]);   // measuring marks
+  outline(p, [[[...GLASS, ...WATER, STEEL[4]], ...ink(WATER)]]);
+  return p;
+}
+function thermo() {
+  const p = fresh(), MERC = ramp5('#E0443A');
+  for (let y = 2; y <= 22; y++) for (let x = 13; x <= 18; x++) {
+    const inner = x === 15 || x === 16, wet = inner && y >= 9;
+    p.set(x, y, wet ? MERC[x === 15 ? 1 : 2] : inner ? GLASS[1] : x === 13 ? GLASS[0] : x === 18 ? GLASS[3] : GLASS[2]);
+  }
+  for (const x of [13, 14, 17, 18]) p.set(x, 1, null);
+  ell(p, 16, 25.2, 6.2, 4.8, MERC);
+  for (let y = 4; y <= 20; y += 4) for (let x = 20; x <= (y % 8 === 0 ? 24 : 22); x++) p.set(x, y, STEEL[4]);   // scale
+  outline(p, [[[...GLASS, ...MERC, STEEL[4]], ...inkW(MERC)]]);
+  return p;
+}
+function nail() {
+  const p = fresh();
+  for (let y = 1; y <= 4; y++) for (let x = 9; x <= 22; x++) p.set(x, y, STEEL[y === 1 ? 0 : y === 4 ? 3 : x < 12 ? 1 : x > 19 ? 3 : 2]);
+  for (let y = 5; y <= 23; y++) for (let x = 13; x <= 18; x++) p.set(x, y, STEEL[x === 13 ? 1 : x === 14 ? 0 : x < 17 ? 2 : x === 17 ? 3 : 4]);
+  poly(p, [[13, 23.5], [19, 23.5], [16.2, 30.5]], (x, y) => STEEL[x < 16 ? 1 : 3]);
+  outline(p, [[STEEL, ...ink(STEEL)]]);
+  return p;
+}
+function compass() {
+  const p = fresh(), cx = 16, cy = 15.2, ro = 13.2, ri = 10.2, DIAL = ['#FFFDF6', '#F2EAD6'];
+  for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+    const X = x + 0.5 - cx, Y = y + 0.5 - cy, r = Math.hypot(X, Y);
+    if (r <= ri) p.set(x, y, DIAL[X + Y > 6 ? 1 : 0]);
+    else if (r <= ro) p.set(x, y, BRASS[band(tube((r - (ro + ri) / 2) / ((ro - ri) / 2), X / r, Y / r))]);
+  }
+  for (const [x, y, w, h] of [[15, 6, 2, 2], [15, 23, 2, 2], [7, 15, 2, 2], [24, 15, 2, 2]]) p.rect(x, y, w, h, STEEL[3]);   // N E S W marks
+  poly(p, [[16, 8], [18.6, 15.2], [13.4, 15.2]], (x, y) => RED[x < 16 ? 1 : 3]);                              // north (red) and south halves
+  poly(p, [[13.4, 15.2], [18.6, 15.2], [16, 22.5]], (x, y) => STEEL[x < 16 ? 2 : 3]);
+  p.rect(15, 14, 2, 2, BRASS[1]);
+  outline(p, [[BRASS, ...inkW(BRASS)]]);
+  return p;
+}
+
 // ---------- clean-up ----------
 // Orphan pixels (no same-coloured pixel among the 8 around them) read as noise at this size. Each one takes the
 // colour most of its neighbours have; pixels on the silhouette only take colours from other silhouette pixels so
@@ -491,7 +725,8 @@ export function clean(p) {
 
 // ---------- registry ----------
 export const HD = { seed, sprout, tree, leafNet, leafPar, shrub, herb, flower, grain, millet, stalk, taproot, fibrous, cactus,
-  frog, bird, fish, ant, camel, worm, tadpole, mosquito, larva, pupa, egg };
+  frog, bird, fish, ant, camel, worm, tadpole, mosquito, larva, pupa, egg,
+  magnet, magnifier, sun, star, cloud, moon, earth, planet, stone, rock, drop, flame, orange, carrot, waterGlass, beaker, thermo, nail, compass };
 const frames = new Map();
 export const hasHD = n => !!HD[n];
 export function hdFrames(n) {

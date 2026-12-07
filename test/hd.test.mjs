@@ -7,6 +7,7 @@ import '../public/sprites2.js';
 
 const PLANTS = ['seed', 'sprout', 'tree', 'leafNet', 'leafPar', 'shrub', 'herb', 'flower', 'grain', 'millet', 'stalk', 'taproot', 'fibrous', 'cactus'];
 const ANIMALS = ['frog', 'bird', 'fish', 'ant', 'camel', 'worm', 'tadpole', 'mosquito', 'larva', 'pupa', 'egg'];
+const THINGS = ['magnet', 'magnifier', 'sun', 'star', 'cloud', 'moon', 'earth', 'planet', 'stone', 'rock', 'drop', 'flame', 'orange', 'carrot', 'waterGlass', 'beaker', 'thermo', 'nail', 'compass'];
 const MOVING = ['frog', 'bird', 'fish', 'ant', 'worm', 'tadpole', 'mosquito', 'larva'];
 const lum = hex => { const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 const painted = p => { const out = []; for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) if (p.get(x, y)) out.push([x, y, p.get(x, y)]); return out; };
@@ -22,6 +23,10 @@ test('the plant set is drawn in detail', () => {
 test('the animal set is drawn in detail, and the living ones have an idle animation', () => {
   for (const n of ANIMALS) assert.ok(hasHD(n), n);
   for (const n of MOVING) { assert.ok(hdFrames(n).length >= 2, n); assert.ok(hdAnim(n), n); }
+});
+
+test('the lesson objects are drawn in detail', () => {
+  for (const n of THINGS) assert.ok(hasHD(n), n);
 });
 
 test('every detailed sprite is 32×32, closed by its outline, and uses at most 16 colours', () => {
