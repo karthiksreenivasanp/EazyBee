@@ -33,6 +33,7 @@ export async function render() {
   cleanup.splice(0).forEach(f => { try { f(); } catch { } });
   closeAllOverlays(); V.stopAll();
   const path = here();
+  dispatchEvent(new CustomEvent('eb-route', { detail: path }));   // every screen change, whether by link, go() or back
   for (const r of routes) {
     const m = path.match(r.re);
     if (m) { current = path; try { localStorage.setItem('eb.last', path); } catch { } window.scrollTo(0, 0); await r.fn(...m.slice(1).map(decodeURIComponent)); return; }

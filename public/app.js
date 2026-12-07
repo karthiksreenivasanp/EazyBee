@@ -8,7 +8,7 @@ import { installSkin } from './frames.js';
 import { drawTrails } from './trail.js';
 import { Bee, CREW } from './bee.js';
 import { sfx, haptic, installTouch, prefs, savePrefs, countUp } from './fx.js';
-import { mix, saveMix, startMusic, stopMusic, audioCtx } from './audio.js';
+import { mix, saveMix, startMusic, stopMusic, setSong, audioCtx } from './audio.js';
 import * as V from './voice.js';
 import { runner } from './runner.js';
 import { CONFIG } from './config.js';
@@ -28,6 +28,9 @@ setParentCheck(() => me.role === 'guardian');
 // ---------- start-up ----------
 async function boot() {
   installSkin(); installTouch(); installSpeechPill();
+  // each screen has its song: the classroom is calm, quizzes are focused, everything else is the home tune
+  const songFor = () => { const r = here(); return r.startsWith('/class') ? 'class' : /^\/(quiz|recall|cards)/.test(r) ? 'quiz' : 'home'; };
+  setSong(songFor()); addEventListener('eb-route', () => setSong(songFor()));
   app().insertAdjacentHTML('beforeend', '<section class="scr boot"><div class="logo"><b>Eazy</b><b>Bee</b></div><i class="spin"></i></section>');
   document.documentElement.style.fontSize = (mix.text || 100) + '%';
   const t0 = performance.now();

@@ -83,6 +83,8 @@ async def student_flow(br, vw, vh, tag, font=None):
                    radius: getComputedStyle(stage).borderTopLeftRadius, points: (ring.match(/%/g) || []).length / 2 }; }""")
         check('class: transcript uses the dialogue frame', c['dlg'], str(c)); check('class: stage uses the button frame, square corners', c['stage'] and c['radius'] == '0px', str(c))
         check('class: avatar rings are stepped hexagons', c['points'] >= 12, str(c))
+        cs = await pg.evaluate("async () => [(await import('./audio.js')).currentSong(), location.hash]")
+        check('music: the classroom plays its calm song', cs[0] == 'class', str(cs))
         try:
             await pg.wait_for_selector('.cls-panel.line-done', timeout=40000); n0 = await pg.evaluate("document.querySelectorAll('.cls-panel .subtitle p').length")
             await shot(pg, 'std-class-linedone')
@@ -155,6 +157,17 @@ async def main():
           host.remove(); return { vb, seen: [...seen], both }; }""")
         check('stage: lesson actors use the detailed 32×32 art', hd['vb'].count('0 0 32 32') >= 3, str(hd['vb']))
         check('stage: the frog blinks (its frames take turns, never both at once)', len(hd['seen']) == 2 and hd['both'] == 0, str(hd))
+        # music: every song renders through the real engine, audible and never clipping; each screen has its song
+        mus = await pg.evaluate("""async () => { const A = await import('./audio.js'), { SONGS } = await import('./songs.js'), out = {};
+          for (const n of Object.keys(SONGS)) { const c = new OfflineAudioContext(1, 44100 * 6, 44100); A.scheduleSong(c, c.destination, n, 0.05, 6);
+            const d = (await c.startRendering()).getChannelData(0); let pk = 0, ss = 0; for (const v of d) { pk = Math.max(pk, Math.abs(v)); ss += v * v; }
+            out[n] = [+pk.toFixed(3), +Math.sqrt(ss / d.length).toFixed(4)]; } return out; }""")
+        check('music: every song plays, audible and never clipping', len(mus) == 3 and all(0.05 < pk < 0.95 and rms > 0.01 for pk, rms in mus.values()), str(mus))
+        songs = {}
+        for route, sel in [('/home', '.home .node'), ('/store', '.shop-card')]:
+            await pg.goto(URL + '#' + route); await pg.wait_for_selector(sel); await pg.wait_for_timeout(300)
+            songs[route] = await pg.evaluate("async () => (await import('./audio.js')).currentSong()")
+        check('music: home and store play the home song', songs.get('/home') == 'home' and songs.get('/store') == 'home', str(songs))
         # motion: the current stone bobs slowly; with reduced motion nothing keeps running
         await pg.goto(URL + '#/home'); await pg.wait_for_selector('.home .node.current'); await pg.wait_for_timeout(300)
         bob = await pg.evaluate("() => document.querySelector('.node.current .disc').getAnimations().map(a => [a.animationName, a.effect.getTiming().duration, a.playState])")
