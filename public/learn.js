@@ -299,8 +299,8 @@ route('/quiz/:kind/:ref', async (kind, ref) => {
   bar.firstChild.style.width = '100%';
   const score = total ? got / total : 0;
   const res = await finishSession(sid, sKind, kind === 'practice' || kind === 'placement' ? null : ref, kind === 'placement' ? { theta } : {});
-  if (gone()) return;
   if (k_concepts(ids).length) k_concepts(ids).forEach(c => (S.mastery[c] ?? 0) >= 0.6 && resolveDoubts(c));
+  if (gone()) return;  // the student moved on: keep the work above, skip only the results screen
   const fs = res?.score ?? score; results({ kind, ref, score: fs, stars: kind === 'lesson' ? (fs >= 1 ? 3 : fs >= 0.75 ? 2 : fs >= 0.6 ? 1 : 0) : null, earned: res?.earned ?? 0, achievements: res?.achievements || [], offline: !res });
 });
 const k_concepts = ids => [...new Set(ids.map(i => C.items.get(i)?.concept).filter(Boolean))];

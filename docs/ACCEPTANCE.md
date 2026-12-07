@@ -13,9 +13,9 @@ backdrops, ▶/▼ selection pointers, stepped motion). All art is original and 
 |---|---|
 | `npm test` (content, models, pixel toolkit, frames, tiles, backdrops) | 37/37 pass |
 | `npm run test:cloud` (live Supabase + AI edge function) | 24/24 pass |
-| `python3 test/e2e_v2.py` (Chromium, live backend) | 21/21 pass (new: a late session reply does not cover the screen the student moved to) |
+| `python3 test/e2e_v2.py` (Chromium, live backend) | 22/22 pass (new: a late session reply does not cover the screen the student moved to, and leaving still closes mastered doubts) |
 | `python3 test/offline_sync.py` | pass |
-| `python3 test/visual.py` (frames on every shared component; no clipping at 320 px with 130 % text; seasons; Devanagari wrap; home trail; classroom frames; 20 backdrop placements; pointer never covers option text or pictures; wrong-answer shake; reduced motion stops all motion) | 43/43 pass |
+| `python3 test/visual.py` (frames on every shared component; no clipping at 320 px with 130 % text; seasons; Devanagari wrap; home trail; classroom frames; 20 backdrop placements; pointer never covers option text or pictures; wrong-answer shake; reduced motion stops all motion; text follows the in-app Text size setting) | 45/45 pass |
 
 | Measure (same dev server, desktop Chromium, 10 alternating runs each) | main | this branch |
 |---|---|---|
@@ -29,6 +29,8 @@ brought it inside the 10 % budget. Class start varies about ±10 % between runs 
   and `worm` read worse (one-pixel diagonals turned into speckle) and now use hand-drawn 24×24 art.
 * Defect found and fixed: after a quiz, Recall or class, the server reply (up to about 10 s on a slow network)
   replaced whatever screen the student had moved to. This was the intermittent "store stall" noted below.
+* Found in the final review and fixed: the skin had set text sizes in pixels, so the in-app Text size setting (the
+  only text zoom in the APK) no longer enlarged buttons, options, headings and pills; all skin text sizes are now in rem.
 * `bash scripts/build-apk.sh dev` → `dist/EazyBee-dev.apk` (19.1 MB with narration); the publishable key only.
   **Built, not device-tested**: no emulator (no KVM) and no phone available on the build machine.
 

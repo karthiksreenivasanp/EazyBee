@@ -113,7 +113,7 @@ after `style.css` and changes only how things look; no screen logic lives there.
   backdrops (`sky`, `class`, `lab`, `pond`, `desert`, `kitchen`, `farm`, `forest`, `night`, `space`). Keep each
   backdrop's horizon where `HORIZON` says; `test/skin.test.mjs` checks every cell is painted.
 * **Layout rules** in `skin.css`: 16 px screen edges, spacing 4/8/12/16/24, button 56 px, controls 48, pills 40,
-  chips 32; text stays Nunito; contrast at least 4.5:1. Motion is stepped and slow, and **reduced motion** (the app
+  chips 32; text stays Nunito, sized in `rem` so the in-app Text size setting scales it; contrast at least 4.5:1. Motion is stepped and slow, and **reduced motion** (the app
   setting) stops all of it; `python3 test/visual.py` checks this along with frames, clipping at 320 px with 130 % text,
   seasons and long Indian-language text.
 * All art must be original. Do not copy sprites, tiles or frames from games or other apps.

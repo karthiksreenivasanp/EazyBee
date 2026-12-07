@@ -179,8 +179,23 @@ async def main():
             if await pg.evaluate(last): break
         await pg.goto(URL + '#/store'); await pg.wait_for_selector('.shop-card'); await pg.wait_for_timeout(7000)
         away = await pg.evaluate("({store: !!document.querySelector('.scr.store .shop-card'), results: !!document.querySelector('.scr.results')})")
+        # same for a quiz, and leaving must not skip the quiz's own follow-up work (closing doubts the student has now mastered)
+        resolves = []
+        pg.on('request', lambda r: resolves.append(r.url) if r.url.endswith('/resolve') else None)
+        await pg.goto(URL + '#/quiz/lesson/c1s1'); await pg.wait_for_selector('.qbody .qtype')
+        qlast = "document.querySelector('.quiz .qbar i, .qbar i')?.style.width === '100%'"
+        for _ in range(40):
+            await pg.wait_for_function("window.__eb && window.__eb.q && document.querySelector('.qbody .qtype')")
+            qid = await pg.evaluate('window.__eb.q.id')
+            await pg.evaluate(ANSWER_JS, False); await pg.click('.qfoot .btn.big'); await pg.wait_for_selector('.feedback', timeout=8000); await pg.click('.qfoot .btn.big')
+            await pg.wait_for_function(f"{qlast} || (window.__eb.q && window.__eb.q.id !== '{qid}')")
+            if await pg.evaluate(qlast): break
+        await pg.goto(URL + '#/store'); await pg.wait_for_selector('.shop-card'); await pg.wait_for_timeout(7000)
+        away['quiz'] = await pg.evaluate("({store: !!document.querySelector('.scr.store .shop-card'), results: !!document.querySelector('.scr.results')})")
+        away['resolve_calls'] = len(resolves)
         await pg.unroute('**/rest/v1/rpc/finish_session*')
-        check('a late session reply does not cover the screen the student moved to', away['store'] and not away['results'], away)
+        check('a late session reply does not cover the screen the student moved to', away['store'] and not away['results'] and away['quiz']['store'] and not away['quiz']['results'], away)
+        check('leaving during the wait still closes mastered doubts', away['resolve_calls'] >= 1, away)
         # ---- store ----
         await pg.goto(URL + '#/store'); await pg.wait_for_selector('.shop-card')
         pots = int(await pg.text_content('.stat.pots b'))

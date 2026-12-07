@@ -26,6 +26,14 @@ async def clipped(pg):
         if (e.offsetParent && e.scrollWidth > e.clientWidth + 1) bad.push(e.className);
       return bad.slice(0, 5); }""")
 
+async def unscaled(pg):
+    # the in-app Text size setting scales the root font; every label must follow it (it is the only text zoom in the APK)
+    return await pg.evaluate("""() => { const sel = '.btn, .opt, .qtext, .chip, .stat, .tab, .nlabel, .unit b, .unit small, .fine, .note, h1, h2, h3, .msg, .field, .seg button, .cls-panel .subtitle';
+      const els = [...document.querySelectorAll(sel)].filter(e => e.offsetParent).slice(0, 60), root = document.documentElement, was = root.style.fontSize;
+      const big = els.map(e => parseFloat(getComputedStyle(e).fontSize)); root.style.fontSize = '100%';
+      const small = els.map(e => parseFloat(getComputedStyle(e).fontSize)); root.style.fontSize = was;
+      return els.map((e, i) => [e.className || e.tagName, +(big[i] / small[i]).toFixed(2)]).filter(([, r]) => r < 1.25).slice(0, 6); }""")
+
 async def visit(pg, name, framed=True):
     await shot(pg, name)
     if framed:
@@ -59,9 +67,11 @@ async def student_flow(br, vw, vh, tag, font=None):
     await pg.click('text=I wrote it down'); await pg.click('text=Start')
     await pg.wait_for_selector('.qbody .qtype'); await visit(pg, f'{tag}-quiz')
     if font: c = await clipped(pg); check(f'{tag}: quiz has no clipped elements', not c, str(c))
+    if font: u = await unscaled(pg); check(f'{tag}: quiz text follows the Text size setting', not u, str(u))
     await answer_all(pg); await visit(pg, f'{tag}-results')
     await pg.click('.res-btns .btn.honey'); await pg.wait_for_selector('.home .path .node'); await pg.wait_for_timeout(500); await visit(pg, f'{tag}-home')
     if font: c = await clipped(pg); check(f'{tag}: home has no clipped elements', not c, str(c))
+    if font: u = await unscaled(pg); check(f'{tag}: home text follows the Text size setting', not u, str(u))
     await pg.click('.node.current'); await pg.wait_for_selector('.hub .step'); await visit(pg, f'{tag}-hub')
     if font: c = await clipped(pg); check(f'{tag}: hub has no clipped elements', not c, str(c))
     if tag == 'std':
