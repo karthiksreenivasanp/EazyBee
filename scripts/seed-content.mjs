@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
 import { chapters, SUBJECT, allItems, edges, CONCEPTS, bundle } from '../content/index.mjs';
+import { buildKb } from './kb.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const sb = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SECRET_KEY, { auth: { persistSession: false } });
@@ -27,16 +28,8 @@ const prior = { mcq: -0.4, pic: -0.5, tf: -0.6, fill: -0.2, ar: 0.5, match: 0.3,
 for (const [t, v] of Object.entries(prior)) await must(sb.from('items').update({ difficulty: v }).eq('qtype', t).eq('n_answers', 0), 'prior ' + t);
 await must(sb.from('items').update({ difficulty: 0.6 }).eq('kind', 'boss').gte('marks', 3).eq('n_answers', 0), 'boss prior');
 
-// knowledge base: NCERT text in ~70-word chunks (server-only) + our concept summaries and lines
-const kb = [];
-for (const c of chapters) {
-  const f = path.join(ROOT, 'kb', `fecu1${String(c.no).padStart(2, '0')}.txt`);
-  if (fs.existsSync(f)) {
-    const words = fs.readFileSync(f, 'utf8').replace(/Chapter \d+\.indd[^\n]*/g, ' ').replace(/Reprint 20\d\d-\d\d/g, ' ').replace(/Curiosity \| Textbook of Science \| Grade 6/g, ' ').replace(/\s+/g, ' ').trim().split(' ');
-    for (let i = 0; i < words.length; i += 55) { const body = words.slice(i, i + 70).join(' '); if (body.split(' ').length >= 15) kb.push({ chapter_id: c.id, src: 'book', body }); }
-  }
-  for (const s of c.sections) for (const k of s.concepts) kb.push({ chapter_id: c.id, lesson_id: s.id, concept_id: k.id, src: 'concept', body: `${k.name}. ${k.sum} ${k.teach.join(' ')}` });
-}
+// knowledge base: NCERT text in ~70-word passages (server-only) + our concept notes (see scripts/kb.mjs)
+const kb = buildKb(chapters, ROOT, { allowNoBook: process.env.EB_ALLOW_NO_BOOK === '1' });
 await must(sb.from('kb_chunks').delete().gt('id', 0), 'clear kb');
 for (let k = 0; k < kb.length; k += 300) await must(sb.from('kb_chunks').insert(kb.slice(k, k + 300)), 'kb');
 
