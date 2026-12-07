@@ -1,6 +1,6 @@
 # EazyBee: GBA-era pixel restyle — design
 
-Date: 2026-12-07 · Status: draft for approval · Mockup: `2026-12-07-gba-pixel-restyle-mockup.png`
+Date: 2026-12-07 · Status: approved by the owner (v2 mockup) · Mockup: `2026-12-07-gba-pixel-restyle-mockup.png`
 
 ## Intent
 
@@ -82,6 +82,25 @@ The owner rejected the first mockup for loose alignment and inconsistent element
 - **Alignment:** icons and text centred on the same line; headers are a 48 · 1fr · 48 grid with the title
   centred; lists keep a fixed icon or cursor column so text starts at the same x.
 - **No new text:** the restyle adds no labels, counters or copy that the app doesn't already show.
+
+## Interaction and delight (owner: "easy to use, interactive, students stay hooked")
+
+Visual feedback only; no flow, rule or timing changes. Aim: students *want* to come back because the app
+feels alive and rewarding, not because it pressures them.
+
+- **Every tappable element presses:** frame drops 3 px and its shadow disappears while pressed; disabled
+  elements lose the shadow and fade to 60%.
+- **Clear state at a glance:** selected = honey frame plus ▶ cursor; correct = leaf frame plus pixel sparkle;
+  wrong = berry frame plus a 2-step shake; locked = rock-grey with a lock icon. Colour is never the only signal.
+- **Living home path:** the current stone bobs gently and the student's bee hovers beside it; finished stones
+  show their stars; the trail behind finished lessons turns a warmer colour.
+- **Rewards that feel earned:** Pots count up with a coin sparkle; hearts and streak icons pop when they change;
+  achievement windows open with pixel confetti (existing `fx.js` effects, restyled).
+- **Snappy transitions:** a 160 ms stepped fade between screens and a short pixel iris into class scenes.
+- **Limits:** motion off in reduced-motion mode; nothing flashes more than 3 times a second; loops are slow
+  (≥ 666 ms a step) and never sit beside text a student is reading.
+- **Anti-goal for a children's app:** no new nudges, guilt messages, fake urgency, extra notifications or
+  endless loops. Engagement comes from progress, feedback and charm.
 
 ## Design (the parts decided)
 
