@@ -111,3 +111,18 @@ A visual layer on top of the unchanged screens. `index.html` loads `skin.css` af
 * Routes that wait on the server after a session (quiz, recall, class) register `leaving()` from `ui.js` and stop if
   the student has already moved to another screen, so a late reply cannot cover it.
 
+## 12. Detailed lesson art, a lively stage, music, and the mentor's knowledge base
+* Art: `art/hd.mjs` draws 71 sprites (32×32, frames for animals) → `npm run art` → `public/hd-data.js`
+  (palette + one character per pixel, 93 KB). `public/hdart.js` turns them into SVG (`artHTML`) for the stage,
+  lesson header, recap card, flashcards and home path; anything without a detailed version uses the 24×24 icon.
+* Stage: `scene.js` wraps every actor in an idle wrapper (`.idle-*` in skin.css) inside `.a-body`, so idle motion
+  never fights story moves; `ambient.js` adds a moving layer over the backdrop; each new scene opens with an iris.
+  Story beats play stage sounds (clink, grow, splash, sparkle) and haptic taps (magnets, growth, shakes).
+* Music: `songs.js` (compositions + `compile`) and `audio.js` (pulse, triangle and noise voices; `scheduleSong`
+  also renders offline for tests). The router announces every screen (`eb-route`) and the app picks the song.
+* APK: `build-apk.sh` bundles the app into one script with esbuild after writing config.js.
+* Mentor knowledge: `kb_chunks` holds concept notes (`src = concept`) and the NCERT book in ~70-word passages
+  (`src = book`, from kb/, which is not in the public repo). `scripts/kb.mjs` replaces each part only when it can
+  be rebuilt, so publishing content from CI keeps the book. `kb_search` lets any word of the question match and
+  weights rare words; the edge function translates non-English questions (Sarvam translate) for the search.
+

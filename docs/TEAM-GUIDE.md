@@ -117,6 +117,17 @@ after `style.css` and changes only how things look; no screen logic lives there.
   setting) stops all of it; `python3 test/visual.py` checks this along with frames, clipping at 320 px with 130 % text,
   seasons and long Indian-language text.
 * All art must be original. Do not copy sprites, tiles or frames from games or other apps.
+* **Detailed lesson art** (`art/hd.mjs`): 71 lesson pictures (plants, animals, lab and kitchen things, space) are
+  drawn in code at 32×32 with 5-tone ramps. After changing one, run `npm run art` to rebuild `public/hd-data.js`
+  (the app ships that file, not the drawing code); `npm test` fails if you forget. Each sprite must keep its
+  12×12 original's footprint (so stories stay aligned), be closed by its outline, use at most 16 colours and have
+  no orphan pixels. Animals can list extra frames (`frog.anim = 'blink'`); `IDLE` in the same file says how each
+  one moves on the stage (sway, bob, float, drift, pulse, hop, spin, rest).
+* **Moving backdrops** (`public/ambient.js`): clouds and birds outdoors, stars at night and in space, pond ripples,
+  indoor dust. Only transform and opacity animate, so the stage stays at 60 fps.
+* **Music** (`public/songs.js`): our own three songs (home, classroom, quiz) written as note names, 8 steps a bar,
+  with a chord per bar. `npm test` checks key, range and bar length.
+
 
 ## 7. Send your change to the team
 ```bash
