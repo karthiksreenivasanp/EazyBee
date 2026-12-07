@@ -73,6 +73,19 @@ async def main():
     async with async_playwright() as p:
         br = await p.chromium.launch(args=['--autoplay-policy=no-user-gesture-required'])
         ctx, pg = await student_flow(br, 390, 844, 'std')
+        # home path: one dirt trail per chapter path, from the first stone's centre to the last
+        await pg.goto(URL + '#/home'); await pg.wait_for_selector('.home .path .node'); await pg.wait_for_timeout(400)
+        t = await pg.evaluate("""() => { const p = document.querySelector('.path'), svg = p.querySelector(':scope > svg.trail'); if (!svg) return null;
+          const box = p.getBoundingClientRect(), c = d => { const r = d.getBoundingClientRect(); return [r.left - box.left + r.width / 2, r.top - box.top + r.height / 2]; };
+          const ds = [...p.querySelectorAll('.node .disc')], nums = svg.querySelector('path').getAttribute('d').match(/-?[0-9.]+/g).map(Number);
+          return { first: c(ds[0]), last: c(ds.at(-1)), start: nums.slice(0, 2), endY: nums.at(-1) }; }""")
+        ok = t and abs(t['first'][0] - t['start'][0]) <= 2 and abs(t['first'][1] - t['start'][1]) <= 2 and abs(t['last'][1] - t['endY']) <= 2
+        check('home: trail runs from the first stone to the last', bool(ok), str(t))
+        await pg.set_viewport_size({'width': 400, 'height': 844}); await pg.evaluate("window.dispatchEvent(new Event('resize'))"); await pg.wait_for_timeout(400)
+        await pg.click('.seg.terms button:nth-child(2)'); await pg.wait_for_selector('.home .path .node'); await pg.click('.seg.terms button:nth-child(1)'); await pg.wait_for_selector('.home .path .node'); await pg.wait_for_timeout(400)
+        n = await pg.evaluate("() => [...document.querySelectorAll('.path')].map(p => p.querySelectorAll(':scope > svg.trail').length)")
+        check('home: exactly one trail per path after resize and term switch', all(x == 1 for x in n) and len(n) > 0, str(n))
+        await pg.set_viewport_size({'width': 390, 'height': 844}); await shot(pg, 'std-home-trail')
         # long Devanagari text with no spaces must wrap inside its chat bubble
         await pg.goto(URL + '#/home'); await pg.wait_for_selector('.home .node'); await pg.click('.node.current'); await pg.wait_for_selector('.hub .step')
         await pg.click('text=Ask Prof. Hexa'); await pg.wait_for_selector('.chat-log')

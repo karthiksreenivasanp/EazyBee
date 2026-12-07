@@ -160,3 +160,21 @@ button.chip:active { transform: translateY(var(--apx)); filter: none; }
 
 /* ---------- narrow phones ---------- */
 @media (max-width: 360px) { .stats { gap: var(--s1); } .stat { padding-right: var(--s1); } }
+
+/* ---------- home path: stepping stones on a dirt trail (trail drawn by trail.js) ---------- */
+.path { position: relative; gap: var(--s4); padding: var(--s3) 0; }
+.path > svg.trail { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 0; }
+.node { z-index: 1; }
+.node .disc, .node.open .disc, .node.done .disc, .node.locked .disc, .node.current .disc, .node.boss .disc {
+  width: 84px; height: 84px; border: 0; border-radius: 0; box-shadow: none; animation: none;
+  background: var(--stone-open) center / 84px 84px no-repeat; image-rendering: pixelated; }
+.node.done .disc { background-image: var(--stone-done); }
+.node.locked .disc { background-image: var(--stone-locked); }
+.node.boss .disc, .node.boss.open .disc, .node.boss.locked .disc, .node.boss.done .disc { background-image: var(--stone-boss); }
+.node .disc svg { width: 48px; height: 48px; margin-top: -12px; }
+.node.boss .disc svg { width: 24px; height: 24px; margin-top: 30px; }
+.node:active .disc { transform: translateY(var(--apx)); }
+.nlabel { margin-top: var(--s1); max-width: 10rem; padding: 2px var(--s2); font-size: 14px; font-weight: 800; line-height: 18px;
+  border: var(--fw-s) solid transparent; border-image: var(--f-chip) 3 fill / var(--fw-s) stretch; }
+.nlabel em { color: var(--honey-d); letter-spacing: 2px; }
+.node-bee { width: 48px; height: 48px; right: -52px; top: 18px; }

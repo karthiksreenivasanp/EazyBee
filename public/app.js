@@ -4,6 +4,7 @@ import './sprites2.js';
 import { route, go, back, render, here, screen, sheet, modal, toast, confetti, sleep, avatar, stat, el, esc, $, app, setParentCheck, onLeave, costumeArt, installSpeechPill } from './ui.js';
 import { px } from './pixel.js';
 import { installSkin } from './frames.js';
+import { drawTrails } from './trail.js';
 import { Bee, CREW } from './bee.js';
 import { sfx, haptic, installTouch, prefs, savePrefs, countUp } from './fx.js';
 import { mix, saveMix, startMusic, stopMusic, audioCtx } from './audio.js';
@@ -271,6 +272,10 @@ route('/home', () => {
   tt.onclick = () => open.termTest.has(term.id) ? go(`/quiz/term/${term.id}`) : sfx('lock');
   scroller.append(tt);
   requestAnimationFrame(() => s.querySelector('.node.current')?.scrollIntoView({ block: 'center', behavior: mix.reduced ? 'auto' : 'smooth' }));
+  // pixel skin: dirt trail behind the stones, redrawn when the screen resizes or the fonts settle
+  const trails = () => drawTrails(s); requestAnimationFrame(trails); document.fonts?.ready.then(trails);
+  let rt; const onResize = () => { clearTimeout(rt); rt = setTimeout(trails, 120); };
+  window.addEventListener('resize', onResize); onLeave(() => window.removeEventListener('resize', onResize));
 });
 
 // ---------- store ----------
