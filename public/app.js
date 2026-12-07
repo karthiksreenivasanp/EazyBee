@@ -3,11 +3,12 @@
 import './sprites2.js';
 import { route, go, back, render, here, screen, sheet, modal, toast, confetti, sleep, avatar, stat, el, esc, $, app, setParentCheck, onLeave, costumeArt, installSpeechPill } from './ui.js';
 import { px } from './pixel.js';
+import { artHTML } from './hdart.js';
 import { installSkin } from './frames.js';
 import { drawTrails } from './trail.js';
 import { Bee, CREW } from './bee.js';
 import { sfx, haptic, installTouch, prefs, savePrefs, countUp } from './fx.js';
-import { mix, saveMix, startMusic, stopMusic, audioCtx } from './audio.js';
+import { mix, saveMix, startMusic, stopMusic, setSong, audioCtx } from './audio.js';
 import * as V from './voice.js';
 import { runner } from './runner.js';
 import { CONFIG } from './config.js';
@@ -27,6 +28,9 @@ setParentCheck(() => me.role === 'guardian');
 // ---------- start-up ----------
 async function boot() {
   installSkin(); installTouch(); installSpeechPill();
+  // each screen has its song: the classroom is calm, quizzes are focused, everything else is the home tune
+  const songFor = () => { const r = here(); return r.startsWith('/class') ? 'class' : /^\/(quiz|recall|cards)/.test(r) ? 'quiz' : 'home'; };
+  setSong(songFor()); addEventListener('eb-route', () => setSong(songFor()));
   app().insertAdjacentHTML('beforeend', '<section class="scr boot"><div class="logo"><b>Eazy</b><b>Bee</b></div><i class="spin"></i></section>');
   document.documentElement.style.fontSize = (mix.text || 100) + '%';
   const t0 = performance.now();
@@ -250,14 +254,14 @@ route('/home', () => {
   let idx = 0;
   for (const chId of term.chapters) {
     const ch = chapter(chId), chOpen = open.chapters.has(chId);
-    const head = el('div', 'unit' + (chOpen ? '' : ' locked'), `${px(ch.art, 40)}<div><small>Chapter ${ch.no}</small><b>${esc(ch.n)}</b></div>`);
+    const head = el('div', 'unit' + (chOpen ? '' : ' locked'), `${artHTML(ch.art, 40, { animate: false })}<div><small>Chapter ${ch.no}</small><b>${esc(ch.n)}</b></div>`);
     scroller.append(head);
     const path = el('div', 'path');
     ch.sections.forEach(sct => {
       const lp = S.lessons[sct.id] || {}, isOpen = open.lessons.has(sct.id), done = (lp.best ?? 0) >= PASS;
       const n = el('button', 'node' + (done ? ' done' : isOpen ? ' open' : ' locked') + (sct.id === current ? ' current' : ''));
       n.style.setProperty('--x', [0, 1, 0, -1][idx++ % 4]);
-      n.innerHTML = `<span class="disc">${px(isOpen ? sct.art || ch.art : 'lock', 34)}</span><span class="nlabel">${esc(sct.title)}${lp.stars ? `<em>${'★'.repeat(lp.stars)}</em>` : ''}</span>`;
+      n.innerHTML = `<span class="disc">${isOpen ? artHTML(sct.art || ch.art, 34, { animate: false }) : px('lock', 34)}</span><span class="nlabel">${esc(sct.title)}${lp.stars ? `<em>${'★'.repeat(lp.stars)}</em>` : ''}</span>`;
       n.setAttribute('aria-label', `${sct.title}${isOpen ? '' : ', locked'}`);
       n.onclick = () => { if (!isOpen) { sfx('lock'); n.classList.add('shake'); setTimeout(() => n.classList.remove('shake'), 400); return toast('Pass the lesson before this one (60%) to open it.'); } go(`/lesson/${sct.id}`); };
       if (sct.id === current) { const b = el('div', 'node-bee'); n.append(b); avatar(b, S.student?.bee || 'pip', S.student?.equipped || {}, { tap: false }); }

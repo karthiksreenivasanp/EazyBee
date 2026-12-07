@@ -2,6 +2,7 @@
 // drag-and-drop assignments, Recall flashcards (FSRS) and the mentor doubt chat.
 import { route, go, here, screen, sheet, modal, toast, confetti, sleep, avatar, onLeave, leaving, el, esc, shuffle, stat, $ } from './ui.js';
 import { px } from './pixel.js';
+import { artHTML } from './hdart.js';
 import { Bee } from './bee.js';
 import { sfx, haptic, stars as starBurst } from './fx.js';
 import * as V from './voice.js';
@@ -26,7 +27,7 @@ route('/lesson/:id', id => {
   const o = opened(); if (!o.lessons.has(id)) { toast('Finish the lesson before this one first.'); return go('/home', { replace: true }); }
   const lp = S.lessons[id] || {};
   const s = screen('hub', { title: L.title, backTo: '/home' });
-  s.append(el('div', 'hub-head', `${px(L.art || L.ch.art, 56)}<div><small>Chapter ${L.ch.no} · ${esc(L.ch.n)}</small><b>${esc(L.title)}</b><span class="book">${esc(L.book || '')}</span></div>`));
+  s.append(el('div', 'hub-head', `${artHTML(L.art || L.ch.art, 56, { animate: false })}<div><small>Chapter ${L.ch.no} · ${esc(L.ch.n)}</small><b>${esc(L.title)}</b><span class="book">${esc(L.book || '')}</span></div>`));
   const steps = [
     ['class', 'Class with Prof. Hexa', `${L.concepts.length} ideas with stories`, 'book', lp.class_done, `/class/${id}`],
     ['quiz', 'Lesson quiz', lp.stars ? '★'.repeat(lp.stars) + '☆'.repeat(3 - lp.stars) : 'Pass at 60% to open the next lesson', 'check', (lp.best ?? 0) >= PASS, `/quiz/lesson/${id}`],
@@ -125,7 +126,7 @@ route('/class/:id', async id => {
     if (tries < 1) return check(k, tries + 1);
   }
   async function recap(k) {
-    recapBox.innerHTML = `<div class="rc-art">${px(mainArt(k), 56)}</div><div class="rc-text"><small>Remember</small><p>${esc(k.sum)}</p><span class="rc-deck">✓ Flashcards for this lesson go to your Recall deck</span></div>`;
+    recapBox.innerHTML = `<div class="rc-art">${artHTML(mainArt(k), 56, { animate: false })}</div><div class="rc-text"><small>Remember</small><p>${esc(k.sum)}</p><span class="rc-deck">✓ Flashcards for this lesson go to your Recall deck</span></div>`;
     await mode('recap'); hexa.mood('wink', 1200);
     await speak(rememberLine(k));
     await gate(); await sleep(mix.reduced ? 300 : 900);
@@ -142,7 +143,7 @@ route('/class/:id', async id => {
   await mode('duo'); kid.mood('joy', 2500); hexa.mood('joy', 2500);
   const r = await finishSession(sid, 'class', id, { pos: ci });
   if (!alive) return;
-  confetti(); sfx('levelup');
+  confetti(); sfx('levelup'); haptic('heavy');
   await speak('Class done! Now try the lesson quiz.');
   const nx = await modal({ title: 'Class complete!', html: `<p>You learned ${N} ideas.${r?.earned ? ` +${r.earned} Pots` : ''}</p>`, bee: HEXA, buttons: [{ label: 'Start quiz', value: 'quiz', cls: 'honey' }, { label: 'Lesson page', value: 'hub' }] });
   go(nx === 'quiz' ? `/quiz/lesson/${id}` : `/lesson/${id}`);
@@ -316,7 +317,7 @@ export async function results({ kind, ref, score, stars, earned, achievements, o
   if (offline) s.append(el('p', 'note', 'Saved on this phone. It will sync when you are online.'));
   if (kind === 'placement') s.append(el('p', 'note', 'Every learner starts at Chapter 1. Questions and explanations will now adjust to you.'));
   else if (!pass && kind !== 'practice') s.append(el('p', 'note', `You need ${Math.round(PASS * 100)}% to move on. Try the class again or practise.`));
-  if (pass && kind !== 'practice') { confetti(); sfx('levelup'); }
+  if (pass && kind !== 'practice') { confetti(); sfx('levelup'); haptic('heavy'); }
   const row = el('div', 'res-btns');
   const again = el('button', 'btn', px('replay', 20) + 'Try again'); again.onclick = () => go(`/quiz/${kind}/${ref}`);
   const home = el('button', 'btn honey', 'Continue'); home.onclick = () => go(kind === 'lesson' ? `/lesson/${ref}` : '/home');
@@ -369,7 +370,7 @@ async function recallSession(ids, { title, kind, ref, empty }) {
   for (const id of ids) {
     const q = itemRef(id); if (!q) continue;
     meter.firstChild.style.width = n / ids.length * 100 + '%';
-    card.className = 'flash'; card.innerHTML = `<div class="f-front">${px(q.art || 'cards', 88)}<p>${esc(q.q)}</p></div><div class="f-back"><b>${esc(q.a)}</b></div>`;
+    card.className = 'flash'; card.innerHTML = `<div class="f-front">${artHTML(q.art || 'cards', 88, { animate: false })}<p>${esc(q.q)}</p></div><div class="f-back"><b>${esc(q.a)}</b></div>`;
     heard.textContent = ''; ctl.innerHTML = '';
     const mic = el('button', 'btn sky', px('mic', 22) + 'Say it'), flip = el('button', 'btn honey', px('cards', 22) + 'Show answer');
     mic.dataset.sfx = 'mic'; flip.dataset.sfx = 'flip';

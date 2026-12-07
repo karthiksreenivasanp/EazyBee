@@ -15,6 +15,8 @@ export ANDROID_HOME=${ANDROID_HOME:-/opt/android}; export ANDROID_SDK_ROOT=$ANDR
 rm -rf "$WWW" && mkdir -p "$WWW"
 cp -r public/. "$WWW/" && rm -rf "$WWW/config.js" "$WWW/audio"
 printf "export const CONFIG = { supabaseUrl: '%s', supabaseKey: '%s', versionCode: %s, versionName: '%s', audioBase: 'local', channel: '%s' };\n" "$SUPABASE_URL" "$SUPABASE_PUBLISHABLE_KEY" "$VC" "$VN" "$MODE" > "$WWW/config.js"
+# one bundled script instead of ~27 modules fetched import by import (boots ~40 ms sooner; config.js above is inlined)
+npx esbuild "$WWW/app.js" --bundle --format=esm --minify --target=es2020 --outfile="$WWW/app.js" --allow-overwrite --log-level=warning
 # lesson narration: mono 48 kbps copies of the pre-made clips (same file names = same cache keys)
 mkdir -p "$ROOT/cache/tts2-small/en-IN" "$WWW/audio/en-IN"
 for f in "$ROOT"/cache/tts2/en-IN/*.mp3; do s="$ROOT/cache/tts2-small/en-IN/$(basename "$f")"; [ -f "$s" ] || ffmpeg -loglevel error -y -i "$f" -ac 1 -b:a 48k "$s"; done

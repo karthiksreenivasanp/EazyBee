@@ -1,5 +1,7 @@
 // Feel layer: every touch gets a sound, a haptic tick and a pixel burst. 8-bit sounds are synthesized (no files).
 import { audioCtx, bus } from './audio.js';
+// effects play on the effects bus; an OfflineAudioContext (tests) renders straight to its own output
+const out = c => (typeof OfflineAudioContext !== 'undefined' && c instanceof OfflineAudioContext) ? c.destination : bus('sfx');
 
 export const prefs = { sound: true, haptics: true, music: false };
 try { Object.assign(prefs, JSON.parse(localStorage.getItem('eb.fx') || '{}')); } catch { }
@@ -12,16 +14,16 @@ function tone(c, at, f, d, { type = 'square', vol = .05, to = null, attack = .00
   o.type = type; o.frequency.setValueAtTime(f, at);
   if (to) o.frequency.exponentialRampToValueAtTime(to, at + d);
   g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + attack); g.gain.exponentialRampToValueAtTime(.0005, at + d);
-  o.connect(g).connect(bus('sfx')); o.start(at); o.stop(at + d + .03);
+  o.connect(g).connect(out(c)); o.start(at); o.stop(at + d + .03);
 }
 function noise(c, at, d, { vol = .04, hp = 1200 } = {}) {
   const b = c.createBuffer(1, Math.ceil(c.sampleRate * d), c.sampleRate), ch = b.getChannelData(0);
   for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / ch.length);
   const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
-  f.type = 'highpass'; f.frequency.value = hp; g.gain.value = vol; s.buffer = b; s.connect(f).connect(g).connect(bus('sfx')); s.start(at);
+  f.type = 'highpass'; f.frequency.value = hp; g.gain.value = vol; s.buffer = b; s.connect(f).connect(g).connect(out(c)); s.start(at);
 }
 const jitter = () => 1 + (Math.random() - .5) * .08;
-const SFX = {
+export const SFX = {
   tap: (c, t) => tone(c, t, 880 * jitter(), .05, { vol: .035 }),
   pop: (c, t) => tone(c, t, 520 * jitter(), .08, { to: 1100, vol: .05, type: 'triangle' }),
   select: (c, t) => { tone(c, t, N.E5, .05); tone(c, t + .045, N.A5, .07); },
@@ -41,7 +43,12 @@ const SFX = {
   chirp: (c, t) => { const f = 900 * jitter(); tone(c, t, f, .07, { type: 'triangle', to: f * 1.6, vol: .05 }); tone(c, t + .08, f * 1.3, .07, { type: 'triangle', to: f * 2, vol: .05 }); },
   combo: (c, t) => [N.E5, N.G5, N.B5, N.E6].forEach((f, i) => tone(c, t + i * .05, f, .07, { vol: .04 })),
   streak: (c, t) => { noise(c, t, .3, { vol: .03, hp: 400 }); [N.C5, N.G5, N.C6].forEach((f, i) => tone(c, t + .1 + i * .09, f, .14, { vol: .05 })); },
-  hint: (c, t) => { tone(c, t, N.A5, .05, { type: 'sine', vol: .06 }); tone(c, t + .1, N.A5, .05, { type: 'sine', vol: .06 }); }
+  hint: (c, t) => { tone(c, t, N.A5, .05, { type: 'sine', vol: .06 }); tone(c, t + .1, N.A5, .05, { type: 'sine', vol: .06 }); },
+  // story stage: a magnet snapping on, a plant growing, water, a glint of light
+  clink: (c, t) => { tone(c, t, 1760, .05, { type: 'triangle', vol: .07 }); tone(c, t + .03, 2637, .09, { type: 'triangle', vol: .04 }); noise(c, t, .03, { vol: .03, hp: 4000 }); },
+  grow: (c, t) => [N.C5, N.E5, N.G5].forEach((f, i) => tone(c, t + i * .06, f, .09, { type: 'triangle', vol: .05, to: f * 1.06 })),
+  splash: (c, t) => { noise(c, t, .18, { vol: .05, hp: 1500 }); tone(c, t + .02, 900, .12, { type: 'sine', to: 420, vol: .05 }); },
+  sparkle: (c, t) => [N.E6, N.G6, N.E6 * 2].forEach((f, i) => tone(c, t + i * .05, f, .06, { type: 'sine', vol: .035 }))
 };
 export function sfx(name) {
   if (!prefs.sound) return;

@@ -4,6 +4,51 @@ Status words: **Verified** = passed an automated test against the live backend o
 device-tested** = code compiled into the APK but not run on an Android phone (no emulator: the build machine has no
 KVM; no physical device was available); **Not done** / **Blocked** as stated.
 
+## Living stage: things in their place, moving like themselves (branch `feat/hd-art-sound`, 7 Dec 2026)
+Replaces the extra moving layer (wisps, birds, motes) with motion that belongs to each scene. Screenshots and a
+16 s preview of real lessons: `docs/screenshots/hd-art/stage-environments-*.png`, `living-stage.mp4`.
+
+| Suite | Result |
+|---|---|
+| `npm test` (adds `test/env.test.mjs`: where each kind of thing sits in each backdrop, and every lesson story checked: fish under water, land animals on land) | 69/69 pass |
+| `python3 test/visual.py` (adds: each actor's place, behaviour and shadow; seen through water; clothesline; resting things still; backdrop layers move with no clutter; tint on the picture; reduced-motion moves land exactly; smoothness) | 62/62 pass |
+| `npm run test:cloud`, `python3 test/e2e_v2.py`, `python3 test/offline_sync.py` | **Not run**: this session has no `SUPABASE_SECRET_KEY`, so they could not delete the accounts they create. Code they cover (sign-in, sync, mentor) is unchanged. |
+| Scene build to painted, all 83 lesson stories, before vs after (median, 3 runs each) | 33.2 ms vs 33.2 ms |
+
+* Fixed: with reduced motion, a story `move` shifted the actor twice as far (the end frame stayed inline). Covered by
+  the visual check.
+* Story change: in "Habitats" the camel stood in the pond; it now stands on the far bank (`content/concepts-a.mjs`).
+  `public/data/content.json` was rebuilt from the content source; it also picks up five earlier coordinate fixes
+  that had not been rebuilt into it.
+* `bash scripts/build-apk.sh dev` → `dist/EazyBee-dev.apk` (19.3 MB, publishable key only). Not tested on a phone.
+* Three test accounts from the visual run remain and need deleting with the service key:
+  `parent-eamnbq@example.com`, `bee-r84j-r69t@students.eazybee.app`, `bee-s7e4-5zw9@students.eazybee.app`.
+
+## Detailed art, lively lessons, music and the mentor fix (branch `feat/hd-art-sound`, 7 Dec 2026)
+All art and music are original, made for EazyBee.
+
+| Suite | Result |
+|---|---|
+| `npm test` (adds detailed-art rules, songs, knowledge-base loader) | 60/60 pass |
+| `npm run test:cloud` (adds live knowledge-base tests) | 28/28 pass |
+| `python3 test/e2e_v2.py` | 23/23 pass |
+| `python3 test/offline_sync.py` | pass |
+| `python3 test/visual.py` (adds detailed art on stage, frog blink, idle motion on every actor, moving backdrops, opening iris, 60 fps check, songs audible and unclipped, every sound effect audible) | 57/57 pass |
+
+| Measure (dev server, desktop Chromium, 6 alternating runs, median) | main | this branch |
+|---|---|---|
+| Boot to home path (the APK's bundled script) | 151 ms | 151.5 ms |
+| Tap "Class" to stage painted | 25.5 ms | 29.5 ms (+4 ms: idle wrappers and moving backdrop) |
+
+Unbundled, both this branch and the pixel-restyle branch boot about 25 % slower than main on the dev server (more
+module files fetched import by import), so the APK build now bundles the script.
+
+* Mentor knowledge base, found from live queries: the book passages were missing (a content publish from CI had
+  cleared them), the search needed every word of a question in one passage, and questions in Indian languages
+  could not match the English book. All three are fixed and covered by `test/kb.test.mjs`; Hindi answers now take
+  about 2.6 s to the first words (translation adds about 0.5 s).
+* `bash scripts/build-apk.sh dev` → `dist/EazyBee-dev.apk` (19.3 MB). Not tested on a phone here.
+
 ## Pixel restyle (branch `feat/gba-pixel-restyle`, 7 Dec 2026)
 Every screen keeps its layout and behaviour; only the look changes (pixel frames, tiles, stepping stones, ten class
 backdrops, ▶/▼ selection pointers, stepped motion). All art is original and drawn in code. Before/after screenshots:

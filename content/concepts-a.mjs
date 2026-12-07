@@ -60,7 +60,7 @@ export default {
     { id: 'c2s3.habitat', name: 'Habitat', sum: 'The place where a plant or animal lives is its habitat; land animals are terrestrial, water animals aquatic.', pre: ['c2s1.biodiv'], rel: ['c11s2.forest'], items: ['q0', 'q1', 'q3', 'k1', 'k2'],
       teach: ['The place where a plant or animal lives is its habitat.', 'Animals living on land are terrestrial, like a camel.', 'Animals living in water are aquatic, like a fish. A frog can live in both!'],
       quick: { q: 'A fish lives in water. It is…', o: ['Aquatic', 'Terrestrial'], a: 0, why: 'Aquatic = lives in water.' },
-      story: { bg: 'pond', cast: { c: ['camel', 34, 64, 3], f: ['fish', 112, 84, 2], fr: ['frog', 84, 70, 2] },
+      story: { bg: 'pond', cast: { c: ['camel', 40, 42, 2], f: ['fish', 112, 84, 2], fr: ['frog', 84, 70, 2] },
         beats: [[1, 'in', 'c'], [1, 'label', 'c', 'Land'], [2, 'in', 'f'], [2, 'move', 'f', 140, 76, 1500], [2, 'label', 'f', 'Water'], [2, 'in', 'fr'], [2, 'move', 'fr', 100, 80, 600]] } },
     { id: 'c2s3.adapt', name: 'Adaptations', sum: 'Special features that help living things survive in their habitat are adaptations, like the camel\'s hump and the cactus\'s fleshy stem.', pre: ['c2s3.habitat'], rel: [], items: ['q2', 'k0'],
       teach: ['Special features that help living things survive are called adaptations.', 'A camel has long legs, wide hooves and stores fat in its hump.', 'A cactus has a thick, fleshy stem to live in the dry desert.'],
