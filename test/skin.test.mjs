@@ -61,7 +61,7 @@ test('installSkin sets every frame, glyph, tile and stone variable', () => {
 });
 
 // ---------- Task 7: ten class backdrops ----------
-import { BACKDROPS, HORIZON, GROUND, MOON, STARS, BOARD, backdropPix, edgeColors } from '../public/tiles.js';
+import { BACKDROPS, HORIZON, GROUND, MOON, STARS, BOARD, backdropPix, edgeColors, layerKinds, layerPix } from '../public/tiles.js';
 const NAMES = ['sky', 'class', 'lab', 'pond', 'desert', 'kitchen', 'farm', 'forest', 'night', 'space'];
 
 test('every backdrop paints all 160×100 cells', () => {
@@ -88,7 +88,7 @@ test('night has its moon where the stories expect it, space has stars, class has
   const night = backdropPix('night');
   let moon = false; for (let y = 15; y <= 21; y++) for (let x = 128; x <= 134; x++) if (MOON.includes(night.get(x, y))) moon = true;
   assert.ok(moon);
-  assert.ok(backdropPix('space').cells.flat().filter(c => STARS.includes(c)).length >= 40);
+  assert.ok(layerPix('space', 'stars', 0).cells.flat().filter(c => STARS.includes(c)).length >= 40, 'space stars live on their twinkle layer');
   assert.equal(backdropPix('class').get(80, 25), BOARD);
 });
 
@@ -123,3 +123,15 @@ test("no story actor hides under the student's corner during a story", () => {
   for (const k of stories) for (const a of spots(k)) if (a.x + a.h > 134 && a.y + a.h > 89) hits.push(`${k.id}: ${a.art}@${a.x},${a.y}`);
   assert.deepEqual(hits, []);
 });
+
+test("a backdrop's moving parts are on their own layers: clouds outdoors, glints on the pond, twinkling stars", () => {
+  const count = p => p.cells.flat().filter(Boolean).length;
+  assert.deepEqual(layerKinds('sky'), ['clouds']);
+  assert.deepEqual(layerKinds('pond'), ['clouds', 'water']);
+  assert.deepEqual(layerKinds('lab'), []);
+  assert.ok(count(layerPix('sky', 'clouds', 0)) > 300);
+  const a = layerPix('night', 'stars', 0), b = layerPix('night', 'stars', 1);
+  assert.ok(count(a) > count(b) && count(b) > 20, 'the second frame dims some stars');
+  assert.notDeepEqual(layerPix('pond', 'water', 0).cells, layerPix('pond', 'water', 1).cells);
+});
+

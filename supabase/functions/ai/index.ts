@@ -39,6 +39,15 @@ async function allowed(uid: string, kind: string) {
   const { data, error } = await admin.rpc('ai_count', { p_user: uid, p_kind: kind, p_limit: LIMITS[kind] });
   return !error && data === true;
 }
+// Sarvam translate (https://api.sarvam.ai/translate): question to English for the knowledge search. null on any failure.
+async function toEnglish(text: string, lang: string): Promise<string | null> {
+  try {
+    const r = await fetch(`${SARVAM}/translate`, { method: 'POST', headers: { 'api-subscription-key': KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ input: text.slice(0, 1000), source_language_code: lang, target_language_code: 'en-IN' }) });
+    if (!r.ok) { console.error('translate', r.status); return null; }
+    const j = await r.json(); return typeof j.translated_text === 'string' && j.translated_text.trim() ? j.translated_text : null;
+  } catch (e) { console.error('translate', String(e)); return null; }
+}
 async function detectLang(text: string): Promise<{ lang: string; script: string }> {
   try {
     const r = await fetch(`${SARVAM}/text-lid`, { method: 'POST', headers: { 'api-subscription-key': KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ input: text.slice(0, 500) }) });
@@ -62,8 +71,19 @@ async function chat(req: Request, uid: string, quota: Promise<boolean>) {
   type K = { id: string; name: string; summary: string; p: number };
   const concepts = ctx.concepts as K[], cIds = concepts.map(c => c.id);
   const focus = concepts.find(c => c.id === conceptId);
-  const facts = ctx.facts as { id: number; src: string; body: string; score: number }[];
+  type F = { id: number; src: string; body: string; score: number };
+  let facts = ctx.facts as F[];
   const det = await detP;
+  // The book is in English: a question in another language is translated for the search (the reply stays in the
+  // student's language). Passages found this way come first; the original search fills the rest.
+  if (text && det.lang !== 'en-IN') {
+    const en = await toEnglish(text, det.lang);
+    if (en) {
+      const { data: more } = await admin.rpc('kb_search', { p_query: en, p_chapter: ctx.lesson.chapter, p_lesson: lessonId, p_k: 5 });
+      const seen = new Set<number>(), all = [...((more as F[]) || []), ...facts].filter(f => !seen.has(f.id) && seen.add(f.id));
+      facts = all.sort((a, b) => b.score - a.score).slice(0, 5);
+    }
+  }
   if (!(await quota)) return json({ error: 'daily limit reached, try again tomorrow' }, 429);
   const tCtx = Date.now() - t0;
   const weak = concepts.filter(c => c.p < 0.5).map(c => c.name);
@@ -104,7 +124,7 @@ async function chat(req: Request, uid: string, quota: Promise<boolean>) {
   const stream = new ReadableStream({
     async start(ctl) {
       const send = (ev: string, d: unknown) => ctl.enqueue(enc.encode(`event: ${ev}\ndata: ${JSON.stringify(d)}\n\n`));
-      send('meta', { lang: det.lang, script: det.script, sources: facts.map(f => ({ id: f.id, src: f.src })), grounded: facts.length > 0, ctx_ms: tCtx, upstream_ms: Date.now() - t0 - tCtx });
+      send('meta', { lang: det.lang, script: det.script, sources: facts.map(f => ({ id: f.id, src: f.src })), grounded: facts.some(f => f.score > 0), ctx_ms: tCtx, upstream_ms: Date.now() - t0 - tCtx });
       const dec = new TextDecoder(); let buf = '';
       try {
         for await (const chunk of up.body!) {

@@ -83,6 +83,8 @@ async def student_flow(br, vw, vh, tag, font=None):
                    radius: getComputedStyle(stage).borderTopLeftRadius, points: (ring.match(/%/g) || []).length / 2 }; }""")
         check('class: transcript uses the dialogue frame', c['dlg'], str(c)); check('class: stage uses the button frame, square corners', c['stage'] and c['radius'] == '0px', str(c))
         check('class: avatar rings are stepped hexagons', c['points'] >= 12, str(c))
+        cs = await pg.evaluate("async () => [(await import('./audio.js')).currentSong(), location.hash]")
+        check('music: the classroom plays its calm song', cs[0] == 'class', str(cs))
         try:
             await pg.wait_for_selector('.cls-panel.line-done', timeout=40000); n0 = await pg.evaluate("document.querySelectorAll('.cls-panel .subtitle p').length")
             await shot(pg, 'std-class-linedone')
@@ -144,6 +146,82 @@ async def main():
         await pg.screenshot(path=f'{OUT}/std-backdrops.png', full_page=False)
         el = await pg.query_selector('#bdtest'); await el.evaluate('e => e.style.position = "absolute"'); await pg.set_viewport_size({'width': 720, 'height': 2400}); await pg.wait_for_timeout(300); await pg.screenshot(path=f'{OUT}/std-backdrops.png')
         await pg.set_viewport_size({'width': 390, 'height': 844}); await el.evaluate('e => e.remove()')
+        # detailed art on the stage: 32×32 sprites, and animals idle by swapping frames (never two frames at once)
+        hd = await pg.evaluate("""async () => { const { Scene } = await import('./scene.js');
+          const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:0;top:0;width:340px;height:212px;z-index:9999'; document.body.append(host);
+          const sc = new Scene(host, { bg: 'pond', cast: { f: ['frog', 40, 60, 3], b: ['bird', 110, 40, 2], t: ['tree', 130, 50, 4] }, beats: [] });
+          await new Promise(f => requestAnimationFrame(() => requestAnimationFrame(f)));
+          const vb = [...host.querySelectorAll('.actor svg')].map(s => s.getAttribute('viewBox'));
+          const fr = host.querySelector('.actor[data-id="f"] .hd-anim'), seen = new Set(); let both = 0;
+          if (fr) for (let i = 0; i < 40; i++) { const v = [...fr.children].map(s => getComputedStyle(s).visibility === 'visible'); seen.add(v.join()); if (v.every(Boolean)) both++; await new Promise(f => setTimeout(f, 100)); }
+          host.remove(); return { vb, seen: [...seen], both }; }""")
+        check('stage: lesson actors use the detailed 32×32 art', hd['vb'].count('0 0 32 32') >= 3, str(hd['vb']))
+        # an environment-aware stage: each actor sits where it really is (shadow on the real surface, submerged in
+        # water) and moves the way that thing moves there; the backdrop's own clouds, water and stars move; no clutter
+        live = await pg.evaluate("""async () => { const { Scene } = await import('./scene.js'), out = {};
+          const casts = { sky: { a: ['tree', 112, 52, 4], b: ['frog', 66, 76, 3], c: ['sun', 130, 18, 2], d: ['shirt', 50, 46, 3] },
+            pond: { f: ['fish', 50, 80, 2], g: ['frog', 120, 70, 3], m: ['mosquito', 132, 40, 2] },
+            lab: { b: ['beaker', 50, 60, 3], m: ['magnet', 100, 50, 2] }, night: { g: ['galaxy', 80, 50, 5] } };
+          for (const [bg, cast] of Object.entries(casts)) {
+            const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:0;top:0;width:360px;height:225px;z-index:9999'; document.body.append(host);
+            const sc = new Scene(host, { bg, cast, beats: [] });
+            const opening = sc.stage.getAnimations().map(a => a.animationName);
+            await new Promise(f => setTimeout(f, 600));
+            const actors = {};
+            for (const a of host.querySelectorAll('.actor')) { const w = a.querySelector('.idle'); actors[sc.actors[a.dataset.id].art] = { b: a.dataset.behaviour, env: a.dataset.env,
+              moving: w.getAnimations().filter(x => x.playState === 'running').length, shadow: !!a.querySelector('.a-shadow:not([hidden])'), mask: getComputedStyle(a.querySelector('.a-body')).webkitMaskImage !== 'none',
+              line: !!a.querySelector('.a-line:not([hidden])') }; }
+            const layers = [...host.querySelectorAll('.st-layer')].filter(l => l.getAnimations({ subtree: true }).some(x => x.playState === 'running')).length;
+            const gaps = []; let last = performance.now();
+            await new Promise(done => { const t0 = last; const tick = now => { gaps.push(now - last); last = now; if (now - t0 < 2000) requestAnimationFrame(tick); else done(); }; requestAnimationFrame(tick); });
+            gaps.sort((a, b) => a - b);
+            out[bg] = { opening, actors, layers, clutter: host.querySelectorAll('.st-amb').length, p95: Math.round(gaps[Math.floor(gaps.length * 0.95)]), worst: Math.round(gaps[gaps.length - 1]) };
+            host.remove();
+          }
+          return out; }""")
+        A = {bg: v['actors'] for bg, v in live.items()}
+        want = {('sky', 'tree'): ('ground', 'sway', True), ('sky', 'frog'): ('ground', 'hop', True), ('sky', 'sun'): ('air', 'glow', False), ('sky', 'shirt'): ('air', 'hang', False),
+                ('pond', 'fish'): ('underwater', 'swim', False), ('pond', 'frog'): ('surface', 'paddle', False), ('pond', 'mosquito'): ('air', 'fly', False),
+                ('lab', 'beaker'): ('floor', 'rest', True), ('lab', 'magnet'): ('wall', 'hover', True), ('night', 'galaxy'): ('air', 'spin', False)}
+        bad = [f'{bg}/{art}: {A[bg][art]}' for (bg, art), (env, b, sh) in want.items() if A[bg][art]['env'] != env or A[bg][art]['b'] != b or A[bg][art]['shadow'] != sh]
+        check('stage: each actor sits in its environment and moves like that thing (shadows on real surfaces)', not bad, str(bad))
+        check('stage: things in the pond are seen through the water', A['pond']['fish']['mask'] and A['pond']['frog']['mask'] and not A['pond']['mosquito']['mask'], str(A['pond']))
+        check('stage: a shirt outdoors hangs on a clothesline', A['sky']['shirt']['line'], str(A['sky']['shirt']))
+        check('stage: resting things stay still; living and moving things move', A['lab']['beaker']['moving'] == 0 and all(A[bg][a]['moving'] for bg, a in [('sky', 'tree'), ('pond', 'fish'), ('sky', 'frog'), ('night', 'galaxy')]), str({k: {a: v['moving'] for a, v in x.items()} for k, x in A.items()}))
+        check("stage: the backdrop's own clouds, water and stars move, with no extra clutter", all(live[bg]['layers'] >= 1 for bg in ('sky', 'pond', 'night')) and live['lab']['layers'] == 0 and all(v['clutter'] == 0 for v in live.values()), str({k: (v['layers'], v['clutter']) for k, v in live.items()}))
+        tint = await pg.evaluate("""async () => { const { Scene } = await import('./scene.js');
+          const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:0;top:0;width:360px;height:225px'; document.body.append(host);
+          const sc = new Scene(host, { bg: 'lab', cast: { b: ['beaker', 70, 60, 4] }, beats: [] }); await sc.beat([0, 'tint', 'b', '#B08A5A']);
+          const el = host.querySelector('.actor'), r = { filter: getComputedStyle(el.querySelector('.a-body')).filter, blob: getComputedStyle(el, '::before').content };
+          host.remove(); return r; }""")
+        check('stage: a colour change tints the picture itself (no blob behind it)', 'url(' in tint['filter'] and tint['blob'] in ('none', 'normal'), str(tint))
+        moved = await pg.evaluate("""async () => { const { Scene } = await import('./scene.js'), A = await import('./audio.js'), was = A.mix.reduced; A.mix.reduced = true;
+          const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:0;top:0;width:320px;height:200px'; document.body.append(host);
+          const sc = new Scene(host, { bg: 'pond', cast: { f: ['fish', 112, 84, 2] }, beats: [] }); await sc.beat([0, 'move', 'f', 140, 76, 1500]);
+          const r = host.querySelector('.actor').getBoundingClientRect(), st = sc.stage.getBoundingClientRect(), u = sc.unit;
+          const out = { x: (r.left + r.width / 2 - st.left - sc.stage.clientLeft - sc.ox) / u, y: (r.top + r.height / 2 - st.top - sc.stage.clientTop - sc.oy) / u };
+          A.mix.reduced = was; host.remove(); return out; }""")
+        check('stage: with reduced motion a moved actor ends exactly where the story puts it', abs(moved['x'] - 140) < 1 and abs(moved['y'] - 76) < 1, str(moved))
+        check('stage: a new scene opens with a transition', all('stIn' in v['opening'] for v in live.values()), str({k: v['opening'] for k, v in live.items()}))
+        check('stage: animation stays smooth (95 % of frames under 34 ms, none over 120 ms)', all(v['p95'] <= 34 and v['worst'] <= 120 for v in live.values()), str({k: (v['p95'], v['worst']) for k, v in live.items()}))
+
+        check('stage: the frog blinks (its frames take turns, never both at once)', len(hd['seen']) == 2 and hd['both'] == 0, str(hd))
+        # music: every song renders through the real engine, audible and never clipping; each screen has its song
+        mus = await pg.evaluate("""async () => { const A = await import('./audio.js'), { SONGS } = await import('./songs.js'), out = {};
+          for (const n of Object.keys(SONGS)) { const c = new OfflineAudioContext(1, 44100 * 6, 44100); A.scheduleSong(c, c.destination, n, 0.05, 6);
+            const d = (await c.startRendering()).getChannelData(0); let pk = 0, ss = 0; for (const v of d) { pk = Math.max(pk, Math.abs(v)); ss += v * v; }
+            out[n] = [+pk.toFixed(3), +Math.sqrt(ss / d.length).toFixed(4)]; } return out; }""")
+        check('music: every song plays, audible and never clipping', len(mus) == 3 and all(0.05 < pk < 0.95 and rms > 0.01 for pk, rms in mus.values()), str(mus))
+        sfxr = await pg.evaluate("""async () => { const F = await import('./fx.js'), out = {};
+          for (const n of Object.keys(F.SFX)) { const c = new OfflineAudioContext(1, 44100, 44100); F.SFX[n](c, 0.01);
+            const d = (await c.startRendering()).getChannelData(0); let pk = 0; for (const v of d) pk = Math.max(pk, Math.abs(v)); out[n] = +pk.toFixed(3); } return out; }""")
+        need = ['tap', 'good', 'bad', 'clink', 'grow', 'splash', 'sparkle']
+        check('sound: every effect is audible and never clips, including the stage effects', all(n in sfxr for n in need) and all(0.01 < v < 0.95 for v in sfxr.values()), str(sfxr))
+        songs = {}
+        for route, sel in [('/home', '.home .node'), ('/store', '.shop-card')]:
+            await pg.goto(URL + '#' + route); await pg.wait_for_selector(sel); await pg.wait_for_timeout(300)
+            songs[route] = await pg.evaluate("async () => (await import('./audio.js')).currentSong()")
+        check('music: home and store play the home song', songs.get('/home') == 'home' and songs.get('/store') == 'home', str(songs))
         # motion: the current stone bobs slowly; with reduced motion nothing keeps running
         await pg.goto(URL + '#/home'); await pg.wait_for_selector('.home .node.current'); await pg.wait_for_timeout(300)
         bob = await pg.evaluate("() => document.querySelector('.node.current .disc').getAnimations().map(a => [a.animationName, a.effect.getTiming().duration, a.playState])")
