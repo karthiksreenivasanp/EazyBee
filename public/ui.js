@@ -27,6 +27,8 @@ export function back() {
 let isParent = () => false; export const setParentCheck = f => (isParent = f);
 let cleanup = [];
 export const onLeave = fn => cleanup.push(fn);
+// Call at the start of a route: the returned check turns true once the student has left it (a slow server reply must not pull them back).
+export function leaving() { let left = false; onLeave(() => (left = true)); return () => left; }
 export async function render() {
   cleanup.splice(0).forEach(f => { try { f(); } catch { } });
   closeAllOverlays(); V.stopAll();
@@ -91,11 +93,11 @@ export function confetti(n = 40) {
 const SLOT_ART = { hat_party: 'hatParty', hat_crown: 'crown', hat_wizard: 'hatWizard', hat_flower: 'hatFlower', face_shades: 'shades', neck_bow: 'bow', neck_scarf: 'scarf', back_cape: 'cape' };
 export function avatar(host, id, equipped = {}, opts = {}) {
   host.classList.add('avatar'); host.innerHTML = '';
-  const back = equipped.back ? el('div', 'cos cos-back', px(SLOT_ART[equipped.back], 64)) : null;
+  const back = equipped.back ? el('div', 'cos cos-back', px(SLOT_ART[equipped.back], 64, '', { flat: true })) : null;
   if (back) host.append(back);
   const b = el('div', 'av-bee'); host.append(b);
   const bee = new Bee(b, id, opts);
-  for (const slot of ['neck', 'face', 'head']) if (equipped[slot] && SLOT_ART[equipped[slot]]) host.append(el('div', 'cos cos-' + slot, px(SLOT_ART[equipped[slot]], 64)));
+  for (const slot of ['neck', 'face', 'head']) if (equipped[slot] && SLOT_ART[equipped[slot]]) host.append(el('div', 'cos cos-' + slot, px(SLOT_ART[equipped[slot]], 64, '', { flat: true })));
   return bee;
 }
 export const costumeArt = id => SLOT_ART[id];

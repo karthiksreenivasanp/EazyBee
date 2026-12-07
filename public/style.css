@@ -138,16 +138,6 @@ p { line-height: 1.45; margin: .4rem 0; overflow-wrap: anywhere; }
 .stage { position: relative; width: 100%; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 6px; image-rendering: pixelated; border: 3px solid var(--line); }
 .st-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
 .st-deco { position: absolute; inset: 0; pointer-events: none; }
-.bg-sky { background: linear-gradient(#8ED8FF 0 72%, #6CC26E 72% 100%); } .bg-sky .st-deco { background: radial-gradient(circle at 88% 16%, #FFE07A 0 6%, transparent 6.5%); }
-.bg-class { background: linear-gradient(#F3E1B8 0 76%, #B07A45 76%); } .bg-class .st-deco { background: linear-gradient(#2E5E4E, #2E5E4E) 18% 10% / 64% 34% no-repeat; }
-.bg-lab { background: linear-gradient(#E3F1F6 0 70%, #9AA5B5 70% 74%, #C9CFD8 74%); }
-.bg-pond { background: linear-gradient(#9EDCFF 0 55%, #4CA3DD 55% 100%); } .bg-pond .st-deco { background: repeating-linear-gradient(90deg, transparent 0 12%, rgba(255,255,255,.35) 12% 16%) 0 62% / 100% 2% no-repeat; }
-.bg-desert { background: linear-gradient(#FFD58A 0 66%, #E8B865 66%); } .bg-desert .st-deco { background: radial-gradient(circle at 80% 18%, #FFF1A8 0 7%, transparent 7.5%); }
-.bg-kitchen { background: linear-gradient(transparent 0 70%, #B07A45 70%), repeating-conic-gradient(#FFF 0 25%, #E8F4FA 0 50%) 0 0 / 12% 19%; }
-.bg-farm { background: linear-gradient(#A8E2FF 0 52%, #8BC34A 52% 100%); } .bg-farm .st-deco { background: repeating-linear-gradient(170deg, transparent 0 6%, rgba(107,68,35,.35) 6% 8%) 0 100% / 100% 48% no-repeat; }
-.bg-forest { background: linear-gradient(#BDE6C3 0 70%, #2E7D3A 70%); } .bg-forest .st-deco { background: radial-gradient(ellipse at 10% 70%, #2E7D3A 0 14%, transparent 14.5%), radial-gradient(ellipse at 92% 66%, #2E7D3A 0 16%, transparent 16.5%); }
-.bg-night { background: linear-gradient(#1F2A6B 0 75%, #24493A 75%); } .bg-night .st-deco { background: radial-gradient(circle at 82% 18%, #FFF1A8 0 5%, transparent 5.5%), radial-gradient(#fff 1px, transparent 1.5px) 0 0 / 9% 14%; }
-.bg-space { background: #0D1030; } .bg-space .st-deco { background: radial-gradient(#fff 1px, transparent 1.5px) 0 0 / 7% 11%, radial-gradient(#FFE07A 1px, transparent 1.5px) 3% 5% / 11% 17%; }
 .actor { position: absolute; z-index: 2; display: grid; place-items: center; }
 .actor.hidden { visibility: hidden; } .a-body { width: 100%; height: 100%; transition: transform .2s; } .a-body svg { width: 100%; height: 100%; }
 .actor.glow .a-body { filter: drop-shadow(0 0 4px #FFF1A8) drop-shadow(0 0 8px #FFC531); }

@@ -92,3 +92,22 @@ Back/Next and Ask work in every mode; the position is saved after each idea.
 `app_config` rows (`season`, `announcement`; `active`, `starts_at`, `ends_at`) are readable by everyone and streamed
 by Realtime; the app applies only active rows inside their window, so switching on and off both reach open apps live.
 See docs/LIVE-UPDATES.md.
+
+## 11. Pixel skin (GBA-style restyle)
+A visual layer on top of the unchanged screens. `index.html` loads `skin.css` after `style.css`; `app.js` calls
+`installSkin()` once at boot.
+* `public/gba.js`: pixel toolkit used everywhere below: colour ramps with hue-shifted `lighten`/`darken`, a `Pix`
+  buffer (works in Node and the browser), `scale2x`, `shadeGrid` (3 tones, light from the top left), `toSVG` (one
+  `<path>` per colour, crisp edges) and `toDataURL` (canvas PNG), plus WCAG `contrast()`.
+* `public/pixel.js`: `px(name, size)` draws every 12×12 sprite as a shaded 24×24 SVG, or a hand-drawn `ART24` override;
+  results are cached per name and size.
+* `public/frames.js`: 9-slice window frames, button and state frames (`honey` selected, `leaf` right, `berry` wrong),
+  chips and the dialogue frame, plus the ▶ cursor and ▼ "more" glyphs. `installSkin()` writes 24 CSS variables.
+* `public/tiles.js`: screen tiles, stepping stones (open, done, locked, chapter hive) and ten classroom backdrops
+  painted on a fixed 160×100 board; `scene.js` places the backdrop under the story actors and continues its edge
+  colours into the letterbox. `public/trail.js` draws the dirt trail between the home path's stones.
+* Motion lives only in `skin.css`: ▶/▼ selection pointer bob, current stone bob, two-step wrong-answer shake, 4-step
+  screen fade and 6-step class iris. Reduced motion stops every one of them.
+* Routes that wait on the server after a session (quiz, recall, class) register `leaving()` from `ui.js` and stop if
+  the student has already moved to another screen, so a late reply cannot cover it.
+

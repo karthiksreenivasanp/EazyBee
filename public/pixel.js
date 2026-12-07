@@ -1,4 +1,5 @@
-// Pixel art: every icon and picture is a 12×12 grid drawn as crisp SVG rects.
+// Pixel art: every icon and picture is authored as a 12×12 grid and drawn as a shaded 24×24 SVG.
+import { scale2x, shadeGrid, toSVG } from './gba.js';
 const PAL = {
   k: '#2B1D0E', y: '#FFC531', Y: '#FFF1A8', o: '#F28C28', r: '#E5484D', R: '#A3262A', g: '#4CBB5C', G: '#2E7D3A',
   b: '#3E8EDE', B: '#1F4E9E', c: '#9FE0FF', w: '#FFFFFF', s: '#B4B9C4', S: '#5B6070', n: '#B07A45', N: '#6B4423',
@@ -65,15 +66,26 @@ const ART = {
 };
 
 const cache = new Map();
+// Hand-drawn 24×24 art (sprite audit): the automatic upgrade speckles these one-pixel diagonals.
+const ART24 = {
+  check: ['........................', '........................', '....................YYkk', '....................ggkk', '..................YYggkk', '..................ggggkk', '................YYggkk..', '................ggggkk..', '..YYkk........YYggkk....', '..ggkk........ggggkk....', '..ggggkk....YYggkk......', '..ggggkk....ggggkk......', '....ggggkkYYggkk........', '....ggggkkggggkk........', '......ggggggkk..........', '......ggggggkk..........', '........ggkk............', '........ggkk............', '........................', '........................', '........................', '........................', '........................', '........................'],
+  cross: ['........................', '........................', '..ppkk............ppkk..', '..rrkk............rrkk..', '..rrrrkk........pprrkk..', '..rrrrkk........rrrrkk..', '....rrrrkk....pprrkk....', '....rrrrkk....rrrrkk....', '......rrrrkkpprrkk......', '......rrrrkkrrrrkk......', '........rrrrrrkk........', '........rrrrrrkk........', '......pprrkkrrrrkk......', '......rrrrkkrrrrkk......', '....pprrkk....rrrrkk....', '....rrrrkk....rrrrkk....', '..pprrkk........rrrrkk..', '..rrrrkk........rrrrkk..', '..rrkk............rrkk..', '..rrkk............rrkk..', '........................', '........................', '........................', '........................']
+};
 export function addArt(o) { Object.assign(ART, o); cache.clear(); }
+// Hand-drawn 24×24 replacements for sprites the automatic upgrade renders badly; drawn as-is, already shaded.
+export function addArt24(o) { Object.assign(ART24, o); cache.clear(); }
 export const hasArt = n => !!ART[n];
-export function px(name, size = 48, cls = '') {
-  const key = name + '|' + size + '|' + cls;
+const PALK = { ...PAL, K: PAL.k };
+// Every 12×12 sprite is drawn as a shaded 24×24 (Scale2x + 3-tone light from the top left); `flat` keeps the
+// original 12×12 look (used for costumes worn by the bee avatars, which stay unchanged).
+export function px(name, size = 48, cls = '', { flat = false } = {}) {
+  const key = name + '|' + size + '|' + cls + '|' + (flat ? 1 : 0);
   if (cache.has(key)) return cache.get(key);
-  const g = ART[name] || ART.star;
-  let rects = '';
-  g.forEach((row, y) => { let x = 0; while (x < row.length) { const ch = row[x]; if (ch === '.' || !PAL[ch === 'K' ? 'k' : ch]) { x++; continue; } let w = 1; while (row[x + w] === ch) w++; rects += `<rect x="${x}" y="${y}" width="${w}" height="1" fill="${PAL[ch === 'K' ? 'k' : ch]}"/>`; x += w; } });
-  const svg = `<svg class="px ${cls}" viewBox="0 0 12 12" width="${size}" height="${size}" shape-rendering="crispEdges" aria-hidden="true">${rects}</svg>`;
+  const id = ART[name] ? name : 'star', g = ART[id];
+  let svg;
+  if (flat) svg = toSVG(g.map(row => [...row].map(c => PALK[c] ?? null)), size, cls);
+  else if (ART24[id]) svg = toSVG(ART24[id].map(row => [...row].map(c => PALK[c] ?? null)), size, cls);
+  else svg = toSVG(shadeGrid(scale2x(g), PAL).cells, size, cls);
   cache.set(key, svg); return svg;
 }
 export const ART_NAMES = Object.keys(ART);
