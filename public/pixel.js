@@ -75,6 +75,7 @@ export function addArt(o) { Object.assign(ART, o); cache.clear(); }
 // Hand-drawn 24×24 replacements for sprites the automatic upgrade renders badly; drawn as-is, already shaded.
 export function addArt24(o) { Object.assign(ART24, o); cache.clear(); }
 export const hasArt = n => !!ART[n];
+export const artRows = n => ART[n] ? ART[n].map(r => r || '............') : null;  // the 12×12 grid ('_' rows are empty)
 const PALK = { ...PAL, K: PAL.k };
 // Every 12×12 sprite is drawn as a shaded 24×24 (Scale2x + 3-tone light from the top left); `flat` keeps the
 // original 12×12 look (used for costumes worn by the bee avatars, which stay unchanged).
