@@ -9,6 +9,7 @@
   "test:e2e": "python3 test/e2e_v2.py",
   "vendor": "esbuild vendor/supabase-entry.js --bundle --format=esm --minify --target=es2020 --outfile=public/vendor/supabase.js",
   "seed": "node scripts/seed-content.mjs",
+  "art": "node scripts/build-hd.mjs",
   "audio": "node scripts/pregen-v2.mjs",
   "apk": "bash scripts/build-apk.sh",
   "dev": "node scripts/dev.mjs",

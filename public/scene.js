@@ -1,7 +1,7 @@
 // Pixel-art story engine. A concept story = backdrop + cast + beats grouped by teaching step.
 // Coordinates are on a 160×100 stage; sprites are 12×12 pixel art drawn at `scale` stage units per pixel.
 import { px, hasArt } from './pixel.js';
-import { artHTML } from './hd.js';
+import { artHTML } from './hdart.js';
 import { backdropURL, edgeColors } from './tiles.js';
 import { beeSVG } from './bee.js';
 import { mix } from './audio.js';

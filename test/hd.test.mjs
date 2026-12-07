@@ -1,13 +1,17 @@
 // Detailed 32×32 lesson art (public/hd.js): quality rules every sprite must meet.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HD, hdFrames, hasHD, hdSVG, hdAnim } from '../public/hd.js';
+import { HD, hdFrames, hasHD, hdAnim } from '../art/hd.mjs';
+import { hdSVG, artHTML } from '../public/hdart.js';
+import { HD_DATA } from '../public/hd-data.js';
+import { encode } from '../scripts/build-hd.mjs';
 import { artRows } from '../public/pixel.js';
 import '../public/sprites2.js';
 
 const PLANTS = ['seed', 'sprout', 'tree', 'leafNet', 'leafPar', 'shrub', 'herb', 'flower', 'grain', 'millet', 'stalk', 'taproot', 'fibrous', 'cactus'];
 const ANIMALS = ['frog', 'bird', 'fish', 'ant', 'camel', 'worm', 'tadpole', 'mosquito', 'larva', 'pupa', 'egg'];
 const THINGS = ['magnet', 'magnifier', 'sun', 'star', 'cloud', 'moon', 'earth', 'planet', 'stone', 'rock', 'drop', 'flame', 'orange', 'carrot', 'waterGlass', 'beaker', 'thermo', 'nail', 'compass'];
+const MORE = ['ruler', 'glass', 'hand', 'sieve', 'iodine', 'ice', 'galaxy', 'coal', 'clip', 'wheel', 'bulb', 'book', 'swing', 'pen', 'car', 'butter', 'plank', 'shirt', 'bread', 'pan', 'milk', 'paper', 'sugar', 'house', 'eraser', 'bottle', 'sand'];
 const MOVING = ['frog', 'bird', 'fish', 'ant', 'worm', 'tadpole', 'mosquito', 'larva'];
 const lum = hex => { const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 const painted = p => { const out = []; for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) if (p.get(x, y)) out.push([x, y, p.get(x, y)]); return out; };
@@ -26,7 +30,7 @@ test('the animal set is drawn in detail, and the living ones have an idle animat
 });
 
 test('the lesson objects are drawn in detail', () => {
-  for (const n of THINGS) assert.ok(hasHD(n), n);
+  for (const n of [...THINGS, ...MORE]) assert.ok(hasHD(n), n);
 });
 
 test('every detailed sprite is 32×32, closed by its outline, and uses at most 16 colours', () => {
@@ -66,4 +70,15 @@ test('animation frames are the same object, slightly moved', () => {
 test('hdSVG draws a frame as crisp pixels at the asked size', () => {
   const svg = hdSVG('tree', 48);
   assert.match(svg, /viewBox="0 0 32 32"/); assert.match(svg, /width="48"/); assert.match(svg, /crispEdges/);
+});
+
+test('the shipped sprite data is up to date with the drawings (run npm run art)', () => {
+  assert.deepEqual(HD_DATA, JSON.parse(JSON.stringify(encode())));
+});
+
+test('artHTML stacks animation frames and falls back to the 24×24 icon', () => {
+  assert.equal((artHTML('frog', 48).match(/<svg/g) || []).length, 2);
+  assert.match(artHTML('frog', 48), /class="hd-anim hd-blink"/);
+  assert.equal((artHTML('frog', 48, { animate: false }).match(/<svg/g) || []).length, 1);
+  assert.match(artHTML('lock', 24), /viewBox="0 0 24 24"/);
 });

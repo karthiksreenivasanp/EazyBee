@@ -1,8 +1,8 @@
-// Detailed 32×32 lesson art. Original sprites drawn in code: light from the top left, 5-tone hue-shifted
+// Detailed 32×32 lesson art — the source drawings. `npm run art` turns them into public/hd-data.js, which the
+// app ships (this file is not loaded at runtime). Original sprites drawn in code: light from the top left, 5-tone hue-shifted
 // ramps, a two-tone outline (darker on the shadow side), at most 16 colours each, and the same footprint as
 // the 12×12 sprite they replace so every story keeps its layout. Animated sprites list extra frames.
-import { Pix, lighten, darken, toSVG } from './gba.js';
-import { px } from './pixel.js';
+import { Pix, lighten, darken } from '../public/gba.js';
 
 const N = 32;
 const LIGHT = (() => { const v = [-0.55, -0.65, 0.53], n = Math.hypot(...v); return v.map(x => x / n); })();
@@ -706,6 +706,270 @@ function compass() {
   return p;
 }
 
+// ---------- more lesson objects ----------
+const SKIN = ramp5('#F0B285'), YWOOD = ramp5('#F2C14E'), COAL = ramp5('#4A4A56'), RUBBER = ['#6A6A74', '#4E4E58', '#3A3A44', '#2C2C34', '#1E1E26'];
+const BULB = ['#FFFDE8', '#FFF6B8', '#FFE680', '#F2C84A', '#D9A632'], NAVY = ramp5('#3A6FD8'), PAPER = ['#FFFFFF', '#F7F7F2', '#E8E8E0', '#C8C8BE', '#A8A89E'];
+const CRUMB = ramp5('#F2D9A6'), CRUST = ramp5('#B8702E'), BUTTER = ramp5('#F7D85A'), ROOF = ramp5('#D9503A'), WALL = ramp5('#F2E3C2');
+const PINK2 = ramp5('#F49AB0'), AMBER = ramp5('#9A5A22'), VIOLET = ramp5('#8A63D2'), SHIRT = ramp5('#4A8FD8'), ICE = ['#FFFFFF', '#E8F8FF', '#C8ECFA', '#9CD6F0', '#74B8DE'];
+// a shaded box: lit top and left edges, shaded bottom and right edges
+function box(p, x0, y0, x1, y1, R, { top = 1, left = 1, right = 3, bottom = 3, body = 2 } = {}) {
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) p.set(x, y, R[y === y0 ? top : y === y1 ? bottom : x === x0 ? left : x === x1 ? right : body]);
+}
+function ruler() {
+  const p = fresh();
+  box(p, 1, 6, 30, 20, YWOOD);
+  for (let x = 3, i = 0; x <= 28; x += 3, i++) for (let y = 7; y <= 7 + (i % 5 === 0 ? 6 : i % 5 === 2 ? 4 : 2); y++) p.set(x, y, YWOOD[4]);   // marks
+  for (let x = 2; x <= 29; x++) p.set(x, 19, YWOOD[3]);
+  outline(p, [[YWOOD, ...inkW(YWOOD)]]);
+  return p;
+}
+function glass() {
+  const p = fresh(), F = ramp5('#8A949E');
+  box(p, 1, 1, 30, 27, F);
+  for (const [x0, y0] of [[3, 3], [17, 3], [3, 15], [17, 15]]) {          // four panes with a diagonal shine
+    for (let y = y0; y <= y0 + 10; y++) for (let x = x0; x <= x0 + 11; x++) { const d = (x - x0) + (y - y0); p.set(x, y, d === 5 || d === 6 || d === 9 ? ICE[0] : ICE[(x - x0) > 8 || (y - y0) > 8 ? 3 : 2]); }
+  }
+  outline(p, [[[...F, ...ICE], ...ink(F)]]);
+  return p;
+}
+function hand() {
+  const p = fresh();
+  for (const [x, top, w] of [[8, 4, 3], [12, 1.5, 3], [16, 2.5, 3], [20, 5.5, 3]]) {               // fingers
+    ell(p, x + 1.5, top + 1.5, 1.6, 1.6, SKIN);
+    for (let y = Math.ceil(top + 1.5); y <= 17; y++) for (let k = 0; k < w; k++) p.set(x + k, y, SKIN[k === 0 ? 1 : k === w - 1 ? 3 : 2]);
+  }
+  ell(p, 4.6, 12.8, 2, 4.4, SKIN, { rot: -0.6 });                         // thumb
+  ell(p, 14.5, 19.5, 8.4, 7.4, SKIN);                                       // palm
+  for (let y = 25; y <= 28; y++) for (let x = 9; x <= 20; x++) p.set(x, y, SKIN[x < 11 ? 1 : x > 18 ? 3 : 2]);   // wrist
+  for (const x of [11, 15, 19]) for (let y = 12; y <= 15; y++) p.set(x, y, SKIN[3]);                   // finger gaps
+  outline(p, [[SKIN, ...inkW(SKIN)]]);
+  return p;
+}
+function sieve() {
+  const p = fresh();
+  for (let y = 6; y <= 19; y++) for (let x = 2; x <= 25; x++) {          // the mesh bowl
+    const u = (x + 0.5 - 13.5) / 11.5, v = (y + 0.5 - 6) / 13; if (u * u + v * v > 1) continue;
+    p.set(x, y, (x + y) % 3 === 0 || (x - y + 30) % 3 === 0 ? STEEL[3] : STEEL[1]);
+  }
+  for (let x = 1; x <= 26; x++) { p.set(x, 4, STEEL[1]); p.set(x, 5, STEEL[2]); }                          // rim
+  for (let x = 24; x <= 30; x++) { p.set(x, 19 + (x > 27 ? 1 : 0), WOOD[2]); p.set(x, 20 + (x > 27 ? 1 : 0), WOOD[3]); }   // handle
+  outline(p, [[STEEL, ...ink(STEEL)], [WOOD, ...inkW(WOOD)]]);
+  for (const [x, y] of [[9, 24], [13, 26], [17, 24], [11, 28], [15, 29]]) { p.set(x, y, YWOOD[1]); p.set(x + 1, y, YWOOD[2]); }   // flour falling through
+  return p;
+}
+function iodine() {
+  const p = fresh();
+  box(p, 12, 1, 19, 6, RUBBER, { top: 1, left: 1, body: 2, right: 3, bottom: 3 });                       // dropper cap
+  box(p, 7, 8, 24, 25, AMBER);                                                                            // bottle
+  for (let x = 9; x <= 22; x++) for (let y = 7; y <= 8; y++) p.set(x, y, AMBER[1]);
+  box(p, 9, 13, 22, 20, PAPER, { body: 1 });                                                              // label
+  for (let x = 11; x <= 19; x++) { p.set(x, 15, PAPER[3]); if (x < 17) p.set(x, 18, PAPER[3]); }
+  for (let y = 10; y <= 23; y++) p.set(9, y, AMBER[0]);
+  outline(p, [[RUBBER, ...ink(RUBBER)], [[...AMBER, ...PAPER], ...inkW(AMBER)]]);
+  ell(p, 15.5, 29, 1.6, 2, [VIOLET[1], VIOLET[1], VIOLET[3], VIOLET[3], VIOLET[3]]);                    // a drop of iodine
+  return p;
+}
+function ice() {
+  const p = fresh();
+  poly(p, [[2, 9], [10, 3.5], [27, 3.5], [19, 9]], ICE[0]);                                               // top face
+  poly(p, [[2, 9], [19, 9], [19, 23], [2, 23]], (x, y) => ICE[x === 2 || y === 9 ? 1 : (x + y) % 9 === 0 ? 1 : 2]);   // front
+  poly(p, [[19, 9], [27, 3.5], [27, 17.5], [19, 23]], ICE[3]);                                            // side
+  seg(p, 5, 12, 9, 12, ICE[0]); seg(p, 5, 13, 5, 16, ICE[0]);                                            // shine
+  outline(p, [[ICE, ...ink(ICE)]]);
+  return p;
+}
+function galaxy() {
+  const p = fresh(), cx = 15.5, cy = 15.5;
+  for (const arm of [0, Math.PI]) for (let t = 0; t < 3.6; t += 0.04) {    // two spiral arms
+    const r = 2.5 + t * 3.75, a = arm + t * 1.35, x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r * 0.78;
+    for (const [dx, dy] of [[0, 0], [1, 0], [0, 1]]) if (x > 1 && x < 30 && y > 1 && y < 30) p.set(Math.floor(x + dx), Math.floor(y + dy), VIOLET[t < 1.6 ? 1 : t < 2.8 ? 2 : 3]);
+  }
+  ell(p, cx, cy, 4.6, 3.8, BULB, { bias: 0.25 });
+  for (const [x, y] of [[4, 4], [26, 6], [25, 26], [5, 25], [28, 16]]) { p.set(x, y, PAPER[0]); p.set(x + 1, y, PAPER[1]); }
+  return p;
+}
+function coal() {
+  const p = fresh();
+  for (const [cx, cy, rx, ry] of [[10, 17, 7.5, 6], [21, 16, 7.5, 6.5], [15.5, 11.5, 6, 5]]) ell(p, cx, cy, rx, ry, COAL, { rim: 0.12 });
+  for (const [x, y] of [[8, 14], [19, 13], [14, 9]]) { p.set(x, y, COAL[0]); p.set(x + 1, y, COAL[0]); p.set(x, y + 1, COAL[1]); }   // glossy facets
+  outline(p, [[COAL, '#1A1A22', '#0C0C12']]);
+  return p;
+}
+function clip() {
+  const p = fresh();
+  stem(p, [[10, 25], [10, 7], [12, 4.5], [17, 4.5], [19, 7], [19, 22], [17, 24.5], [15, 24.5], [14, 22], [14, 10]], STEEL, 2);
+  stem(p, [[10, 25], [12, 27.5], [21, 27.5], [23, 25], [23, 12]], STEEL, 2);
+  outline(p, [[STEEL, ...ink(STEEL)]]);
+  return p;
+}
+function wheel() {
+  const p = fresh(), cx = 15.5, cy = 15, ro = 13.6, ri = 10.6;
+  for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+    const X = x + 0.5 - cx, Y = y + 0.5 - cy, r = Math.hypot(X, Y);
+    if (r <= ro && r > ri) p.set(x, y, RUBBER[band(tube((r - (ro + ri) / 2) / ((ro - ri) / 2), X / r, Y / r))]);
+    else if (r <= ri && r > ri - 1.6) p.set(x, y, STEEL[X + Y < 0 ? 1 : 3]);
+  }
+  for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; seg(p, cx + Math.cos(a) * 2.5, cy + Math.sin(a) * 2.5, cx + Math.cos(a) * 9.2, cy + Math.sin(a) * 9.2, STEEL[2]); }   // spokes
+  ell(p, cx, cy, 2.6, 2.6, STEEL);
+  outline(p, [[[...RUBBER, ...STEEL], '#1A1A22', '#0C0C12']]);
+  return p;
+}
+function bulb() {
+  const p = fresh();
+  ell(p, 16, 10.5, 8.2, 9, BULB, { bias: 0.15 });
+  for (let y = 17; y <= 20; y++) for (let x = 12; x <= 19; x++) p.set(x, y, BULB[x < 14 ? 1 : x > 17 ? 3 : 2]);   // neck
+  stem(p, [[13.5, 16], [13.5, 11], [15, 9], [16.5, 11], [18, 9], [18.5, 11], [18.5, 16]], [BEAK[1], BEAK[1], BEAK[2], BEAK[3], BEAK[3]], 1);   // filament
+  for (let y = 21; y <= 27; y++) for (let x = 12; x <= 19; x++) p.set(x, y, STEEL[y % 2 ? (x < 14 ? 1 : 2) : 3]);   // screw base
+  for (let x = 14; x <= 17; x++) { p.set(x, 28, RUBBER[2]); p.set(x, 29, RUBBER[3]); }
+  p.set(12, 6, BULB[0]); p.set(12, 7, BULB[0]); p.set(13, 5, BULB[0]);
+  outline(p, [[[...BULB, ...BEAK], ...inkW(BULB)], [[...STEEL, ...RUBBER], ...ink(STEEL)]]);
+  return p;
+}
+function book() {
+  const p = fresh();
+  box(p, 3, 3, 28, 22, NAVY);
+  for (let y = 4; y <= 21; y++) { p.set(5, y, NAVY[3]); p.set(6, y, NAVY[1]); }                          // spine crease
+  box(p, 10, 7, 25, 12, PAPER, { body: 1 });                                                              // title plate
+  for (let x = 12; x <= 23; x++) p.set(x, 9, NAVY[3]); for (let x = 12; x <= 19; x++) p.set(x, 11, NAVY[2]);
+  for (let y = 23; y <= 27; y++) for (let x = 4; x <= 27; x++) p.set(x, y, y === 27 ? NAVY[3] : PAPER[y % 2 ? 1 : 3]);   // pages
+  outline(p, [[[...NAVY, ...PAPER], ...ink(NAVY)]]);
+  return p;
+}
+function swing() {
+  const p = fresh();
+  for (let x = 1; x <= 30; x++) for (let y = 29; y <= 30; y++) p.set(x, y, LEAF[y === 29 ? 1 : 2]);       // grass
+  box(p, 1, 1, 30, 3, WOOD); box(p, 1, 4, 3, 28, WOOD); box(p, 28, 4, 30, 28, WOOD);                     // frame
+  seg(p, 9, 4, 14, 19, STEEL[3]); seg(p, 20, 4, 25, 19, STEEL[3]);                                         // ropes, mid-swing
+  box(p, 12, 19, 27, 21, WOOD);                                                                           // seat
+  outline(p, [[WOOD, ...inkW(WOOD)], [veined(LEAF), ...LEAF_INK], [STEEL, ...inkW(WOOD)]]);
+  return p;
+}
+function pen() {
+  const p = fresh();
+  for (let i = 0; i <= 20; i++) { const x = 27 - i, y = 2 + i; for (let k = -1; k <= 1; k++) p.set(x + k, y + k * 0, NAVY[k < 0 ? 1 : k > 0 ? 3 : 2]); p.set(x, y + 1, NAVY[3]); }   // barrel
+  seg(p, 27, 4, 22, 9, STEEL[1]);                                                                         // clip
+  for (let i = 21; i <= 25; i++) { const x = 27 - i, y = 2 + i; p.set(x, y, STEEL[i === 25 ? 3 : 2]); p.set(x + 1, y, STEEL[1]); }   // nib
+  outline(p, [[[...NAVY, ...STEEL], ...ink(NAVY)]]);
+  return p;
+}
+function car() {
+  const p = fresh();
+  for (let x = 1; x <= 30; x++) for (let y = 28; y <= 29; y++) p.set(x, y, RUBBER[y === 28 ? 1 : 2]);    // road
+  poly(p, [[9, 13], [12, 6], [24, 6], [27, 13]], (x, y) => y < 8 ? SHIRT[1] : SHIRT[2]);                // cabin
+  for (const [x0, x1] of [[12, 17], [19, 24]]) for (let y = 8; y <= 12; y++) for (let x = x0 + (y < 10 ? 1 : 0); x <= x1 - (y < 10 && x1 > 20 ? 1 : 0); x++) p.set(x, y, ICE[(x + y) % 5 === 0 ? 0 : 2]);   // windows
+  box(p, 3, 13, 29, 20, SHIRT);
+  p.set(4, 15, BULB[1]); p.set(5, 15, BULB[1]); p.set(28, 15, RED[2]);
+  const T3 = [RUBBER[1], RUBBER[1], RUBBER[2], RUBBER[3], RUBBER[3]], H3 = [STEEL[1], STEEL[1], STEEL[2], STEEL[3], STEEL[3]];
+  for (const cx of [9, 23]) { ell(p, cx, 22, 3.8, 3.8, T3); ell(p, cx, 22, 1.6, 1.6, H3); }
+  outline(p, [[[...SHIRT, ...ICE, BULB[1], RED[2]], ...ink(SHIRT)], [[...RUBBER, ...STEEL], '#1A1A22', '#0C0C12']]);
+  return p;
+}
+function butter() {
+  const p = fresh();
+  ell(p, 16, 27, 13.5, 2.4, PAPER);                                                                       // dish
+  poly(p, [[5, 14], [10, 11], [27, 11], [22, 14]], BUTTER[0]);
+  box(p, 5, 14, 22, 24, BUTTER, { top: 1, left: 1, body: 2, right: 2, bottom: 3 });
+  poly(p, [[22, 14], [27, 11], [27, 21], [22, 24]], BUTTER[3]);
+  outline(p, [[BUTTER, ...inkW(BUTTER)], [PAPER, ...ink(STEEL)]]);
+  return p;
+}
+function plank() {
+  const p = fresh();
+  box(p, 1, 14, 30, 25, WOOD);
+  for (const [y, x0, x1] of [[17, 3, 12], [17, 16, 27], [20, 6, 20], [22, 2, 9], [22, 22, 29]]) for (let x = x0; x <= x1; x++) p.set(x, y, WOOD[3]);   // grain
+  ell(p, 21, 19.5, 1.8, 1.2, [WOOD[3], WOOD[3], WOOD[4], WOOD[4], WOOD[4]]);                              // knot
+  outline(p, [[WOOD, ...inkW(WOOD)]]);
+  return p;
+}
+function shirt() {
+  const p = fresh();
+  poly(p, [[9, 4], [13, 3], [19, 3], [23, 4], [30.5, 10], [27, 15], [24, 13], [24, 27.5], [8, 27.5], [8, 13], [5, 15], [1.5, 10]], (x, y) => SHIRT[x < 8 || (x < 12 && y < 9) ? 1 : x > 23 ? 3 : 2]);
+  poly(p, [[13, 3], [16, 7.5], [19, 3]], SHIRT[4]);                                                       // collar opening
+  for (const y of [11, 16, 21]) { p.set(16, y, PAPER[0]); p.set(16, y + 1, PAPER[2]); }                  // buttons
+  for (let y = 8; y <= 27; y++) p.set(15, y, SHIRT[3]);
+  outline(p, [[[...SHIRT, ...PAPER], ...ink(SHIRT)]]);
+  return p;
+}
+function bread() {
+  const p = fresh();
+  ell(p, 11, 10.5, 7, 5.5, CRUST); ell(p, 21, 10.5, 7, 5.5, CRUST);
+  box(p, 4, 10, 28, 27, CRUST, { top: 2, left: 1, body: 2, right: 3, bottom: 3 });
+  ell(p, 11, 11.5, 5, 3.8, CRUMB); ell(p, 21, 11.5, 5, 3.8, CRUMB);                                     // the slice face
+  for (let y = 12; y <= 25; y++) for (let x = 6; x <= 26; x++) p.set(x, y, (x * 7 + y * 5) % 17 === 0 ? CRUMB[3] : CRUMB[y < 14 ? 1 : 2]);
+  outline(p, [[[...CRUST, ...CRUMB], ...inkW(CRUST)]]);
+  return p;
+}
+function pan() {
+  const p = fresh();
+  for (let x = 20; x <= 30; x++) for (let y = 17; y <= 19; y++) p.set(x, y, WOOD[y === 17 ? 1 : y === 19 ? 3 : 2]);   // handle
+  ell(p, 10.5, 18.5, 9.6, 6.6, COAL, { rim: 0.1 });
+  ell(p, 10.5, 17.2, 7.4, 4.2, COAL, { bias: -0.4 });                                                     // inside
+  outline(p, [[COAL, '#1A1A22', '#0C0C12'], [WOOD, ...inkW(WOOD)]]);
+  return p;
+}
+function milk() {
+  const p = fresh();
+  box(p, 12, 1, 19, 4, NAVY);                                                                            // cap
+  for (let y = 5; y <= 10; y++) for (let x = 12 - Math.max(0, y - 8) * 2; x <= 19 + Math.max(0, y - 8) * 2; x++) p.set(x, y, PAPER[x < 14 ? 0 : x > 17 ? 2 : 1]);
+  box(p, 7, 11, 24, 28, PAPER, { top: 1, left: 0, body: 1, right: 2, bottom: 3 });
+  box(p, 9, 15, 22, 22, NAVY);                                                                           // label
+  for (let x = 11; x <= 20; x++) p.set(x, 18, PAPER[0]);
+  outline(p, [[[...PAPER, ...NAVY], ...ink(NAVY)]]);
+  return p;
+}
+function paper() {
+  const p = fresh();
+  poly(p, [[6, 3], [21, 3], [26, 8], [26, 28], [6, 28]], (x, y) => PAPER[x < 8 ? 0 : 1]);
+  poly(p, [[21, 3], [21, 8], [26, 8]], PAPER[3]);                                                         // folded corner
+  for (const [y, x1] of [[11, 22], [14, 23], [17, 21], [20, 23], [23, 17]]) for (let x = 9; x <= x1; x++) p.set(x, y, PAPER[3]);
+  outline(p, [[PAPER, ...ink(STEEL)]]);
+  return p;
+}
+function sugar() {
+  const p = fresh();
+  ell(p, 16, 14.5, 11.5, 6.5, PAPER, { keep: (x, y) => y < 17 });                                       // the heap
+  for (const [x, y] of [[11, 11], [17, 9], [21, 13], [14, 14]]) { p.set(x, y, PAPER[0]); p.set(x + 1, y, PAPER[3]); }   // crystals
+  for (let y = 17; y <= 25; y++) { const w = 13 - Math.pow((y - 17) / 8, 2) * 6; for (let x = Math.round(16 - w); x <= Math.round(16 + w) - 1; x++) p.set(x, y, NAVY[y === 17 ? 1 : x < 9 ? 1 : x > 23 ? 3 : 2]); }   // bowl
+  outline(p, [[[...PAPER, ...NAVY], ...ink(NAVY)]]);
+  return p;
+}
+function house() {
+  const p = fresh();
+  poly(p, [[16, 1.5], [30.5, 14], [1.5, 14]], (x, y) => ROOF[(y % 3 === 0) ? 3 : x < 16 ? 1 : 2]);     // roof with tile rows
+  box(p, 4, 15, 27, 27, WALL);
+  box(p, 7, 18, 13, 23, ICE, { top: 0, left: 0, body: 2, right: 2, bottom: 2 });                          // window
+  for (let y = 18; y <= 23; y++) p.set(10, y, WALL[3]); for (let x = 7; x <= 13; x++) p.set(x, 20, WALL[3]);
+  box(p, 18, 18, 23, 27, WOOD);                                                                          // door
+  p.set(22, 23, BULB[2]);
+  outline(p, [[ROOF, ...inkW(ROOF)], [[...WALL, ...ICE, ...WOOD, BULB[2]], ...inkW(WOOD)]]);
+  return p;
+}
+function eraser() {
+  const p = fresh();
+  poly(p, [[6, 16], [9, 14], [27, 14], [24, 16]], PINK2[0]);
+  box(p, 6, 16, 13, 25, PINK2); box(p, 14, 16, 24, 25, NAVY);
+  poly(p, [[24, 16], [27, 14], [27, 23], [24, 25]], NAVY[3]);
+  outline(p, [[[...PINK2, ...NAVY], ...ink(NAVY)]]);
+  return p;
+}
+function bottle() {
+  const p = fresh();
+  box(p, 13, 1, 18, 4, NAVY);
+  for (let y = 5; y <= 11; y++) { const w = y < 9 ? 3 : 3 + (y - 8) * 2; for (let x = 16 - w; x <= 15 + w; x++) p.set(x, y, ICE[x < 16 - w + 2 ? 0 : x > 13 + w ? 3 : 2]); }
+  box(p, 7, 12, 24, 28, ICE, { top: 2, left: 1, body: 2, right: 3, bottom: 3 });
+  box(p, 7, 19, 24, 23, NAVY, { top: 1, left: 1, body: 2, right: 3, bottom: 3 });                          // label band
+  for (let y = 13; y <= 18; y++) p.set(9, y, ICE[0]);
+  outline(p, [[[...ICE, ...NAVY], ...ink(NAVY)]]);
+  return p;
+}
+function sand() {
+  const p = fresh();
+  for (let y = 16; y <= 27; y++) { const w = 15 * Math.sqrt((y - 15) / 12); for (let x = Math.round(16 - w); x <= Math.round(16 + w) - 1; x++) p.set(x, y, SAND[x + y < 34 ? 1 : x - y > 4 ? 3 : 2]); }
+  for (const [x, y] of [[10, 22], [18, 19], [22, 24], [14, 25], [26, 26]]) { p.set(x, y, SAND[3]); p.set(x + 1, y, SAND[3]); }
+  outline(p, [[SAND, ...inkW(CAMEL)]]);
+  return p;
+}
+
 // ---------- clean-up ----------
 // Orphan pixels (no same-coloured pixel among the 8 around them) read as noise at this size. Each one takes the
 // colour most of its neighbours have; pixels on the silhouette only take colours from other silhouette pixels so
@@ -727,7 +991,9 @@ export function clean(p) {
 // ---------- registry ----------
 export const HD = { seed, sprout, tree, leafNet, leafPar, shrub, herb, flower, grain, millet, stalk, taproot, fibrous, cactus,
   frog, bird, fish, ant, camel, worm, tadpole, mosquito, larva, pupa, egg,
-  magnet, magnifier, sun, star, cloud, moon, earth, planet, stone, rock, drop, flame, orange, carrot, waterGlass, beaker, thermo, nail, compass };
+  magnet, magnifier, sun, star, cloud, moon, earth, planet, stone, rock, drop, flame, orange, carrot, waterGlass, beaker, thermo, nail, compass,
+  ruler, glass, hand, sieve, iodine, ice, galaxy, coal, clip, wheel, bulb, book, swing, pen, car,
+  butter, plank, shirt, bread, pan, milk, paper, sugar, house, eraser, bottle, sand };
 const frames = new Map();
 export const hasHD = n => !!HD[n];
 export function hdFrames(n) {
@@ -735,17 +1001,3 @@ export function hdFrames(n) {
   return frames.get(n);
 }
 export const hdAnim = n => HD[n]?.anim || null;
-const svgs = new Map();
-export function hdSVG(n, size = 48, frame = 0, cls = '') {
-  const k = `${n}|${size}|${frame}|${cls}`;
-  if (!svgs.has(k)) svgs.set(k, toSVG(hdFrames(n)[frame].cells, size, cls));
-  return svgs.get(k);
-}
-// Lesson art for the page: the detailed sprite when there is one (animated frames stacked, shown in turn by
-// skin.css; `delay` desynchronises several animals on one stage), otherwise the shaded 24×24 icon.
-export function artHTML(n, size = 48, { animate = true, delay = 0 } = {}) {
-  if (!hasHD(n)) return px(n, size);
-  const f = hdFrames(n), a = hdAnim(n);
-  if (!animate || f.length < 2 || !a) return hdSVG(n, size, 0);
-  return `<span class="hd-anim hd-${a}" style="--d:${(-delay).toFixed(2)}s">${f.map((_, i) => hdSVG(n, size, i)).join('')}</span>`;
-}

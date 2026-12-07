@@ -2,7 +2,7 @@
 // drag-and-drop assignments, Recall flashcards (FSRS) and the mentor doubt chat.
 import { route, go, here, screen, sheet, modal, toast, confetti, sleep, avatar, onLeave, leaving, el, esc, shuffle, stat, $ } from './ui.js';
 import { px } from './pixel.js';
-import { artHTML } from './hd.js';
+import { artHTML } from './hdart.js';
 import { Bee } from './bee.js';
 import { sfx, haptic, stars as starBurst } from './fx.js';
 import * as V from './voice.js';
@@ -370,7 +370,7 @@ async function recallSession(ids, { title, kind, ref, empty }) {
   for (const id of ids) {
     const q = itemRef(id); if (!q) continue;
     meter.firstChild.style.width = n / ids.length * 100 + '%';
-    card.className = 'flash'; card.innerHTML = `<div class="f-front">${px(q.art || 'cards', 88)}<p>${esc(q.q)}</p></div><div class="f-back"><b>${esc(q.a)}</b></div>`;
+    card.className = 'flash'; card.innerHTML = `<div class="f-front">${artHTML(q.art || 'cards', 88, { animate: false })}<p>${esc(q.q)}</p></div><div class="f-back"><b>${esc(q.a)}</b></div>`;
     heard.textContent = ''; ctl.innerHTML = '';
     const mic = el('button', 'btn sky', px('mic', 22) + 'Say it'), flip = el('button', 'btn honey', px('cards', 22) + 'Show answer');
     mic.dataset.sfx = 'mic'; flip.dataset.sfx = 'flip';
