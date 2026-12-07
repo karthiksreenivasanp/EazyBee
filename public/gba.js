@@ -95,9 +95,10 @@ export function shadeGrid(rows, pal) {
 
 // ---------- output ----------
 export function toSVG(cells, size = 24, cls = '') {
-  const h = cells.length, w = cells[0].length;
-  let r = '';
-  cells.forEach((row, y) => { let x = 0; while (x < w) { const c = row[x]; if (!c) { x++; continue; } let n = 1; while (row[x + n] === c) n++; r += `<rect x="${x}" y="${y}" width="${n}" height="1" fill="${c}"/>`; x += n; } });
+  const h = cells.length, w = cells[0].length, runs = new Map();  // one <path> per colour keeps the DOM small
+  cells.forEach((row, y) => { let x = 0; while (x < w) { const c = row[x]; if (!c) { x++; continue; } let n = 1; while (row[x + n] === c) n++;
+    runs.set(c, (runs.get(c) || '') + `M${x} ${y}h${n}v1h-${n}z`); x += n; } });
+  let r = ''; for (const [c, d] of runs) r += `<path fill="${c}" d="${d}"/>`;
   return `<svg class="px ${cls}" viewBox="0 0 ${w} ${h}" width="${size}" height="${size}" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`;
 }
 export function toDataURL(pix) {

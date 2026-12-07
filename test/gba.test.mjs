@@ -62,13 +62,24 @@ test('Pix.rect and Pix.grid paint cells', () => {
   assert.equal(p.get(9, 9), null);
 });
 
-test('toSVG merges a horizontal run into one rect', () => {
-  const svg = toSVG([['#FF0000', '#FF0000']], 24);
-  assert.equal((svg.match(/<rect/g) || []).length, 1);
-  assert.match(svg, /width="2"/);
+// Reads the cells back out of toSVG's markup: each path is one colour, each `Mx yhNv1h-Nz` one run.
+const cellsOf = (svg, w, h) => {
+  const g = Array.from({ length: h }, () => Array(w).fill(null));
+  for (const [, fill, d] of svg.matchAll(/<path fill="([^"]+)" d="([^"]+)"/g))
+    for (const [, x, y, n] of d.matchAll(/M(\d+) (\d+)h(\d+)v1h-\d+z/g)) for (let i = 0; i < +n; i++) g[+y][+x + i] = fill;
+  return g;
+};
+
+test('toSVG draws one path per colour and keeps every cell', () => {
+  const cells = [['#FF0000', '#FF0000', null, '#00FF00'], [null, '#00FF00', '#00FF00', '#FF0000']];
+  const svg = toSVG(cells, 24);
+  assert.equal((svg.match(/<path/g) || []).length, 2);
+  assert.equal((svg.match(/<rect/g) || []).length, 0);
+  assert.deepEqual(cellsOf(svg, 4, 2), cells);
   assert.match(svg, /shape-rendering="crispEdges"/);
-  assert.match(svg, /viewBox="0 0 2 1"/);
+  assert.match(svg, /viewBox="0 0 4 2"/);
 });
+
 
 // ---------- Task 2: px() renders shaded 24×24 sprites ----------
 import { px, addArt24 } from '../public/pixel.js';
@@ -91,4 +102,8 @@ test('px uses a hand-drawn 24×24 override when one is registered', () => {
 test('px falls back to the star for unknown art and caches its output', () => {
   assert.equal(px('no-such-art', 30), px('star', 30));
   assert.equal(px('bulb', 30), px('bulb', 30));
+});
+test('a shaded sprite stays small: at most 16 elements', () => {
+  const svg = px('honey', 34);
+  assert.ok((svg.match(/<(path|rect)/g) || []).length <= 16, svg.length);
 });
