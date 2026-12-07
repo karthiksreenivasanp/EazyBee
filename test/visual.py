@@ -144,6 +144,17 @@ async def main():
         await pg.screenshot(path=f'{OUT}/std-backdrops.png', full_page=False)
         el = await pg.query_selector('#bdtest'); await el.evaluate('e => e.style.position = "absolute"'); await pg.set_viewport_size({'width': 720, 'height': 2400}); await pg.wait_for_timeout(300); await pg.screenshot(path=f'{OUT}/std-backdrops.png')
         await pg.set_viewport_size({'width': 390, 'height': 844}); await el.evaluate('e => e.remove()')
+        # detailed art on the stage: 32×32 sprites, and animals idle by swapping frames (never two frames at once)
+        hd = await pg.evaluate("""async () => { const { Scene } = await import('./scene.js');
+          const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:0;top:0;width:340px;height:212px;z-index:9999'; document.body.append(host);
+          const sc = new Scene(host, { bg: 'pond', cast: { f: ['frog', 40, 60, 3], b: ['bird', 110, 40, 2], t: ['tree', 130, 50, 4] }, beats: [] });
+          await new Promise(f => requestAnimationFrame(() => requestAnimationFrame(f)));
+          const vb = [...host.querySelectorAll('.actor svg')].map(s => s.getAttribute('viewBox'));
+          const fr = host.querySelector('.actor[data-id="f"] .hd-anim'), seen = new Set(); let both = 0;
+          if (fr) for (let i = 0; i < 40; i++) { const v = [...fr.children].map(s => getComputedStyle(s).visibility === 'visible'); seen.add(v.join()); if (v.every(Boolean)) both++; await new Promise(f => setTimeout(f, 100)); }
+          host.remove(); return { vb, seen: [...seen], both }; }""")
+        check('stage: lesson actors use the detailed 32×32 art', hd['vb'].count('0 0 32 32') >= 3, str(hd['vb']))
+        check('stage: the frog blinks (its frames take turns, never both at once)', len(hd['seen']) == 2 and hd['both'] == 0, str(hd))
         # motion: the current stone bobs slowly; with reduced motion nothing keeps running
         await pg.goto(URL + '#/home'); await pg.wait_for_selector('.home .node.current'); await pg.wait_for_timeout(300)
         bob = await pg.evaluate("() => document.querySelector('.node.current .disc').getAnimations().map(a => [a.animationName, a.effect.getTiming().duration, a.playState])")

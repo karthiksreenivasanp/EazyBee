@@ -241,3 +241,25 @@ button.chip:active { transform: translateY(var(--apx)); filter: none; }
 @keyframes pxIn { from { opacity: 0; } to { opacity: 1; } }
 .scr.class { animation: iris .24s steps(6); }  /* no fill: the clip must not outlive the entry */
 @keyframes iris { from { clip-path: circle(0% at 50% 40%); } to { clip-path: circle(150% at 50% 40%); } }
+
+/* ---------- detailed lesson art: idle frames (hd.js stacks them; one is visible at a time) ---------- */
+.hd-anim { position: relative; display: block; width: 100%; height: 100%; }
+.hd-anim > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hd-anim > svg:first-child { animation: var(--hd-a0) steps(1) infinite; animation-delay: var(--d, 0s); }
+.hd-anim > svg + svg { visibility: hidden; animation: var(--hd-a1) steps(1) infinite; animation-delay: var(--d, 0s); }
+/* blink: eyes shut for ~150 ms every 3.6 s · flick: two quick wing beats every 2.8 s · the rest alternate evenly */
+.hd-blink { --hd-a0: hdBlink0 3.6s; --hd-a1: hdBlink1 3.6s; }
+.hd-flick { --hd-a0: hdFlick0 2.8s; --hd-a1: hdFlick1 2.8s; }
+.hd-buzz { --hd-a0: hdAlt0 .16s; --hd-a1: hdAlt1 .16s; }
+.hd-swim { --hd-a0: hdAlt0 .9s; --hd-a1: hdAlt1 .9s; }
+.hd-walk { --hd-a0: hdAlt0 .5s; --hd-a1: hdAlt1 .5s; }
+.hd-wiggle { --hd-a0: hdAlt0 .8s; --hd-a1: hdAlt1 .8s; }
+.hd-flicker { --hd-a0: hdAlt0 .45s; --hd-a1: hdAlt1 .45s; }
+.hd-shine { --hd-a0: hdAlt0 1.6s; --hd-a1: hdAlt1 1.6s; }
+@keyframes hdBlink0 { 0% { visibility: visible; } 96% { visibility: hidden; } }
+@keyframes hdBlink1 { 0% { visibility: hidden; } 96% { visibility: visible; } }
+@keyframes hdFlick0 { 0% { visibility: visible; } 76% { visibility: hidden; } 82% { visibility: visible; } 88% { visibility: hidden; } 94% { visibility: visible; } }
+@keyframes hdFlick1 { 0% { visibility: hidden; } 76% { visibility: visible; } 82% { visibility: hidden; } 88% { visibility: visible; } 94% { visibility: hidden; } }
+@keyframes hdAlt0 { 0% { visibility: visible; } 50% { visibility: hidden; } }
+@keyframes hdAlt1 { 0% { visibility: hidden; } 50% { visibility: visible; } }
+.rc-art svg, .hub-head > svg { image-rendering: pixelated; }

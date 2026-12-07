@@ -2,6 +2,7 @@
 // ramps, a two-tone outline (darker on the shadow side), at most 16 colours each, and the same footprint as
 // the 12×12 sprite they replace so every story keeps its layout. Animated sprites list extra frames.
 import { Pix, lighten, darken, toSVG } from './gba.js';
+import { px } from './pixel.js';
 
 const N = 32;
 const LIGHT = (() => { const v = [-0.55, -0.65, 0.53], n = Math.hypot(...v); return v.map(x => x / n); })();
@@ -739,4 +740,12 @@ export function hdSVG(n, size = 48, frame = 0, cls = '') {
   const k = `${n}|${size}|${frame}|${cls}`;
   if (!svgs.has(k)) svgs.set(k, toSVG(hdFrames(n)[frame].cells, size, cls));
   return svgs.get(k);
+}
+// Lesson art for the page: the detailed sprite when there is one (animated frames stacked, shown in turn by
+// skin.css; `delay` desynchronises several animals on one stage), otherwise the shaded 24×24 icon.
+export function artHTML(n, size = 48, { animate = true, delay = 0 } = {}) {
+  if (!hasHD(n)) return px(n, size);
+  const f = hdFrames(n), a = hdAnim(n);
+  if (!animate || f.length < 2 || !a) return hdSVG(n, size, 0);
+  return `<span class="hd-anim hd-${a}" style="--d:${(-delay).toFixed(2)}s">${f.map((_, i) => hdSVG(n, size, i)).join('')}</span>`;
 }

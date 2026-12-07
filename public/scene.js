@@ -1,6 +1,7 @@
 // Pixel-art story engine. A concept story = backdrop + cast + beats grouped by teaching step.
 // Coordinates are on a 160×100 stage; sprites are 12×12 pixel art drawn at `scale` stage units per pixel.
 import { px, hasArt } from './pixel.js';
+import { artHTML } from './hd.js';
 import { backdropURL, edgeColors } from './tiles.js';
 import { beeSVG } from './bee.js';
 import { mix } from './audio.js';
@@ -33,10 +34,10 @@ export class Scene {
   get unit() { return Math.min(this.stage.clientWidth / W, (this.stage.clientHeight || this.stage.clientWidth * H / W) / H); }
   get ox() { return (this.stage.clientWidth - W * this.unit) / 2; }
   get oy() { return ((this.stage.clientHeight || this.stage.clientWidth * H / W) - H * this.unit) / 2; }
-  art(name, size) { return name.startsWith('bee:') ? beeSVG(name.slice(4), { mouth: false }) : px(hasArt(name) ? name : 'star', size); }
+  art(name, size, id = '') { return name.startsWith('bee:') ? beeSVG(name.slice(4), { mouth: false }) : artHTML(hasArt(name) ? name : 'star', size, { delay: [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 997, 7) / 997 * 3 }); }
   add(id, [art, x, y, scale = 3, flip = 0], visible) {
     const el = document.createElement('div'); el.className = 'actor' + (visible ? '' : ' hidden'); el.dataset.id = id;
-    el.innerHTML = `<div class="a-body">${this.art(art, 48)}</div>`;
+    el.innerHTML = `<div class="a-body">${this.art(art, 48, id)}</div>`;
     this.stage.append(el);
     this.actors[id] = { el, art, x, y, scale, flip, rot: 0 };
     this.place(id);
@@ -104,7 +105,7 @@ export class Scene {
       case 'say': this.tag(a[0], a[1], 'a-say'); sfx('chirp'); return sleep(dur(500));
       case 'glow': el.classList.add('glow'); return sleep(dur(300));
       case 'shake': return this.anim(body, [{ transform: 'translateX(0)' }, { transform: 'translateX(-8%)' }, { transform: 'translateX(8%)' }, { transform: 'translateX(-5%)' }, { transform: 'translateX(0)' }], dur(420), { fill: 'none' });
-      case 'swap': body.innerHTML = this.art(a[1], 48); A.art = a[1]; return this.anim(body, [{ transform: 'scale(.6)' }, { transform: 'scale(1)' }], dur(300), { fill: 'none' });
+      case 'swap': body.innerHTML = this.art(a[1], 48, a[0]); A.art = a[1]; return this.anim(body, [{ transform: 'scale(.6)' }, { transform: 'scale(1)' }], dur(300), { fill: 'none' });
       case 'emit': this.particles(a[0], a[1], a[2], a[3]); return sleep(dur(450));
       case 'arrow': return this.drawLine([[a[0], a[1]], [a[2], a[3]]], '#2B1D0E', true);
       case 'line': return this.drawLine(a[0], a[1]);
@@ -116,7 +117,7 @@ export class Scene {
         else { const d = Math.sign(B.x - A.x || 1) * 14; await Promise.all([this.move(a[0], A.x - d, A.y, 500), this.move(a[1], B.x + d, B.y, 500)]); sfx('bad'); }
         return;
       }
-      case 'grow': { const stages = a[1], each = (a[2] || 1500) / stages.length; for (const s of stages) { body.innerHTML = this.art(s, 48); A.art = s; await this.anim(body, [{ transform: 'scale(.4)' }, { transform: 'scale(1)' }], dur(Math.min(600, each)), { fill: 'none' }); await sleep(dur(each / 2)); } return; }
+      case 'grow': { const stages = a[1], each = (a[2] || 1500) / stages.length; for (const s of stages) { body.innerHTML = this.art(s, 48, a[0]); A.art = s; await this.anim(body, [{ transform: 'scale(.4)' }, { transform: 'scale(1)' }], dur(Math.min(600, each)), { fill: 'none' }); await sleep(dur(each / 2)); } return; }
       case 'level': { let g = el.querySelector('.a-level'); if (!g) { g = document.createElement('i'); g.className = 'a-level'; g.innerHTML = '<b></b>'; el.append(g); } g.firstChild.style.height = Math.round(a[1] * 100) + '%'; return sleep(dur(500)); }
       case 'tap': return this.waitTap(a[0], a[1]);
       case 'tint': el.style.setProperty('--tint', a[1]); el.classList.add('tinted'); return sleep(dur(200));
