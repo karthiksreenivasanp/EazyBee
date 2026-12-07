@@ -64,6 +64,23 @@ async def student_flow(br, vw, vh, tag, font=None):
     if font: c = await clipped(pg); check(f'{tag}: home has no clipped elements', not c, str(c))
     await pg.click('.node.current'); await pg.wait_for_selector('.hub .step'); await visit(pg, f'{tag}-hub')
     if font: c = await clipped(pg); check(f'{tag}: hub has no clipped elements', not c, str(c))
+    if tag == 'std':
+        # classroom: dialogue-frame transcript, framed stage, stepped hexagons, ▼ once a line has finished
+        await pg.click('.step:nth-child(1)'); await pg.wait_for_selector('.cls-stage'); await pg.wait_for_timeout(600); await shot(pg, 'std-class')
+        c = await pg.evaluate("""() => { const st = getComputedStyle(document.documentElement), panel = document.querySelector('.cls-panel'), stage = document.querySelector('.cls-stage');
+          const ring = getComputedStyle(document.querySelector('.cls-slot'), '::before').clipPath;
+          return { dlg: getComputedStyle(panel).borderImageSource === st.getPropertyValue('--f-dlg').trim(), stage: getComputedStyle(stage).borderImageSource === st.getPropertyValue('--f-btn').trim(),
+                   radius: getComputedStyle(stage).borderTopLeftRadius, points: (ring.match(/%/g) || []).length / 2 }; }""")
+        check('class: transcript uses the dialogue frame', c['dlg'], str(c)); check('class: stage uses the button frame, square corners', c['stage'] and c['radius'] == '0px', str(c))
+        check('class: avatar rings are stepped hexagons', c['points'] >= 12, str(c))
+        try:
+            await pg.wait_for_selector('.cls-panel.line-done', timeout=40000); n0 = await pg.evaluate("document.querySelectorAll('.cls-panel .subtitle p').length")
+            await shot(pg, 'std-class-linedone')
+            await pg.wait_for_function(f"document.querySelectorAll('.cls-panel .subtitle p').length > {n0}", timeout=40000)
+            gone = await pg.evaluate("!document.querySelector('.cls-panel').classList.contains('line-done')")
+            check('class: ▼ shows after a line and hides when the next starts', gone)
+        except Exception as e: check('class: ▼ shows after a line and hides when the next starts', False, str(e).split(chr(10))[0])
+        await pg.goto(URL + '#/home'); await pg.wait_for_selector('.home .node')
     for route, sel in [('/store', '.shop-card'), ('/me', '.me-top'), ('/recall', '.flash, .empty')]:
         await pg.goto(URL + '#' + route); await pg.wait_for_selector(sel); await pg.wait_for_timeout(400); await visit(pg, f'{tag}-{route[1:]}')
         if font: c = await clipped(pg); check(f'{tag}: {route} has no clipped elements', not c, str(c))
