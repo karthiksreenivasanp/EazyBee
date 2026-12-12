@@ -132,12 +132,15 @@ test('cloud: accounts, RLS, server grading, Pots, lives, store, guardian link', 
     const cannotWrite = await G.from('students').update({ display_name: 'hacked' }).eq('id', sa.id).select();
     assert.equal(cannotWrite.data?.length || 0, 0, 'grown-ups can read, not edit, a child');
   });
-  await t.test('no graded answers while lives are 0; practice earns a life back', async () => {
+  await t.test('at 0 lives answers still count (no Pots, no block); practice earns a life back', async () => {
     const quiz = n => Array.from({ length: n }, (_, k) => ({ id: uuid(), item_id: `c1s1.q${k % 3}`, mode: 'quiz', response: { choice: 99 }, client_at: now() }));
     let st = (await B.rpc('submit_attempts', { p_attempts: quiz(5) })).data.state;
     assert.equal(st.lives, 0);
     const r = await B.rpc('submit_attempts', { p_attempts: quiz(1) });
-    assert.equal(r.data.results[0].error, 'no lives');
+    assert.ifError(r.error);
+    assert.equal(r.data.results[0].error, undefined, 'the answer is accepted at 0 lives');
+    assert.equal(r.data.results[0].earned ?? 0, 0, 'no Pots at 0 lives');
+    assert.equal(r.data.state.lives, 0, 'lives never go below 0');
     const ps = uuid(), items = ['c1s1.q0', 'c1s1.q1', 'c1s1.q2'];
     await B.rpc('submit_attempts', { p_attempts: items.map(i => ({ id: uuid(), session_id: ps, session_kind: 'practice', item_id: i, mode: 'practice', response: { choice: 0 }, client_at: now() })) });
     const f = await B.rpc('finish_session', { p_id: ps, p_kind: 'practice', p_ref: null, p_local_day: today(), p_extra: {} });
