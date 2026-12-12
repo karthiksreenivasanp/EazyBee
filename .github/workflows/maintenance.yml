@@ -1,0 +1,72 @@
+name: Maintenance (mentor textbook passages, test accounts)
+# Run by hand: Actions → Maintenance → Run workflow. The job then waits for approval in the `production` environment,
+# like a backend deploy. The textbook text is downloaded from ncert.nic.in on the runner and is never committed or
+# uploaded. On a pull request that touches these files, only the download is checked (no secrets, no database).
+on:
+  workflow_dispatch:
+    inputs:
+      restore_book:
+        description: Reload the mentor's textbook passages from the NCERT chapter PDFs
+        type: boolean
+        default: true
+      delete_emails:
+        description: Test accounts to delete (exact email addresses, comma separated; empty = none)
+        type: string
+        default: parent-eamnbq@example.com, bee-r84j-r69t@students.eazybee.app, bee-s7e4-5zw9@students.eazybee.app
+  pull_request:
+    paths: [scripts/fetch-kb.sh, scripts/kb.mjs, .github/workflows/maintenance.yml]
+permissions:
+  contents: read
+jobs:
+  book-download-check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Download the chapter PDFs and count the passages
+        run: |
+          sudo apt-get install -y -qq poppler-utils > /dev/null
+          bash scripts/fetch-kb.sh kb
+          node --input-type=module -e "import { bookPassages } from './scripts/kb.mjs'; import { chapters } from './content/index.mjs'; const n = bookPassages(chapters, '.')?.length ?? 0; console.log('book passages', n); if (n < 900) process.exit(1);"
+          rm -rf kb
+
+  run:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency: { group: backend, cancel-in-progress: false }
+    env:
+      SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+      SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Check secrets
+        run: '[ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_SECRET_KEY" ] || { echo "::error::SUPABASE_URL or SUPABASE_SECRET_KEY missing"; exit 1; }'
+      - name: Download the textbook text (stops here, before any change, if it is incomplete)
+        if: inputs.restore_book
+        run: |
+          sudo apt-get install -y -qq poppler-utils > /dev/null
+          bash scripts/fetch-kb.sh kb
+          node --input-type=module -e "import { bookPassages } from './scripts/kb.mjs'; import { chapters } from './content/index.mjs'; const n = bookPassages(chapters, '.')?.length ?? 0; console.log('book passages', n); if (n < 900) { console.error('too few passages'); process.exit(1); }"
+      - name: Reload the mentor's knowledge base (concept notes + textbook passages)
+        if: inputs.restore_book
+        run: node scripts/seed-kb.mjs
+      - name: Delete the named test accounts (exact emails only)
+        if: inputs.delete_emails != ''
+        env: { EMAILS: '${{ inputs.delete_emails }}' }
+        run: node scripts/delete-accounts.mjs "$EMAILS"
+      - name: Check what is loaded
+        run: |
+          node --input-type=module -e "
+          import { createClient } from '@supabase/supabase-js';
+          const sb = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SECRET_KEY, { auth: { persistSession: false } });
+          for (const src of ['concept', 'book']) { const { count, error } = await sb.from('kb_chunks').select('id', { count: 'exact', head: true }).eq('src', src); if (error) throw error; console.log(src, 'passages', count); }
+          const { data, error } = await sb.rpc('kb_search', { p_query: 'magnet poles attract repel', p_chapter: 'c4', p_lesson: null, p_k: 5 }); if (error) throw error;
+          console.log('search hits', data.length, 'sources', [...new Set(data.map(d => d.src))].join(','));"
+          rm -rf kb

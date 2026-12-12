@@ -192,6 +192,7 @@ store request stalled with no timeout; every database request now has a 15 s lim
 8. **Narration** is pre-made in English only; other languages are spoken live (needs AI credits and internet).
 9. **AI availability** depends on Sarvam credits; when they run out, the app says so and lessons keep working.
 10. **The download page is static:** republish it when a new release ships. It is private until you share it.
+11. **Mentor textbook passages are empty in production** (an old-commit deploy cleared them; concept notes are loaded). Restore: Actions → *Maintenance* → Run workflow → approve. Not yet run.
 
 ## References
 * Corbett & Anderson (1995), Knowledge tracing. *User Modeling and User-Adapted Interaction* 4, 253–278.
