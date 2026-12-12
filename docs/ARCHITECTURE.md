@@ -58,6 +58,11 @@ pauses, and never moves without sound. Music is ducked to 25 % while the mentor 
 * **Spaced repetition (FSRS-5, default weights)** for Recall cards, target retention 90 %, interval cap 180 days.
 * **Unlocks (mastery, never Pots):** lessons in order at ≥ 60 %; chapter challenge after all its lessons; next chapter
   after the challenge ≥ 60 %; Term 2 after the Term 1 test ≥ 60 %.
+* **Roadmap (home):** every step of a lesson is its own stop, in order: class → quiz → flashcards → hands-on task, and
+  the chapter challenge ends the chapter (`pathSteps` in `public/models.js`). The quiz opens after the class (or if it
+  was already tried); flashcards and the task open on the quiz pass. The next lesson still opens on the quiz pass
+  alone, so flashcards and the task never hold anyone back. The bee stands on the first open stop; stops open their
+  screens directly and finishing returns to the map. The lesson page (`#/lesson/<id>`) remains for links.
 * **Next best activity:** ≥ 5 cards due → Recall; else weakest studied concept (< 0.5), routed to an unmastered
   prerequisite first using the knowledge graph (127 edges); else continue the path.
 * **Placement check:** 6 adaptive questions (nearest difficulty to current θ); sets θ for difficulty only, unlocks nothing.
@@ -94,6 +99,23 @@ For each idea: **talk** (Hexa centred says "Idea N: …") → **story** (Hexa st
 teaching line) → **duo** (Hexa and the student side by side; quick check in the transcript panel; wrong answers get the
 book's explanation and an optional AI re-explanation) → **recap** (pinned Remember note, spoken). Pause, Replay,
 Back/Next and Ask work in every mode; the position is saved after each idea.
+
+**Cinematic class (Dec 2026).** The world fills the screen edge to edge; the spoken line is a caption over the bottom of
+the scene with the lesson's key words (its flashcard answers) in yellow; **Text** opens the full transcript. A camera
+(`Scene` with `{ camera: true }`, `public/scene.js`) frames each story step before it plays: it zooms to the actors,
+particle bursts, arrows and orbits of that step (up to 2.4×, never closer than a 64 × 40 window of the 160 × 100
+board), keeps them clear of the idea tag and the caption, never shows past the board's sides, holds still while the
+step plays, and moves in one 0.7 s eased move. Each backdrop has drifting ambient life (pollen, dust, sand, fireflies,
+twinkling stars) and soft light (sun, window shaft, night vignette). Reduced motion: the camera cuts, ambient life is off.
+
+Reference principles (Drive references; principles only, no characters, tiles or UI art copied):
+
+| Video, time | Element | Finding (measured unless noted) | EazyBee |
+|---|---|---|---|
+| 01 garden clip, 0–5 s, 1080 × 1920 @ 30 fps | camera | holds still, then repositions in single moves of 2.7–7.7 % of frame height within 0.25–0.5 s while the character walks (phase correlation, 0.25 s steps) | camera holds per step, one 0.7 s eased move |
+| 01, 0–5 s | layout | full-bleed top-down world, no frame round it; foreground trees overlap the action | world fills the screen; no stage frame |
+| 04 Spellborne trailer, 2.5–55 s, 720 × 1280 | captions | white narration text over the scene in the lower-middle, key words in yellow (stills) | caption over the scene, key words in yellow |
+| 02 Moonfrost trailer, 0–12 s and 51–57 s | ambient | fireflies and glowing motes drift in night and forest scenes; light tints the scene (stills) | ambient motes and light per backdrop |
 
 ## 10. Live remote config
 `app_config` rows (`season`, `announcement`; `active`, `starts_at`, `ends_at`) are readable by everyone and streamed

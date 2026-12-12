@@ -79,6 +79,24 @@ export function unlocks(content, progress) {
   return open;
 }
 
+// ---------- the roadmap: every step of a lesson is a stop ----------
+// Per lesson: class → quiz → flashcards → hands-on task; the chapter challenge ends the chapter. The quiz opens after
+// the class (or if it was already tried); flashcards and the task open once the quiz is passed. The next lesson still
+// opens on the quiz pass alone (unlocks), so flashcards and the task never hold anyone back.
+export function pathSteps(ch, progress, open) {
+  const lp = id => progress.lessons?.[id] || {}, steps = [];
+  for (const s of ch.sections) {
+    const p = lp(s.id), isOpen = open.lessons.has(s.id), passed = (p.best ?? 0) >= PASS;
+    steps.push({ type: 'class', lesson: s.id, state: !isOpen ? 'locked' : p.class_done ? 'done' : 'open' });
+    steps.push({ type: 'quiz', lesson: s.id, state: passed ? 'done' : isOpen && (p.class_done || (p.best ?? 0) > 0) ? 'open' : 'locked' });
+    steps.push({ type: 'cards', lesson: s.id, state: !passed ? 'locked' : p.cards_done ? 'done' : 'open' });
+    if (s.assign) steps.push({ type: 'task', lesson: s.id, state: !passed ? 'locked' : (p.assign_best ?? 0) >= PASS ? 'done' : 'open' });
+  }
+  steps.push({ type: 'challenge', chapter: ch.id, state: (progress.chapters?.[ch.id]?.boss_best ?? 0) >= PASS ? 'done' : open.boss.has(ch.id) ? 'open' : 'locked' });
+  const cur = steps.find(x => x.state === 'open'); if (cur) cur.current = true;
+  return steps;
+}
+
 // ---------- what to study next ----------
 // mastery: {conceptId: p}, memory: [{item_id,due}], concepts: [{id, pre:[..], lesson}], open: unlocks()
 export function recommend({ concepts, mastery, memory = [], open, now = Date.now(), current }) {

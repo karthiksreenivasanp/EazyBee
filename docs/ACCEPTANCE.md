@@ -4,6 +4,17 @@ Status words: **Verified** = passed an automated test against the live backend o
 device-tested** = code compiled into the APK but not run on an Android phone (no emulator: the build machine has no
 KVM; no physical device was available); **Not done** / **Blocked** as stated.
 
+## Duolingo-style roadmap and cinematic classes (branch `feat/roadmap-visual-class`, 12 Dec 2026)
+Requested: a chapter roadmap where every step is a stop, and classes animated like the reference videos. Mock exams
+were dropped (PR #15 closed, not merged).
+
+| Check | Result |
+|---|---|
+| `test/models.test.mjs` roadmap test (new): stop order per lesson, chapter challenge last, quiz waits for the class, flashcards and task open on the quiz pass, next lesson opens on the quiz pass, one current stop | Before the code: failed (no `pathSteps`). After: pass |
+| `npm test` | 78 pass, 0 fail |
+| Browser, 390 × 844 and 360 × 640, every Supabase call answered by fixtures (no live account): roadmap stops and states, current stop opens its screen, next lesson's class opens; classes in sky, lab, night and class scenes filmed every 2.2 s: camera zooms per step (1.1×–2.4×), labels stay readable and clear of the caption, quick check fits, Text shows the transcript; the `test/visual.py` classroom checks (updated) run locally: full-bleed and frameless, caption over the bottom of the scene, Text uses the dialogue frame, story caption clear of the student and the tag, quick check below the line; reduced motion turns the camera move and ambient life off | pass, no page errors |
+| `python3 test/visual.py` against the live project | Not run here (it creates live accounts and needs `SUPABASE_SECRET_KEY` to delete them) |
+
 ## Lives never block learning (branch `feat/lives-never-block`, 12 Dec 2026)
 Decision (requirement R14: no punitive mechanics, core learning always open). Before, at 0 lives:
 - the server refused graded answers;

@@ -56,15 +56,23 @@ route('/class/:id', async id => {
   const hexaSlot = el('div', 'cls-slot hexa class-mentor'), kidSlot = el('div', 'cls-slot pupil'), tag = el('div', 'cls-tag'), recapBox = el('div', 'cls-recap');
   const hb = el('div', 'cls-card'), kb = el('div', 'cls-card');
   hexaSlot.append(hb, el('span', 'cls-name', 'Prof. Hexa')); kidSlot.append(kb, el('span', 'cls-name', esc(S.student?.display_name || 'You')), el('i', 'cls-hand', px('hand', 22)));
-  stage.append(room, story, recapBox, hexaSlot, kidSlot, tag);
+  // cinematic class: the world fills the screen; the spoken line is a caption over it (full text behind "Text")
   const panel = el('div', 'cls-panel'), sub = el('div', 'subtitle'); sub.setAttribute('aria-live', 'polite'); panel.append(sub);
+  stage.append(room, story, recapBox, hexaSlot, kidSlot, tag, panel);
   const ctl = el('div', 'class-ctl');
-  s.append(dots, stage, panel, ctl);
+  s.append(dots, stage, ctl);
   const hexa = new Bee(hb, HEXA, { tap: false });
   const kid = avatar(kb, S.student?.bee || 'pip', S.student?.equipped || {}, { tap: false });
   const B = (ic, label, sfxName = 'tap') => { const b = el('button', 'cbtn', px(ic, 22) + `<span>${label}</span>`); b.dataset.sfx = sfxName; b.setAttribute('aria-label', label); return b; };
-  const bPrev = B('back', 'Back'), bPause = B('pause', 'Pause'), bReplay = B('replay', 'Replay'), bHand = B('hand', 'Ask', 'chirp'), bNext = B('play', 'Next');
-  ctl.append(bPrev, bReplay, bPause, bHand, bNext);
+  const bPrev = B('back', 'Back'), bPause = B('pause', 'Pause'), bReplay = B('replay', 'Replay'), bHand = B('hand', 'Ask', 'chirp'), bNext = B('play', 'Next'), bText = B('book', 'Text'); bHand.classList.add('ask');
+  ctl.append(bPrev, bReplay, bPause, bText, bHand, bNext);
+  bText.setAttribute('aria-pressed', 'false');
+  bText.onclick = () => { const on = panel.classList.toggle('full'); bText.setAttribute('aria-pressed', String(on)); bText.classList.toggle('on', on); panel.scrollTo({ top: panel.scrollHeight }); };
+  // the lesson's key words (its flashcard answers) are picked out in the caption
+  const KW = [...new Set((L.cards || []).flatMap(k => String(k.a || '').toLowerCase().replace(/[!?.,()]/g, '').split(/\s+(?:and|or)\s+|\//))
+    .map(a => a.trim().replace(/^(a|an|the)\s+/, '')).filter(a => a.length >= 3 && !/^\d+$/.test(a) && !/^(yes|no|never|anyone)\b/.test(a) && a.split(' ').length <= 3))].sort((a, b) => b.length - a.length);
+  const kwRe = KW.length ? new RegExp(`\\b(${KW.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?:e?s)?\\b`, 'gi') : null;
+  const marked = t => kwRe ? esc(t).replace(kwRe, m => `<mark class="kw">${m}</mark>`) : esc(t);
   const sid = uuid();
   let ci = S.lessons[id]?.class_done ? 0 : Math.min(N - 1, S.lessons[id]?.class_pos ?? 0);
   let paused = false, resumeGate = null, resumeFn = null, scene = null, alive = true, jump = null;
@@ -87,12 +95,12 @@ route('/class/:id', async id => {
   };
   const mode = async m => { if (stage.classList.contains('mode-' + m)) return; stage.className = `cls-stage mode-${m}` + (paused ? ' paused' : ''); await sleep(mix.reduced ? 0 : 600); };
   // transcript: the current line is bold, earlier lines stay above it (scroll back to re-read)
-  const line = text => { panel.classList.remove('line-done'); sub.querySelectorAll('p.now').forEach(p => p.classList.remove('now')); const p = el('p', 'now', esc(text)); sub.append(p); panel.scrollTo({ top: panel.scrollHeight, behavior: mix.reduced ? 'auto' : 'smooth' }); };
+  const line = text => { panel.classList.remove('line-done'); sub.querySelectorAll('p.now').forEach(p => p.classList.remove('now')); const p = el('p', 'now', marked(text)); sub.append(p); stage.style.setProperty('--safe-bottom', (panel.offsetHeight + 18) + 'px'); panel.scrollTo({ top: panel.scrollHeight, behavior: mix.reduced ? 'auto' : 'smooth' }); };
   const speak = async (text, who = hexa) => { line(text); const ok = await V.say(text, who); if (!ok && alive && !jump) await sleep(Math.max(1500, text.split(' ').length * 330 / mix.speed)); if (alive && !jump && !panel.querySelector('.class-check')) panel.classList.add('line-done'); };
   const mainArt = k => { const a = Object.values(k.story.cast)[0]?.[0] || 'star'; return a.startsWith('bee:') ? 'star' : a; };
 
   async function teach(k) {
-    scene?.destroy(); scene = new Scene(story, k.story);
+    scene?.destroy(); scene = new Scene(story, k.story, { camera: true });
     tag.innerHTML = `<small>Idea ${ci + 1} of ${N}</small><b>${esc(k.name)}</b>`;
     dots.querySelectorAll('i').forEach((d, i) => (d.className = i < ci ? 'done' : i === ci ? 'on' : ''));
     sub.innerHTML = ''; panel.querySelector('.class-check')?.remove();
@@ -108,21 +116,21 @@ route('/class/:id', async id => {
     await mode('duo'); kid.mood('think', 1000);
     const q = { t: 'mcq', ...k.quick }, box = el('div', 'class-check');
     await speak(tries ? 'Let us try that one again.' : 'Quick check!');
-    panel.append(box); panel.classList.remove('line-done'); if (window.__eb) window.__eb.q = q;
+    panel.append(box); panel.classList.remove('line-done'); panel.classList.add('checking'); if (window.__eb) window.__eb.q = q;
     const done = new Promise(res => { const ui = renderQ(q, box, () => { if (ui.ready()) res({ sc: ui.local(), resp: ui.response() }); }); });
     requestAnimationFrame(() => box.scrollIntoView({ block: 'nearest', behavior: mix.reduced ? 'auto' : 'smooth' }));
     const { sc, resp } = await done;
     submitAttempts([{ session_id: sid, session_kind: 'class', session_ref: id, item_id: `${k.id}.qc`, mode: 'check', response: resp, ms: 0, p_pred: predict(S.mastery[k.id] ?? 0.2, 'mcq', S.student?.theta ?? 0, 0) }]);
     S.mastery[k.id] = bktUpdate(S.mastery[k.id] ?? 0.2, sc === 1, guessOf('mcq'));
     box.querySelectorAll('.opt').forEach(b => { b.disabled = true; if (+b.dataset.i === q.a) b.classList.add('right'); else if (b.classList.contains('sel')) b.classList.add('wrong'); });
-    if (sc === 1) { sfx('good'); haptic('success'); kid.mood('joy', 1500); hexa.mood('joy', 1500); await speak(pick(PRAISE)); box.remove(); return; }
+    if (sc === 1) { sfx('good'); haptic('success'); kid.mood('joy', 1500); hexa.mood('joy', 1500); await speak(pick(PRAISE)); box.remove(); panel.classList.remove('checking'); return; }
     sfx('bad'); haptic('error'); kid.mood('think', 1500); hexa.mood('think', 1500);
     await speak(q.why || `The answer is: ${q.o[q.a]}.`);
-    box.remove();
+    box.remove(); panel.classList.remove('checking');
     if (tries === 0 && online()) {
       const want = await modal({ title: 'Want it explained another way?', bee: HEXA, buttons: [{ label: 'Yes, explain', value: true, cls: 'sky' }, { label: 'Try again', value: false }] });
       if (want) { await mode('talk'); const bub = el('p', 'now'); sub.append(bub); await mentorSpeak({ lesson: id, concept: k.id, mode: 'simpler', text: `I did not understand: ${k.name}` }, hexa, bub); }
-    } else if (tries === 0) { await mode('story'); scene.destroy(); scene = new Scene(story, k.story); await scene.playAll(); }
+    } else if (tries === 0) { await mode('story'); scene.destroy(); scene = new Scene(story, k.story, { camera: true }); await scene.playAll(); }
     if (tries < 1) return check(k, tries + 1);
   }
   async function recap(k) {
@@ -145,8 +153,8 @@ route('/class/:id', async id => {
   if (!alive) return;
   confetti(); sfx('levelup'); haptic('heavy');
   await speak('Class done! Now try the lesson quiz.');
-  const nx = await modal({ title: 'Class complete!', html: `<p>You learned ${N} ideas.${r?.earned ? ` +${r.earned} Pots` : ''}</p>`, bee: HEXA, buttons: [{ label: 'Start quiz', value: 'quiz', cls: 'honey' }, { label: 'Lesson page', value: 'hub' }] });
-  go(nx === 'quiz' ? `/quiz/lesson/${id}` : `/lesson/${id}`);
+  const nx = await modal({ title: 'Class complete!', html: `<p>You learned ${N} ideas.${r?.earned ? ` +${r.earned} Pots` : ''}</p>`, bee: HEXA, buttons: [{ label: 'Start quiz', value: 'quiz', cls: 'honey' }, { label: 'Back to map', value: 'map' }] });
+  go(nx === 'quiz' ? `/quiz/lesson/${id}` : '/home');
 });
 
 // Streams an AI answer into a bubble and speaks it sentence by sentence in the detected language.
@@ -326,8 +334,8 @@ export async function results({ kind, ref, score, stars, earned, achievements, o
   else if (!pass && kind !== 'practice') s.append(el('p', 'note', `You need ${Math.round(PASS * 100)}% to move on. Try the class again or practise.`));
   if (pass && kind !== 'practice') { confetti(); sfx('levelup'); haptic('heavy'); }
   const row = el('div', 'res-btns');
-  const again = el('button', 'btn', px('replay', 20) + 'Try again'); again.onclick = () => go(`/quiz/${kind}/${ref}`);
-  const home = el('button', 'btn honey', 'Continue'); home.onclick = () => go(kind === 'lesson' ? `/lesson/${ref}` : '/home');
+  const again = el('button', 'btn', px('replay', 20) + 'Try again'); again.onclick = () => go(kind === 'cards' ? `/cards/${ref}` : kind === 'recall' ? '/recall' : `/quiz/${kind}/${ref}`);
+  const home = el('button', 'btn honey', 'Continue'); home.onclick = () => go('/home');
   if (kind !== 'placement') row.append(again); row.append(home); s.append(row);
   const at = location.hash;
   for (const a of achievements) if (location.hash === at && s.isConnected) await modal({ title: 'Achievement!', html: `<p><b>${esc(a.name || a.id)}</b></p><p>${esc(a.description || '')}</p>`, art: 'crown', sound: 'unlock' });

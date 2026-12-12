@@ -16,7 +16,7 @@ import { C, useBundle, lesson, chapter } from './content.js';
 import * as Cl from './cloud.js';
 import { S, me } from './cloud.js';
 import { opened, nextUp, dueCards, HEXA, doubtChat } from './learn.js';
-import { PASS } from './models.js';
+import { PASS, pathSteps } from './models.js';
 
 const NATIVE = !!window.Capacitor?.isNativePlatform?.();
 const Plugins = window.Capacitor?.Plugins || {};
@@ -228,13 +228,32 @@ function tabsBar(on) {
   });
   return t;
 }
+// The roadmap's stops: each step of a lesson opens its own screen (class, quiz, flashcards, task); the chapter
+// challenge ends the chapter.
+const STEP = {
+  class: { route: s => `/class/${s.lesson}`, label: s => lesson(s.lesson).title, locked: 'Pass the quiz before this lesson (60%) to open it.' },
+  quiz: { route: s => `/quiz/lesson/${s.lesson}`, label: () => 'Quiz', icon: 'check', locked: 'Watch the class first.' },
+  cards: { route: s => `/cards/${s.lesson}`, label: () => 'Flashcards', icon: 'cards', locked: 'Pass the quiz first (60%).' },
+  task: { route: s => `/assign/${s.lesson}`, label: () => 'Hands-on task', icon: 'hand', locked: 'Pass the quiz first (60%).' },
+  challenge: { route: s => `/quiz/boss/${s.chapter}`, label: () => 'Chapter challenge', icon: 'crown', locked: 'Finish every lesson quiz in this chapter first.' }
+};
+// the first open stop across the whole path (where the bee stands, and where "Continue" goes)
+const firstOpenStep = (open, lessonId) => {
+  for (const ch of C.chapters) {
+    if (lessonId && !ch.sections.some(x => x.id === lessonId)) continue;
+    const st = pathSteps(ch, { lessons: S.lessons, chapters: S.chapters }, open).filter(x => !lessonId || x.lesson === lessonId).find(x => x.state === 'open');
+    if (st) return st;
+  }
+  return null;
+};
+
 route('/home', () => {
   if (me.role !== 'student') return go(me.role === 'guardian' ? '/parent' : '/welcome', { replace: true });
   startMusic();
   const s = screen('home');
   s.append(topStats());
   const scroller = el('div', 'path-scroll'); s.append(scroller, tabsBar('/home'));
-  const { current, rec, open } = nextUp();
+  const { rec, open } = nextUp();
   const sb0 = seasonBanner(); if (sb0) scroller.append(sb0);
   // next-best card
   const r0 = rec[0];
@@ -243,7 +262,7 @@ route('/home', () => {
     const label = r0.kind === 'recall' ? 'Review cards' : r0.kind === 'practice' ? 'Practise' : 'Continue';
     const sub = r0.kind === 'lesson' ? lesson(r0.lesson).title : r0.why;
     card.innerHTML = `${px(r0.kind === 'recall' ? 'brain' : r0.kind === 'practice' ? 'bulb' : 'play', 34)}<span><small>${esc(label)}</small><b>${esc(sub)}</b></span>`;
-    card.onclick = () => go(r0.kind === 'recall' ? '/recall' : r0.kind === 'practice' ? `/quiz/practice/${r0.concept}` : `/lesson/${r0.lesson}`);
+    card.onclick = () => { const st = r0.kind === 'lesson' && firstOpenStep(open, r0.lesson); go(r0.kind === 'recall' ? '/recall' : r0.kind === 'practice' ? `/quiz/practice/${r0.concept}` : st ? STEP[st.type].route(st) : `/class/${r0.lesson}`); };
     scroller.append(card);
   }
   const termSel = +(sessionStorage.getItem('eb.term') || (open.terms.has(2) ? 2 : 1));
@@ -251,26 +270,26 @@ route('/home', () => {
   C.terms.forEach(t => { const b = el('button', t.id === termSel ? 'on' : '', esc(t.n) + (open.terms.has(t.id) ? '' : ' ' + px('lock', 16))); b.onclick = () => { sessionStorage.setItem('eb.term', t.id); render(); }; seg.append(b); });
   scroller.append(seg);
   const term = C.terms.find(t => t.id === termSel);
-  let idx = 0;
+  let idx = 0, beeSet = false;
   for (const chId of term.chapters) {
     const ch = chapter(chId), chOpen = open.chapters.has(chId);
     const head = el('div', 'unit' + (chOpen ? '' : ' locked'), `${artHTML(ch.art, 40, { animate: false })}<div><small>Chapter ${ch.no}</small><b>${esc(ch.n)}</b></div>`);
     scroller.append(head);
     const path = el('div', 'path');
-    ch.sections.forEach(sct => {
-      const lp = S.lessons[sct.id] || {}, isOpen = open.lessons.has(sct.id), done = (lp.best ?? 0) >= PASS;
-      const n = el('button', 'node' + (done ? ' done' : isOpen ? ' open' : ' locked') + (sct.id === current ? ' current' : ''));
-      n.style.setProperty('--x', [0, 1, 0, -1][idx++ % 4]);
-      n.innerHTML = `<span class="disc">${isOpen ? artHTML(sct.art || ch.art, 34, { animate: false }) : px('lock', 34)}</span><span class="nlabel">${esc(sct.title)}${lp.stars ? `<em>${'★'.repeat(lp.stars)}</em>` : ''}</span>`;
-      n.setAttribute('aria-label', `${sct.title}${isOpen ? '' : ', locked'}`);
-      n.onclick = () => { if (!isOpen) { sfx('lock'); n.classList.add('shake'); setTimeout(() => n.classList.remove('shake'), 400); return toast('Pass the lesson before this one (60%) to open it.'); } go(`/lesson/${sct.id}`); };
-      if (sct.id === current) { const b = el('div', 'node-bee'); n.append(b); avatar(b, S.student?.bee || 'pip', S.student?.equipped || {}, { tap: false }); }
+    for (const st of pathSteps(ch, { lessons: S.lessons, chapters: S.chapters }, open)) {
+      const D = STEP[st.type], isOpen = st.state !== 'locked', done = st.state === 'done', here = st.current && !beeSet;
+      const sct = st.lesson && lesson(st.lesson), lp = (st.lesson && S.lessons[st.lesson]) || {};
+      const n = el('button', `node step-${st.type}` + (st.type === 'challenge' ? ' boss' : '') + (done ? ' done' : isOpen ? ' open' : ' locked') + (here ? ' current' : ''));
+      n.style.setProperty('--x', st.type === 'challenge' ? 0 : [0, 1, 0, -1][idx++ % 4]);
+      const icon = !isOpen ? px('lock', 34) : st.type === 'class' ? artHTML(sct.art || ch.art, 34, { animate: false }) : px(D.icon, 34);
+      const stars = st.type === 'quiz' && lp.stars ? `<em>${'★'.repeat(lp.stars)}</em>` : '';
+      n.innerHTML = `<span class="disc">${icon}</span><span class="nlabel">${esc(D.label(st))}${stars}</span>`;
+      n.setAttribute('aria-label', `${D.label(st)}${st.type === 'class' ? ' class' : ''}${done ? ', done' : isOpen ? '' : ', locked'}`);
+      n.onclick = () => { if (!isOpen) { sfx('lock'); n.classList.add('shake'); setTimeout(() => n.classList.remove('shake'), 400); return toast(D.locked); } go(D.route(st)); };
+      if (here) { beeSet = true; const b = el('div', 'node-bee'); n.append(b); avatar(b, S.student?.bee || 'pip', S.student?.equipped || {}, { tap: false }); }
       path.append(n);
-    });
-    const boss = el('button', 'node boss' + (open.boss.has(chId) ? ' open' : ' locked') + ((S.chapters[chId]?.boss_best ?? 0) >= PASS ? ' done' : ''), `<span class="disc">${px(open.boss.has(chId) ? 'crown' : 'lock', 34)}</span><span class="nlabel">Chapter challenge</span>`);
-    boss.style.setProperty('--x', 0);
-    boss.onclick = () => open.boss.has(chId) ? go(`/quiz/boss/${chId}`) : (sfx('lock'), toast('Pass all lessons in this chapter first.'));
-    path.append(boss); scroller.append(path);
+    }
+    scroller.append(path);
   }
   const tt = el('button', 'term-test' + (open.termTest.has(term.id) ? '' : ' locked'), `${px(open.termTest.has(term.id) ? 'star' : 'lock', 30)}<b>${esc(term.n)} test</b><small>${open.termTest.has(term.id) ? 'Mixed questions from every chapter' : 'Pass every chapter challenge to unlock'}</small>`);
   tt.onclick = () => open.termTest.has(term.id) ? go(`/quiz/term/${term.id}`) : sfx('lock');

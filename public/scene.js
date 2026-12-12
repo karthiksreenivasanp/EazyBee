@@ -15,12 +15,27 @@ const fast = () => mix.reduced;
 const dur = ms => (fast() ? 1 : ms);
 const PART = { vapor: ['#FFFFFF', -1, 0], rain: ['#5BC0EB', 1, 0], spark: ['#FFE07A', 0, 0], dots: ['#8A63D2', 0, 0], bubbles: ['#9FE0FF', -1, 0], wind: ['#DDEEFF', 0, 1], heat: ['#F28C28', -1, 0], husk: ['#B07A45', 1, 0], drip: ['#3E8EDE', 1, 0], settle: ['#6B4423', 1, 0], pull: ['#E5484D', 0, 0] };
 
+// Cinematic classes (reference principles: a full-bleed world, a camera that holds still and repositions in short eased
+// moves to keep the action in frame, drifting ambient life and soft light). Ambient life and light by backdrop:
+const AMB = { sky: 'pollen', farm: 'pollen', forest: 'pollen', pond: 'pollen', desert: 'sand', class: 'dust', lab: 'dust', kitchen: 'dust', night: 'fireflies', space: 'twinkle' };
+const LIGHT = { pollen: 'sun', sand: 'sun', dust: 'shaft', fireflies: 'night', twinkle: 'night' };
+const ZOOM = 2.4, MIN_W = 64, MIN_H = 40;     // the camera never comes closer than a 64 × 40 window of the board
+
 export class Scene {
-  constructor(host, story) {
-    this.story = story; this.host = host; this.actors = {}; this.alive = true; this.loops = [];
+  constructor(host, story, { camera = false } = {}) {
+    this.story = story; this.host = host; this.actors = {}; this.alive = true; this.loops = []; this.camera = camera;
     host.innerHTML = '';
-    this.stage = document.createElement('div'); this.stage.className = `stage bg-${story.bg || 'sky'}`;
-    this.stage.innerHTML = '<i class="st-deco"></i><svg class="st-svg" viewBox="0 0 160 100" preserveAspectRatio="xMidYMid meet"></svg><div class="st-cap" aria-live="polite"></div>';
+    this.stage = document.createElement('div'); this.stage.className = `stage bg-${story.bg || 'sky'}` + (camera ? ' cinema' : '');
+    this.stage.innerHTML = '<i class="st-deco"></i><div class="st-world"><svg class="st-svg" viewBox="0 0 160 100" preserveAspectRatio="xMidYMid meet"></svg></div><div class="st-cap" aria-live="polite"></div>';
+    this.world = this.stage.querySelector('.st-world');
+    if (camera) {
+      const kind = AMB[story.bg || 'sky'] || 'pollen', amb = document.createElement('div'), light = document.createElement('i');
+      amb.className = `st-amb amb-${kind}`; amb.setAttribute('aria-hidden', 'true'); light.className = `st-light light-${LIGHT[kind]}`;
+      // fixed per scene so every replay looks the same: positions, drift and timing come from a small seeded sequence
+      let seed = [...(story.bg || 'sky')].reduce((h, c) => h * 31 + c.charCodeAt(0), 7) >>> 0; const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+      amb.innerHTML = Array.from({ length: kind === 'twinkle' ? 16 : 12 }, () => `<i style="left:${(rnd() * 96).toFixed(1)}%;top:${(rnd() * 90).toFixed(1)}%;--dx:${((rnd() - .3) * 70).toFixed(0)}px;--dy:${(kind === 'dust' ? (rnd() - .5) * 40 : -20 - rnd() * 50).toFixed(0)}px;--t:${(6 + rnd() * 7).toFixed(1)}s;--d:${(-rnd() * 10).toFixed(1)}s"></i>`).join('');
+      this.stage.append(light, amb);
+    }
     // pixel backdrop on the 160×100 board; letterbox bands continue its top and bottom rows
     const bg = story.bg || 'sky', edge = edgeColors(bg);
     this.bg = document.createElement('img'); this.bg.className = 'st-bg'; this.bg.alt = ''; this.bg.src = backdropURL(bg);
@@ -31,13 +46,54 @@ export class Scene {
       return l;
     });
     this.bgName = bg;
-    this.stage.prepend(this.bg, ...this.layers); this.stage.style.background = `linear-gradient(${edge.top} 50%, ${edge.bottom} 50%)`;
+    this.world.prepend(this.bg, ...this.layers); this.stage.style.background = `linear-gradient(${edge.top} 50%, ${edge.bottom} 50%)`;
     this.stage.classList.add('st-in');                                    // the scene opens with an iris
     host.append(this.stage);
     this.svg = this.stage.querySelector('.st-svg'); this.cap = this.stage.querySelector('.st-cap');
     const entering = new Set(story.beats.filter(b => b[1] === 'in').map(b => b[2]));
     for (const [id, a] of Object.entries(story.cast)) this.add(id, a, !entering.has(id));
     this.ro = new ResizeObserver(() => this.layout()); this.ro.observe(this.stage);
+    const steps = [...new Set(story.beats.map(b => b[0]))];
+    if (camera) { this.stage.classList.add('cam-cut'); this.frame(this.targets(steps[0] ?? 0)); requestAnimationFrame(() => requestAnimationFrame(() => this.stage.classList.remove('cam-cut'))); }
+  }
+  // Where the action of a step will be: the actors visible after it (moves and scaling included), particle bursts,
+  // arrows and orbits, each as a point with a half-size on the board.
+  targets(step) {
+    const pts = new Map(Object.entries(this.actors).filter(([, a]) => !a.el.classList.contains('hidden')).map(([id, a]) => [id, [{ x: a.x, y: a.y, r: 6 * a.scale }]]));
+    for (const [, op, id, ...r] of this.story.beats.filter(b => b[0] === step)) {
+      const a = this.actors[id];
+      if ((op === 'in' || op === 'tap') && a) pts.set(id, [{ x: a.x, y: a.y, r: 6 * a.scale }]);
+      else if (op === 'move' && a) pts.set(id, [...(pts.get(id) || []), { x: r[0], y: r[1], r: 6 * a.scale }]);
+      else if (op === 'scale' && a) pts.set(id, [{ x: a.x, y: a.y, r: 6 * r[0] }]);
+      else if (op === 'orbit' && a) pts.set(id, [{ x: r[0], y: r[1], r: r[2] + 6 * a.scale }]);
+      else if (op === 'emit') pts.set('emit' + r[0] + r[1], [{ x: r[0], y: r[1], r: 10 }]);
+      else if (op === 'arrow') pts.set('arrow' + id + r[0], [{ x: id, y: r[0], r: 4 }, { x: r[1], y: r[2], r: 4 }]);
+    }
+    return [...pts.values()].flat();
+  }
+  // The camera frames the points: as close as it can (up to ZOOM), centred on them, never showing past the board's
+  // sides where the board is wider than the stage. It holds still between steps and moves in one short eased move.
+  frame(points) {
+    if (!this.camera) return;
+    this.lastFrame = points;
+    const W0 = this.stage.clientWidth, H0 = this.stage.clientHeight, u = this.unit; if (!W0 || !H0 || !u) return;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const p of points) { x0 = Math.min(x0, p.x - p.r); x1 = Math.max(x1, p.x + p.r); y0 = Math.min(y0, p.y - p.r - 4); y1 = Math.max(y1, p.y + p.r + 8); }
+    if (!points.length) { x0 = 0; x1 = W; y0 = 0; y1 = H; }
+    const grow = (a, b, min, lo, hi) => { const m = Math.max(min, b - a), c = Math.min(hi - m / 2, Math.max(lo + m / 2, (a + b) / 2)); return m >= hi - lo ? [lo, hi] : [c - m / 2, c + m / 2]; };
+    [x0, x1] = grow(x0, x1, MIN_W, 0, W); [y0, y1] = grow(y0, y1, MIN_H, 0, H);
+    // the action is framed inside the safe area: clear of the idea tag at the top and the caption at the bottom
+    const cs = getComputedStyle(this.stage), sT = parseFloat(cs.getPropertyValue('--safe-top')) || 0, sB = parseFloat(cs.getPropertyValue('--safe-bottom')) || 0;
+    const Hs = Math.max(H0 * .4, H0 - sT - sB);
+    const s = Math.max(1, Math.min(ZOOM, W0 / ((x1 - x0) * u), Hs / ((y1 - y0) * u)));
+    const cx = this.ox + (x0 + x1) / 2 * u, cy = this.oy + (y0 + y1) / 2 * u;
+    const L = this.ox * s, R = (this.ox + W * u) * s, T = this.oy * s, Bt = (this.oy + H * u) * s;
+    // a board bigger than the stage always covers it; a smaller one always stays inside it
+    const fit = (v, a, b) => Math.min(Math.max(a, b), Math.max(Math.min(a, b), v));
+    const tx = fit(W0 / 2 - cx * s, W0 - R, -L), ty = fit(sT + Hs / 2 - cy * s, H0 - Bt, -T);
+    this.cam = { s, tx, ty };
+    this.world.style.transform = `translate(${tx.toFixed(1)}px,${ty.toFixed(1)}px) scale(${s.toFixed(3)})`;
+    this.stage.style.setProperty('--cam', s.toFixed(3));
   }
   // The story is drawn on a 160×100 board, scaled to fit the stage and centred (letterboxed) when the stage is taller.
   get unit() { return Math.min(this.stage.clientWidth / W, (this.stage.clientHeight || this.stage.clientWidth * H / W) / H); }
@@ -54,7 +110,7 @@ export class Scene {
   add(id, [art, x, y, scale = 3, flip = 0], visible) {
     const el = document.createElement('div'); el.className = 'actor' + (visible ? '' : ' hidden'); el.dataset.id = id;
     el.innerHTML = `<i class="a-shadow" hidden></i><i class="a-line" hidden></i><div class="a-body">${this.art(art, 48, id)}</div><i class="a-ripple" hidden></i>`;
-    this.stage.append(el);
+    this.world.append(el);
     this.actors[id] = { el, art, x, y, scale, flip, rot: 0 };
     this.place(id);
   }
@@ -81,7 +137,7 @@ export class Scene {
     a.el.querySelector('.a-body').style.transform = `scaleX(${a.flip ? -1 : 1}) rotate(${a.rot}deg)`;
     this.where(id);
   }
-  layout() { const u = this.unit, b = { left: this.ox + 'px', top: this.oy + 'px', width: W * u + 'px', height: H * u + 'px' }; for (const l of [this.bg, ...this.layers]) Object.assign(l.style, b); for (const id in this.actors) this.place(id); this.declutter(); }
+  layout() { if (this.lastFrame) { this.stage.classList.add('cam-cut'); requestAnimationFrame(() => this.stage.classList.remove('cam-cut')); } const u = this.unit, b = { left: this.ox + 'px', top: this.oy + 'px', width: W * u + 'px', height: H * u + 'px' }; for (const l of [this.bg, ...this.layers]) Object.assign(l.style, b); if (this.lastFrame) this.frame(this.lastFrame); for (const id in this.actors) this.place(id); this.declutter(); }
   // how each kind of thing arrives: plants grow up out of the ground, things are set down with a little bounce,
   // fliers fly in, swimmers swim in, lights and sky things fade up
   entrance(id) {
@@ -124,7 +180,7 @@ export class Scene {
     for (let i = 0; i < Math.min(14, n); i++) {
       const p = document.createElement('i'); p.className = 'st-p' + (type === 'bubbles' ? ' round' : '');
       p.style.cssText = `left:${this.ox + (x + (Math.random() - .5) * 14) * u}px;top:${this.oy + (y + (Math.random() - .5) * 6) * u}px;background:${color};width:${u * 2}px;height:${u * (type === 'wind' ? 1 : 2)}px`;
-      this.stage.append(p);
+      this.world.append(p);
       const dx = (vx ? vx * 40 : (Math.random() - .5) * (type === 'spark' ? 40 : 12)) * u, dy = (vy ? vy * 26 : (Math.random() - .5) * 30) * u;
       p.animate([{ transform: 'translate(0,0)', opacity: 1 }, { transform: `translate(${dx}px,${dy}px)`, opacity: 0 }], { duration: fast() ? 300 : 900 + Math.random() * 500, delay: fast() ? 0 : i * 70, easing: 'ease-out', fill: 'forwards' }).finished.then(() => p.remove()).catch(() => p.remove());
     }
@@ -190,7 +246,9 @@ export class Scene {
     });
   }
   async playStep(i) {
-    for (const b of this.story.beats.filter(b => b[0] === i)) { if (!this.alive) return; await this.beat(b); }
+    const beats = this.story.beats.filter(b => b[0] === i); if (!beats.length) return;
+    if (this.camera) { this.frame(this.targets(i)); await sleep(dur(350)); }   // the camera starts first, the action follows
+    for (const b of beats) { if (!this.alive) return; await this.beat(b); }
   }
   async playAll() { const steps = [...new Set(this.story.beats.map(b => b[0]))]; for (const s of steps) { await this.playStep(s); await sleep(dur(700)); } }
   destroy() { this.alive = false; this.ro.disconnect(); this.loops.forEach(l => l.cancel()); this.host.innerHTML = ''; }
