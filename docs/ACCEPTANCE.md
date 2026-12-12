@@ -4,6 +4,19 @@ Status words: **Verified** = passed an automated test against the live backend o
 device-tested** = code compiled into the APK but not run on an Android phone (no emulator: the build machine has no
 KVM; no physical device was available); **Not done** / **Blocked** as stated.
 
+## Recommendation baseline, simulated (branch `feat/rec-baseline`, 12 Dec 2026)
+Adds `scripts/sim-learners.mjs` and `test/rec.test.mjs`; no change to app behaviour. Report: `docs/rec-baseline.md`
+(seed 1, 200 simulated students × 30 sessions). All figures are simulated.
+
+| Check | Result |
+|---|---|
+| `npm test` (adds `test/rec.test.mjs`: repeatable runs, valid ranges, practice vs no practice) | 72/72 pass |
+| Same seed run twice | identical metrics (pick time excluded) |
+| Seeds 1, 2, 3 | Brier 0.179 / 0.177 / 0.180; repeats 67.5 % / 65.6 % / 67.9 % |
+
+Findings for the next learning task: 67.5 % of practice items repeat an earlier round, because practice passes no `recent`
+set to `pickItems`; `predict` is over-confident at the top (0.94 predicted vs 0.86 correct, the largest bin).
+
 ## Living stage: things in their place, moving like themselves (branch `feat/hd-art-sound`, 7 Dec 2026)
 Replaces the extra moving layer (wisps, birds, motes) with motion that belongs to each scene. Screenshots and a
 16 s preview of real lessons: `docs/screenshots/hd-art/stage-environments-*.png`, `living-stage.mp4`.

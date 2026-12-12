@@ -59,6 +59,10 @@ pauses, and never moves without sound. Music is ducked to 25 % while the mentor 
 * **Next best activity:** ≥ 5 cards due → Recall; else weakest studied concept (< 0.5), routed to an unmastered
   prerequisite first using the knowledge graph (127 edges); else continue the path.
 * **Placement check:** 6 adaptive questions (nearest difficulty to current θ); sets θ for difficulty only, unlocks nothing.
+* **Simulated baseline:** `scripts/sim-learners.mjs` runs these models on synthetic students with known true knowledge
+  and reports calibration, mastery gain per practice item, coverage, variety, repeats and pick time
+  (`docs/rec-baseline.md`). A change to item choice or the learner model ships only if it beats this baseline there.
+  The numbers are simulated, not learning outcomes.
 * **Measuring effectiveness:** every answer stores the model's prediction (`p_pred`); the grown-up report shows the
   Brier score (calibration) once there are ≥ 10 answers. A simulated-learner test (clearly labelled) found no
   measurable gain of 75 %-targeting over random order in that simple simulation, so no effectiveness claim is made
