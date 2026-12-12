@@ -4,6 +4,22 @@ Status words: **Verified** = passed an automated test against the live backend o
 device-tested** = code compiled into the APK but not run on an Android phone (no emulator: the build machine has no
 KVM; no physical device was available); **Not done** / **Blocked** as stated.
 
+## Lives never block learning (branch `feat/lives-never-block`, 12 Dec 2026)
+Decision (requirement R14: no punitive mechanics, core learning always open). Before, at 0 lives:
+- the server refused graded answers;
+- the app stopped a test mid-way;
+- a practice round won a life back only once per 4 hours (the Pots window).
+
+Now a test always runs to the end and counts for mastery and unlocking. At 0 lives, correct answers earn no Pots until a
+life comes back.
+
+| Check | Result |
+|---|---|
+| `test/sql.test.mjs` (new): all migrations applied to a local PostgreSQL 16 with Supabase stand-ins; `submit_attempts` called as a student | Before the fix: the zero-lives answer was refused (`no lives`). After: 4/4 pass |
+| `npm test` | all pass |
+| App bundle builds; every module passes `node --check` | pass |
+| Browser suites, live database | not run: no service key in this session. The migration applies on the next approved backend deploy |
+
 ## Recommendation baseline, simulated (branch `feat/rec-baseline`, 12 Dec 2026)
 Adds `scripts/sim-learners.mjs` and `test/rec.test.mjs`; no change to app behaviour. Report: `docs/rec-baseline.md`
 (seed 1, 200 simulated students × 30 sessions). All figures are simulated.

@@ -236,17 +236,22 @@ function buildQuiz(kind, ref) {
   }
   return [];
 }
-const outOfLives = async () => {
+// Lives never block learning: at zero lives a test still counts for progress; only Pots wait for a life.
+const heartsNote = () => {
   const next = S.student?.lives_at ? Math.max(0, 30 - Math.floor((Date.now() - new Date(S.student.lives_at)) / 60e3)) : 30;
-  const v = await modal({ title: 'Out of lives', art: 'honey', html: `<p>A new life arrives in about <b>${next} min</b>.</p><p>Or earn one now: finish a practice round or review 3 Recall cards.</p>`, buttons: [{ label: 'Practice', value: 'p', cls: 'leaf' }, { label: 'Recall', value: 'r', cls: 'sky' }, { label: 'Store', value: 's' }] });
-  go(v === 'p' ? '/quiz/practice/auto' : v === 'r' ? '/recall' : v === 's' ? '/store' : '/home');
+  return `<p>Your answers still count for your progress. Pots wait until a life comes back: one in about <b>${next} min</b>, or one after a practice round or 3 Recall cards.</p>`;
+};
+const outOfLives = async () => {
+  const v = await modal({ title: 'Out of lives', art: 'honey', html: heartsNote(), buttons: [{ label: 'Start the test', value: 't', cls: 'honey' }, { label: 'Practise first', value: 'p', cls: 'leaf' }] });
+  if (v === 't') return true;
+  go('/quiz/practice/auto'); return false;
 };
 route('/quiz/:kind/:ref', async (kind, ref) => {
   const gone = leaving();
   if (!KIND[kind]) return go('/home');
   const [mode, sKind] = KIND[kind];
   const graded = ['quiz', 'boss', 'term'].includes(mode);
-  if (graded && (S.student?.lives ?? 5) <= 0) return outOfLives();
+  if (graded && (S.student?.lives ?? 5) <= 0 && !(await outOfLives())) return;
   let ids = kind === 'placement' ? [] : buildQuiz(kind, ref);
   if (!ids) { toast('That test is still locked.'); return go('/home'); }
   if (kind !== 'placement' && !ids.length) { toast('Nothing to practise yet. Start a lesson first!'); return go('/home'); }
@@ -262,7 +267,7 @@ route('/quiz/:kind/:ref', async (kind, ref) => {
   showLives();
   const sid = uuid(); let freeHints = C.bundle.rules?.freeHintsPerQuiz ?? 2, n = 0, total = 0, got = 0;
   const answers = [], used = new Set();
-  let theta = 0; const maxN = kind === 'placement' ? 6 : ids.length;
+  let theta = 0, heartsTold = false; const maxN = kind === 'placement' ? 6 : ids.length;
   const nextId = () => {
     if (kind !== 'placement') return ids[n];
     const pool = C.bundle.items.filter(i => i.kind === 'check' && C.terms[0].chapters.includes(i.ch)).map(i => ({ ...i, difficulty: C.difficulty[i.id] ?? 0 }));
@@ -297,7 +302,7 @@ route('/quiz/:kind/:ref', async (kind, ref) => {
     req.then(r => { const x = r?.results?.[0]; if (x?.error === 'no lives' && S.student) S.student.lives = 0; showLives(); });
     await new Promise(r => (checkB.onclick = r));
     ui.destroy?.(); n++;
-    if (graded && (S.student?.lives ?? 1) <= 0 && n < maxN) { await modal({ title: 'No lives left', html: '<p>This test stops here. Your answers are saved.</p>', art: 'honey' }); return outOfLives(); }
+    if (graded && (S.student?.lives ?? 1) <= 0 && n < maxN && !heartsTold) { heartsTold = true; toast('Out of lives. Keep going: your answers still count. Pots wait for a life.'); }
   }
   bar.firstChild.style.width = '100%';
   const score = total ? got / total : 0;

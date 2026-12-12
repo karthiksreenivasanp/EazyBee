@@ -215,7 +215,7 @@ function topStats() {
   const me1 = el('button', 'me-chip'); me1.setAttribute('aria-label', 'My bee'); me1.onclick = () => go('/me');
   avatar(me1, st.bee || 'pip', st.equipped || {}, { tap: false });
   const pots = stat('honey', st.pots ?? 0, 'Pots', 'pots'), lives = stat('heart', st.lives ?? 5, 'Lives', 'lives'), streak = stat('flame', st.streak ?? 0, 'Day streak', 'streak');
-  pots.classList.add('tap'); pots.onclick = () => go('/store'); lives.onclick = () => toast(`${st.lives ?? 5} of 5 lives. A new life every 30 minutes, or finish a practice round.`);
+  pots.classList.add('tap'); pots.onclick = () => go('/store'); lives.onclick = () => toast(`${st.lives ?? 5} of 5 lives. At 0 your answers still count, but Pots wait. A new life every 30 minutes, or finish a practice round.`);
   bar.append(me1, pots, lives, streak);
   return bar;
 }

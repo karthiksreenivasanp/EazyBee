@@ -13,7 +13,12 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      - name: Unit tests (content, learning models)
+      - name: Local PostgreSQL for the server-rule tests
+        run: |
+          sudo systemctl start postgresql.service
+          sudo -u postgres psql -qc "alter user postgres password 'eb-ci'"
+      - name: Unit tests (content, learning models, server rules on local PostgreSQL)
+        env: { EB_PG: '-h localhost -U postgres', PGPASSWORD: eb-ci }
         run: npm test
       - name: Syntax check of app modules
         run: for f in public/*.js; do node --input-type=module --check < "$f" || { echo "syntax error in $f"; exit 1; }; done
