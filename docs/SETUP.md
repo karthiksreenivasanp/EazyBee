@@ -14,6 +14,8 @@ JDK 21, Android SDK (`ANDROID_HOME`), ffmpeg.
 5. Storage buckets `releases` and `tts` are created by the migrations (public read).
 6. Knowledge base (AI grounding, server-only): put the NCERT *Curiosity* chapter texts in `kb/fecu101.txt … fecu112.txt`
    (download the chapter PDFs from ncert.nic.in, convert with `pdftotext`). They are **not** committed (copyright).
+   Without a local copy: Actions → *Maintenance* → Run workflow, then approve it in `production`. It downloads the
+   chapter PDFs on the runner (`scripts/fetch-kb.sh`), reloads the passages and can delete named test accounts.
 7. Content: `SUPABASE_URL=… SUPABASE_SECRET_KEY=… node scripts/seed-content.mjs 1`
 8. Narration audio (needs the Sarvam key): `node scripts/pregen-v2.mjs` (uploads to the `tts` bucket).
 
