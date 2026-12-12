@@ -204,13 +204,14 @@ button.chip:active { transform: translateY(var(--apx)); filter: none; }
 .cls-panel.line-done::after { visibility: visible; }
 .class-ctl { gap: var(--s2); }
 .cbtn { min-height: 64px; border: var(--fw) solid transparent; border-image: var(--f-btn) 3 fill / var(--fw) stretch; border-radius: 0; box-shadow: none; background: none; filter: var(--drop); font-size: .75rem; font-weight: 900; gap: 2px; }
-.cbtn:nth-child(4) { border-image-source: var(--f-sky); background: none; }
+.cbtn.ask { border-image-source: var(--f-sky); background: none; }
+.cbtn.on { border-image-source: var(--f-honey); background: none; }
 .cbtn:active { transform: translateY(var(--apx)); filter: none; }
 .cbtn svg { width: 24px; height: 24px; }
 /* story stage labels and speech */
 .a-label, .a-say, .st-cap { border: var(--fw-s) solid transparent; border-image: var(--f-chip) 3 fill / var(--fw-s) stretch; border-radius: 0; background: none; }
 .st-cap.ask { border-image-source: var(--f-honeychip); }
-.mode-story .cls-story .st-cap { right: 21%; }  /* stop short of the student's corner slot */
+/* the story's title caption sits at the top centre, clear of the student's corner (style.css, cinematic class) */
 .a-level { border-radius: 0; }
 
 /* ---------- story backdrops (drawn by tiles.js, placed by scene.js) ---------- */
@@ -342,3 +343,8 @@ button.chip:active { transform: translateY(var(--apx)); filter: none; }
 .st-stars img { animation-duration: 2.6s !important; }
 @keyframes lyA { 0% { opacity: 1; } 50% { opacity: 0; } }
 @keyframes lyB { 0% { opacity: 0; } 50% { opacity: 1; } }
+
+/* cinematic class: no frame round the world; the caption is a dark pixel box, the transcript a dialogue box */
+.scr.class .cls-stage { border: 0; border-image: none; }
+.cls-stage .cls-panel { border: 3px solid #1A120A; border-image: none; border-radius: 0; background: rgba(26, 18, 10, .86); box-shadow: inset 0 0 0 2px rgba(255, 241, 168, .22); }
+.cls-stage .cls-panel.full, .cls-stage .cls-panel.checking { border: var(--fw) solid transparent; border-image: var(--f-dlg) 3 fill / var(--fw) stretch; background: none; box-shadow: none; }

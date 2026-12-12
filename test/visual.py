@@ -77,13 +77,18 @@ async def student_flow(br, vw, vh, tag, font=None):
     await pg.goto(URL + '#/lesson/c1s1'); await pg.wait_for_selector('.hub .step'); await visit(pg, f'{tag}-hub')
     if font: c = await clipped(pg); check(f'{tag}: hub has no clipped elements', not c, str(c))
     if tag == 'std':
-        # classroom: dialogue-frame transcript, framed stage, stepped hexagons, ▼ once a line has finished
+        # classroom: full-bleed world, caption over it, "Text" opens the dialogue-frame transcript, stepped hexagons, ▼ once a line has finished
         await pg.click('.step:nth-child(1)'); await pg.wait_for_selector('.cls-stage'); await pg.wait_for_timeout(600); await shot(pg, 'std-class')
-        c = await pg.evaluate("""() => { const st = getComputedStyle(document.documentElement), panel = document.querySelector('.cls-panel'), stage = document.querySelector('.cls-stage');
-          const ring = getComputedStyle(document.querySelector('.cls-slot'), '::before').clipPath;
-          return { dlg: getComputedStyle(panel).borderImageSource === st.getPropertyValue('--f-dlg').trim(), stage: getComputedStyle(stage).borderImageSource === st.getPropertyValue('--f-btn').trim(),
-                   radius: getComputedStyle(stage).borderTopLeftRadius, points: (ring.match(/%/g) || []).length / 2 }; }""")
-        check('class: transcript uses the dialogue frame', c['dlg'], str(c)); check('class: stage uses the button frame, square corners', c['stage'] and c['radius'] == '0px', str(c))
+        c = await pg.evaluate("""async () => { const st = getComputedStyle(document.documentElement), panel = document.querySelector('.cls-panel'), stage = document.querySelector('.cls-stage');
+          const ring = getComputedStyle(document.querySelector('.cls-slot'), '::before').clipPath, r = stage.getBoundingClientRect(), p = panel.getBoundingClientRect();
+          const out = { bleed: Math.round(r.left) <= 0 && Math.round(r.right) >= innerWidth, frameless: getComputedStyle(stage).borderImageSource === 'none',
+                        caption: p.left >= r.left && p.right <= r.right && p.bottom <= r.bottom && p.top > r.top + r.height / 2, points: (ring.match(/%/g) || []).length / 2 };
+          [...document.querySelectorAll('.cbtn')].find(b => b.textContent.includes('Text')).click(); await new Promise(f => setTimeout(f, 300));
+          out.dlg = getComputedStyle(panel).borderImageSource === st.getPropertyValue('--f-dlg').trim();
+          [...document.querySelectorAll('.cbtn')].find(b => b.textContent.includes('Text')).click(); return out; }""")
+        check('class: the world fills the width, no frame round it', c['bleed'] and c['frameless'], str(c))
+        check('class: the spoken line is a caption over the bottom of the scene', c['caption'], str(c))
+        check('class: "Text" opens the transcript in the dialogue frame', c['dlg'], str(c))
         check('class: avatar rings are stepped hexagons', c['points'] >= 12, str(c))
         cs = await pg.evaluate("async () => [(await import('./audio.js')).currentSong(), location.hash]")
         check('music: the classroom plays its calm song', cs[0] == 'class', str(cs))
@@ -101,15 +106,15 @@ async def student_flow(br, vw, vh, tag, font=None):
           return { overlap: a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top, cap: [a.left, a.right, a.top, a.bottom].map(Math.round), kid: [b.left, b.right, b.top, b.bottom].map(Math.round) }; }""")
         await shot(pg, 'std-class-story')
         check("class: the story caption leaves the student's corner free", not cap['overlap'], str(cap))
-        # quick check inside a full transcript: the transcript keeps its height above the question, and no ▼ while answering
-        q = await pg.evaluate("""async () => { const pn = document.querySelector('.cls-panel'), sub = pn.querySelector('.subtitle');
+        # quick check: the current line stays above the question, nothing overlaps
+        q = await pg.evaluate("""async () => { const pn = document.querySelector('.cls-panel'), sub = pn.querySelector('.subtitle'); pn.classList.add('checking');
           sub.innerHTML = ['Idea 1: What science is.', 'Science is a way of thinking, observing and doing things.', 'Quick check!'].map((t, i, a) => `<p class="${i === a.length - 1 ? 'now' : ''}">${t}</p>`).join('');
           const box = document.createElement('div'); box.className = 'class-check';
           box.innerHTML = '<div class="qtype">Choose one</div><p class="qtext">Where can we find science?</p><div class="opts"><button class="opt">Everywhere around us</button><button class="opt">Only in a laboratory</button></div>';
           pn.append(box); await new Promise(f => setTimeout(f, 500));  // let the current line's slide-in finish
           const s = sub.getBoundingClientRect(), b = box.getBoundingClientRect(), last = sub.lastElementChild.getBoundingClientRect();
-          const r = { subH: Math.round(s.height), lastBottom: Math.round(last.bottom), boxTop: Math.round(b.top) }; box.remove(); return r; }""")
-        check('class: quick check sits below the transcript, nothing overlaps', q['subH'] > 40 and q['lastBottom'] <= q['boxTop'], str(q))
+          const r = { subH: Math.round(s.height), lastBottom: Math.round(last.bottom), boxTop: Math.round(b.top) }; box.remove(); pn.classList.remove('checking'); return r; }""")
+        check('class: quick check sits below the current line, nothing overlaps', q['subH'] > 16 and q['lastBottom'] <= q['boxTop'], str(q))
         await pg.goto(URL + '#/home'); await pg.wait_for_selector('.home .node')
     for route, sel in [('/store', '.shop-card'), ('/me', '.me-top'), ('/recall', '.flash, .empty')]:
         await pg.goto(URL + '#' + route); await pg.wait_for_selector(sel); await pg.wait_for_timeout(400); await visit(pg, f'{tag}-{route[1:]}')
