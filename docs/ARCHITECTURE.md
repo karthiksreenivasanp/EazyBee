@@ -52,13 +52,19 @@ pauses, and never moves without sound. Music is ducked to 25 % while the mentor 
 * **Mastery (BKT)** per concept, server-side: slip 0.1, learn 0.15, prior 0.2; guess depends on question type
   (+0.3 if a hint was used, +0.1 for answers under 1.2 s).
 * **Ability and difficulty (Elo-style Rasch):** P = σ(θ − b); steps shrink with answer counts.
-* **Prediction for item choice:** p = σ(logit(P_BKT) + 0.5(θ − b)); practice picks items with p closest to 0.75.
+* **Prediction for item choice:** p = σ(logit(P_BKT) + 0.5(θ − b)); practice picks items with p closest to 0.75,
+  serving items from the student's last 3 practice rounds only when the pool has too few others (kept per student on
+  the device; `practicePool` and `pickItems` in `public/models.js`).
 * **Spaced repetition (FSRS-5, default weights)** for Recall cards, target retention 90 %, interval cap 180 days.
 * **Unlocks (mastery, never Pots):** lessons in order at ≥ 60 %; chapter challenge after all its lessons; next chapter
   after the challenge ≥ 60 %; Term 2 after the Term 1 test ≥ 60 %.
 * **Next best activity:** ≥ 5 cards due → Recall; else weakest studied concept (< 0.5), routed to an unmastered
   prerequisite first using the knowledge graph (127 edges); else continue the path.
 * **Placement check:** 6 adaptive questions (nearest difficulty to current θ); sets θ for difficulty only, unlocks nothing.
+* **Simulated baseline:** `scripts/sim-learners.mjs` runs these models on synthetic students with known true knowledge
+  and reports calibration, mastery gain per practice item, coverage, variety, repeats and pick time
+  (`docs/rec-baseline.md`). A change to item choice or the learner model ships only if it beats this baseline there.
+  The numbers are simulated, not learning outcomes.
 * **Measuring effectiveness:** every answer stores the model's prediction (`p_pred`); the grown-up report shows the
   Brier score (calibration) once there are ≥ 10 answers. A simulated-learner test (clearly labelled) found no
   measurable gain of 75 %-targeting over random order in that simple simulation, so no effectiveness claim is made
