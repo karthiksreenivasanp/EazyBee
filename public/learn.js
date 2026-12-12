@@ -145,8 +145,8 @@ route('/class/:id', async id => {
   if (!alive) return;
   confetti(); sfx('levelup'); haptic('heavy');
   await speak('Class done! Now try the lesson quiz.');
-  const nx = await modal({ title: 'Class complete!', html: `<p>You learned ${N} ideas.${r?.earned ? ` +${r.earned} Pots` : ''}</p>`, bee: HEXA, buttons: [{ label: 'Start quiz', value: 'quiz', cls: 'honey' }, { label: 'Lesson page', value: 'hub' }] });
-  go(nx === 'quiz' ? `/quiz/lesson/${id}` : `/lesson/${id}`);
+  const nx = await modal({ title: 'Class complete!', html: `<p>You learned ${N} ideas.${r?.earned ? ` +${r.earned} Pots` : ''}</p>`, bee: HEXA, buttons: [{ label: 'Start quiz', value: 'quiz', cls: 'honey' }, { label: 'Back to map', value: 'map' }] });
+  go(nx === 'quiz' ? `/quiz/lesson/${id}` : '/home');
 });
 
 // Streams an AI answer into a bubble and speaks it sentence by sentence in the detected language.
@@ -326,8 +326,8 @@ export async function results({ kind, ref, score, stars, earned, achievements, o
   else if (!pass && kind !== 'practice') s.append(el('p', 'note', `You need ${Math.round(PASS * 100)}% to move on. Try the class again or practise.`));
   if (pass && kind !== 'practice') { confetti(); sfx('levelup'); haptic('heavy'); }
   const row = el('div', 'res-btns');
-  const again = el('button', 'btn', px('replay', 20) + 'Try again'); again.onclick = () => go(`/quiz/${kind}/${ref}`);
-  const home = el('button', 'btn honey', 'Continue'); home.onclick = () => go(kind === 'lesson' ? `/lesson/${ref}` : '/home');
+  const again = el('button', 'btn', px('replay', 20) + 'Try again'); again.onclick = () => go(kind === 'cards' ? `/cards/${ref}` : kind === 'recall' ? '/recall' : `/quiz/${kind}/${ref}`);
+  const home = el('button', 'btn honey', 'Continue'); home.onclick = () => go('/home');
   if (kind !== 'placement') row.append(again); row.append(home); s.append(row);
   const at = location.hash;
   for (const a of achievements) if (location.hash === at && s.isConnected) await modal({ title: 'Achievement!', html: `<p><b>${esc(a.name || a.id)}</b></p><p>${esc(a.description || '')}</p>`, art: 'crown', sound: 'unlock' });

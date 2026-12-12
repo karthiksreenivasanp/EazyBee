@@ -72,7 +72,9 @@ async def student_flow(br, vw, vh, tag, font=None):
     await pg.click('.res-btns .btn.honey'); await pg.wait_for_selector('.home .path .node'); await pg.wait_for_timeout(500); await visit(pg, f'{tag}-home')
     if font: c = await clipped(pg); check(f'{tag}: home has no clipped elements', not c, str(c))
     if font: u = await unscaled(pg); check(f'{tag}: home text follows the Text size setting', not u, str(u))
-    await pg.click('.node.current'); await pg.wait_for_selector('.hub .step'); await visit(pg, f'{tag}-hub')
+    # roadmap: the bee's stop is the first lesson's class, and tapping it opens the class itself
+    await pg.click('.node.current'); await pg.wait_for_selector('.cls-stage'); check(f'{tag}: the current stop opens its class', '#/class/c1s1' in pg.url, pg.url)
+    await pg.goto(URL + '#/lesson/c1s1'); await pg.wait_for_selector('.hub .step'); await visit(pg, f'{tag}-hub')
     if font: c = await clipped(pg); check(f'{tag}: hub has no clipped elements', not c, str(c))
     if tag == 'std':
         # classroom: dialogue-frame transcript, framed stage, stepped hexagons, ▼ once a line has finished

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bktUpdate, guessOf, eloUpdate, predict, fsrs, retrievability, intervalDays, FSRS_W, unlocks, recommend, pickItems, placementTheta, sigmoid, practicePool } from '../public/models.js';
+import { bktUpdate, guessOf, eloUpdate, predict, fsrs, retrievability, intervalDays, FSRS_W, unlocks, recommend, pickItems, placementTheta, sigmoid, practicePool, pathSteps } from '../public/models.js';
 import { terms, chapters, CONCEPTS } from '../content/index.mjs';
 
 test('BKT moves mastery the right way and matches the server formula', () => {
@@ -114,4 +114,29 @@ test('a practice pool holds quiz and check items of open lessons; a concept roun
   const open = new Set(['L0', 'L1']), ids = pool => pool.map(i => i.id).sort();
   assert.deepEqual(ids(practicePool(items, { open, concepts, target: 'auto' })), ['a1', 'a2', 'p1', 'q1']);
   assert.deepEqual(ids(practicePool(items, { open, concepts, target: 'a' })), ['a1', 'a2', 'q1']);
+});
+
+test('roadmap: every step of a lesson is its own stop, in order, ending with the chapter challenge', () => {
+  const ch1 = chapters[0], [s1, s2] = ch1.sections;
+  const steps = p => pathSteps(ch1, p, unlocks(content, p));
+  const kinds = steps({}).map(x => x.type + ':' + (x.lesson || x.chapter));
+  assert.deepEqual(kinds, [...ch1.sections.flatMap(s => [`class:${s.id}`, `quiz:${s.id}`, `cards:${s.id}`, ...(s.assign ? [`task:${s.id}`] : [])]), `challenge:${ch1.id}`]);
+  const st = (p, type, les) => steps(p).find(x => x.type === type && (x.lesson || x.chapter) === les).state;
+  // a new student: only the first class is open; the quiz waits for the class
+  assert.equal(st({}, 'class', s1.id), 'open'); assert.equal(st({}, 'quiz', s1.id), 'locked');
+  assert.equal(st({}, 'cards', s1.id), 'locked'); assert.equal(st({}, 'class', s2.id), 'locked'); assert.equal(st({}, 'challenge', ch1.id), 'locked');
+  const afterClass = { lessons: { [s1.id]: { class_done: true, best: 0 } } };
+  assert.equal(st(afterClass, 'class', s1.id), 'done'); assert.equal(st(afterClass, 'quiz', s1.id), 'open');
+  // someone who already tried the quiz before this change keeps it open without the class
+  assert.equal(st({ lessons: { [s1.id]: { best: 0.4 } } }, 'quiz', s1.id), 'open');
+  // passing the quiz opens flashcards, the task and the next lesson's class (the next lesson never waits for cards or task)
+  const passed = { lessons: { [s1.id]: { class_done: true, best: 0.8 } } };
+  assert.equal(st(passed, 'quiz', s1.id), 'done'); assert.equal(st(passed, 'cards', s1.id), 'open'); assert.equal(st(passed, 'class', s2.id), 'open');
+  if (s1.assign) assert.equal(st(passed, 'task', s1.id), 'open');
+  assert.equal(st({ lessons: { [s1.id]: { class_done: true, best: 0.8, cards_done: true, assign_best: 0.7 } } }, 'cards', s1.id), 'done');
+  // the bee stands on the first open stop
+  assert.deepEqual(steps(passed).filter(x => x.current).map(x => x.type + ':' + x.lesson), [`cards:${s1.id}`]);
+  assert.equal(steps({}).filter(x => x.current).length, 1);
+  const all = { lessons: Object.fromEntries(ch1.sections.map(s => [s.id, { class_done: true, best: 1, cards_done: true, assign_best: 1 }])), chapters: { [ch1.id]: { boss_best: 0.9 } } };
+  assert.ok(steps(all).every(x => x.state === 'done') && !steps(all).some(x => x.current));
 });
