@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EazyBee for Android</title>
+<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#FFC83D">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE warm, playful, trustworthy for parents. IDEA a honey-jar shop counter: one big jar label = the download.
+   PICTURE a pixel bee hovering over the QR code on a hive tile. COLOUR honey #FFC83D field, ink brown #3B2316, leaf accent #4CC26A.
+   TYPE Pixelify Sans for headings, Nunito for text. LAYOUT honey band with download + QR, then steps, verify, grown-ups, updates. */
+:root{color-scheme:light dark;--bg:light-dark(#FFF8E8,#1E1409);--ink:light-dark(#3B2316,#FFF1D6);--card:light-dark(#FFFFFF,#2B1D0E);--honey:#FFC83D;--line:light-dark(#3B2316,#E8C98A);--mute:light-dark(#7A6A52,#C9B48C);--leaf:#4CC26A}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:'Pixelify Sans',Nunito,sans-serif;line-height:1.05;text-wrap:balance;margin:0}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.wrap{max-width:1100px;margin:0 auto}
+code{overflow-wrap:anywhere;font-size:13px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.hero{background:var(--honey);color:#3B2316;border-bottom:4px solid #3B2316}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(20px,4vw,56px);align-items:center}
+.hero h1{font-size:clamp(36px,6vw,52px)}.hero p{font-size:17px;max-width:34em;margin:.6em 0 1.2em}
+.dl{display:inline-flex;align-items:center;gap:12px;background:#3B2316;color:#FFF1D6;font:700 20px 'Pixelify Sans',sans-serif;padding:14px 22px;border-radius:10px;text-decoration:none;box-shadow:0 6px 0 #1E1409;min-height:52px}
+.dl:active{transform:translateY(4px);box-shadow:0 2px 0 #1E1409}.dl:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.meta{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:16px;font-weight:800;font-size:14px}.meta span{white-space:nowrap}
+.tile{position:relative;background:#FFE07A;border:4px solid #3B2316;border-radius:18px;padding:22px;box-shadow:0 8px 0 #3B2316;display:grid;place-items:center;gap:10px}
+.qrbox{width:min(260px,100%);aspect-ratio:1;background:#fff;border-radius:8px;border:3px solid #3B2316;padding:6px}.qrbox svg{width:100%;height:100%;display:block}.meta .gh{color:#3B2316;font-weight:800}
+.tile small{font-weight:800}
+.bee{position:absolute;width:72px;top:-30px;right:-14px;animation:hover 2.6s ease-in-out infinite;image-rendering:pixelated}
+@keyframes hover{50%{transform:translateY(-10px) rotate(-4deg)}}
+@media(max-width:600px){.hero .wrap{grid-template-columns:1fr}.bee{width:64px;top:-36px;right:-6px}}
+</style>
+<section class="band hero"><div class="wrap">
+ <div><h1>EazyBee for Android</h1>
+  <p>Class 6 Science with Prof. Hexa: a pixel story for every idea, quick quizzes, Recall flashcards, hands-on drag-and-drop tasks and a bee to dress up. Grown-ups can follow progress with the Student ID.</p>
+  <a class="dl" id="dl" href="https://github.com/karthiksreenivasanp/eazybee/releases/latest">&#11015; Download <span id="vname">EazyBee</span></a>
+  <div class="meta"><span>Android 7.0 or newer</span><span id="size"></span><span id="released"></span><a class="gh" href="https://github.com/karthiksreenivasanp/eazybee/releases">All versions</a></div></div>
+ <div class="tile">
+  <svg class="bee" viewBox="0 0 12 12" aria-hidden="true" shape-rendering="crispEdges"><g fill="#3B2316"><rect x="3" y="0" width="1" height="2"/><rect x="8" y="0" width="1" height="2"/></g><rect x="1" y="3" width="3" height="3" fill="#CFEFFF"/><rect x="8" y="3" width="3" height="3" fill="#CFEFFF"/><rect x="3" y="2" width="6" height="8" fill="#FFC531"/><rect x="3" y="6" width="6" height="1" fill="#3B2316"/><rect x="3" y="8" width="6" height="1" fill="#3B2316"/><rect x="4" y="4" width="1" height="1" fill="#3B2316"/><rect x="7" y="4" width="1" height="1" fill="#3B2316"/><rect x="5" y="5" width="2" height="1" fill="#E5484D"/></svg>
+  <div id="qr" class="qrbox" role="img" aria-label="QR code for the latest EazyBee download"></div>
+  <small>Scan with the phone's camera to download</small></div>
+</div></section>
+<style>
+.steps h2,.cols h2{font-size:clamp(26px,3.4vw,34px);margin-bottom:18px}
+ol.st{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px;counter-reset:s}
+ol.st li{background:var(--card);border:3px solid var(--line);border-radius:14px;padding:16px 16px 16px 60px;position:relative;counter-increment:s}
+ol.st li::before{content:counter(s);position:absolute;left:14px;top:14px;width:34px;height:34px;border-radius:50%;background:var(--honey);color:#3B2316;border:3px solid #3B2316;display:grid;place-items:center;font:700 18px 'Pixelify Sans',sans-serif}
+ol.st b{display:block;font-size:17px}
+.note{margin-top:16px;background:var(--card);border:3px dashed var(--line);border-radius:14px;padding:14px 16px}
+</style>
+<section class="band steps"><div class="wrap">
+ <h2>Install in four steps</h2>
+ <ol class="st">
+  <li><b>Download</b>Tap the button above (or scan the code). Your browser may warn that the file can harm your phone; EazyBee is not in the Play Store, so this warning is normal.</li>
+  <li><b>Allow this once</b>Android asks to allow installs from your browser or Files app. Turn on <em>Allow from this source</em>, then go back.</li>
+  <li><b>Install</b>Open the downloaded file and tap <em>Install</em>. Android always asks you to confirm.</li>
+  <li><b>Sign in</b>Students tap <em>I'm a student</em> and make their bee. Grown-ups tap <em>I'm a grown-up</em>.</li>
+ </ol>
+ <p class="note"><b>Had EazyBee 1.1?</b> Uninstall it first (one time only). Version 1.1 was signed with a test key, so Android will not update it in place. Progress in 1.1 was stored only on the phone and does not move to 2.0, which keeps progress in the student's cloud account from now on.</p>
+</div></section>
+<style>
+.cols .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px}
+.card{background:var(--card);border:3px solid var(--line);border-radius:14px;padding:18px}
+.card h2{font-size:24px!important;margin-bottom:10px!important}
+.card p{margin:.4em 0}.k{display:block;background:light-dark(#FFF1A8,#3A2A12);border-radius:8px;padding:8px 10px;margin:6px 0 10px;font-family:ui-monospace,Menlo,monospace}
+.copy{font:800 14px Nunito,sans-serif;background:var(--honey);color:#3B2316;border:2px solid #3B2316;border-radius:8px;padding:8px 12px;cursor:pointer;min-height:44px}
+.copy:focus-visible{outline:3px solid var(--leaf);outline-offset:2px}
+footer{color:var(--mute);font-size:14px;border-top:3px solid var(--line)}
+</style>
+<section class="band cols"><div class="wrap">
+ <div class="card"><h2>Check the file is genuine</h2>
+  <p>SHA-256 of the latest APK:</p><code class="k" id="sha">loading…</code>
+  <p>Signing certificate (SHA-256), shown by <em>apksigner verify --print-certs</em>:</p><code class="k" id="cert">efa2cfaa57bee576022c59affdea0fe036328eb48c8fca6105ed73683fb4d263</code>
+  <button class="copy" type="button" data-t="sha">Copy file hash</button></div>
+ <div class="card"><h2>Updates</h2>
+  <p>The app checks for a newer version when it opens (and in <em>Me → Check for app update</em>). It downloads the update, checks its SHA-256 and that it is signed by the same EazyBee key, then opens the Android installer.</p>
+  <p id="notes"></p><p>Android asks you to confirm every update; nothing installs silently. New lessons can also arrive without an app update.</p></div>
+ <div class="card"><h2>For grown-ups</h2>
+  <p>On the child's phone: <em>Me → Link a grown-up</em> shows the Student ID and a 6-digit code that works for 15 minutes.</p>
+  <p>On your phone: <em>I'm a grown-up → Add a child</em>, enter both. You can then see lessons passed, understanding of each idea, doubts asked and recent activity.</p>
+  <p>EazyBee keeps only the child's first name, chosen bee, interests and learning progress. There are no ads.</p></div>
+</div></section>
+<footer class="band"><div class="wrap"><span id="fver">EazyBee</span> · package in.eazybee.app · Content: CBSE Class 6 Science (NCERT <em>Curiosity</em>), 12 chapters.</div></footer>
+<script src="config.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script>{
+ const C = window.EAZYBEE || {}, $ = id => document.getElementById(id);
+ const fmt = b => (b / 1e6).toFixed(1) + ' MB';
+ const fill = r => {
+  $('dl').href = r.apk_url; $('vname').textContent = 'EazyBee ' + r.version_name; $('size').textContent = fmt(r.size_bytes);
+  $('released').textContent = 'Released ' + new Date(r.published_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  $('sha').textContent = r.sha256; $('notes').textContent = r.notes ? 'New in ' + r.version_name + ': ' + r.notes : ''; $('fver').textContent = 'EazyBee ' + r.version_name;
+  try { const q = qrcode(0, 'M'); q.addData(r.apk_url); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch (e) { $('qr').textContent = 'Use the Download button'; }
+ };
+ if (C.supabaseUrl && C.supabaseKey) fetch(C.supabaseUrl + '/rest/v1/app_releases?select=version_name,version_code,apk_url,sha256,size_bytes,notes,published_at&active=eq.true&order=version_code.desc&limit=1', { headers: { apikey: C.supabaseKey } })
+  .then(r => r.json()).then(rows => rows && rows[0] ? fill(rows[0]) : null).catch(() => { $('sha').textContent = 'Could not load the latest release. Use All versions.'; });
+ document.querySelectorAll('.copy').forEach(b => b.addEventListener('click', async () => {
+  const t = document.getElementById(b.dataset.t).textContent;
+  try { await navigator.clipboard.writeText(t); b.textContent = 'Copied'; } catch (e) { b.textContent = 'Select and copy the text above'; }
+  setTimeout(() => { b.textContent = 'Copy file hash'; }, 2000);
+ }));
+}</script>
+</body></html>
