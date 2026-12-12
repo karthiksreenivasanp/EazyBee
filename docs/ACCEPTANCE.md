@@ -14,6 +14,16 @@ Adds `scripts/sim-learners.mjs` and `test/rec.test.mjs`; no change to app behavi
 | Same seed run twice | identical metrics (pick time excluded) |
 | Seeds 1, 2, 3 | Brier 0.179 / 0.177 / 0.180; repeats 67.5 % / 65.6 % / 67.9 % |
 
+Then, on the same branch: practice remembers each student's last 3 rounds and serves unseen items first
+(`pickItems` `recent`, `practicePool` shared by the app and the harness). Simulated, seed 1:
+- gain per practice item 0.033 → 0.042;
+- coverage 69 % → 77 %;
+- repeats within 3 rounds 63 % → 49 %;
+- ECE 0.046 → 0.044, Brier 0.179 → 0.184.
+
+Widening small pools with prerequisite and related concepts did not beat it and was not shipped. `npm test` passes
+75/75 and the app bundle builds. The browser suites were not run (no service key to delete the accounts they create).
+
 Findings for the next learning task: 67.5 % of practice items repeat an earlier round, because practice passes no `recent`
 set to `pickItems`; `predict` is over-confident at the top (0.94 predicted vs 0.86 correct, the largest bin).
 

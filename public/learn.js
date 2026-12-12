@@ -11,7 +11,7 @@ import { Scene } from './scene.js';
 import { render as renderQ } from './questions.js';
 import { C, lesson, chapter, concept, itemRef, qtypeOf, conceptList, ideaLine, rememberLine } from './content.js';
 import { S, me, uuid, submitAttempts, finishSession, rpc, saveMemory, mentorChat, checkSpoken, resolveDoubts } from './cloud.js';
-import { bktUpdate, guessOf, fsrs, predict, pickItems, recommend, unlocks, placementNext, placementTheta, PASS } from './models.js';
+import { bktUpdate, guessOf, fsrs, predict, pickItems, recommend, unlocks, placementNext, placementTheta, PASS, RECENT_ROUNDS, practicePool } from './models.js';
 
 export const HEXA = 'hexa';
 const online = () => navigator.onLine !== false;
@@ -227,10 +227,12 @@ function buildQuiz(kind, ref) {
   if (kind === 'boss') { if (!o.boss.has(ref)) return null; return chapter(ref).boss.map((_, i) => `${ref}.b${i}`); }
   if (kind === 'term') { const t = C.terms.find(x => x.id === +ref); if (!t || !o.termTest.has(t.id)) return null; return shuffle(t.chapters.flatMap(c => shuffle(chapter(c).boss.map((_, i) => `${c}.b${i}`)).slice(0, 2))); }
   if (kind === 'practice') {
-    const open = [...o.lessons];
-    let pool = C.bundle.items.filter(i => open.includes(i.sec) && (i.kind === 'quiz' || i.kind === 'check'));
-    if (ref !== 'auto') { const k = concept(ref); pool = pool.filter(i => i.concept === ref || i.sec === k?.lesson); }
-    return pickItems(pool.map(i => ({ ...i, difficulty: C.difficulty[i.id] ?? 0 })), { mastery: S.mastery, theta: S.student?.theta ?? 0, n: 6 }).map(i => i.id);
+    const pool = practicePool(C.bundle.items, { open: o.lessons, concepts: conceptList(), target: ref });
+    // the last few rounds on this device, per student, so the same questions do not come back round after round
+    const key = `eb.recent.${S.student?.id || 'me'}`, rounds = (() => { try { return JSON.parse(localStorage.getItem(key) || '[]'); } catch { return []; } })();
+    const ids = pickItems(pool.map(i => ({ ...i, difficulty: C.difficulty[i.id] ?? 0 })), { mastery: S.mastery, theta: S.student?.theta ?? 0, n: 6, recent: new Set(rounds.flat()) }).map(i => i.id);
+    try { localStorage.setItem(key, JSON.stringify([...rounds, ids].slice(-RECENT_ROUNDS))); } catch { }
+    return ids;
   }
   return [];
 }

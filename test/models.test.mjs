@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bktUpdate, guessOf, eloUpdate, predict, fsrs, retrievability, intervalDays, FSRS_W, unlocks, recommend, pickItems, placementTheta, sigmoid } from '../public/models.js';
+import { bktUpdate, guessOf, eloUpdate, predict, fsrs, retrievability, intervalDays, FSRS_W, unlocks, recommend, pickItems, placementTheta, sigmoid, practicePool } from '../public/models.js';
 import { terms, chapters, CONCEPTS } from '../content/index.mjs';
 
 test('BKT moves mastery the right way and matches the server formula', () => {
@@ -96,4 +96,22 @@ test('simulation: questions needed to reach mastery (simulated learners, measure
   // Honest measurement: in this simple simulated learner, targeting the 75% zone gives no clear gain over random order.
   // Both use BKT to stop practising mastered concepts. Real effectiveness is measured on real data (calibration in child_report).
   assert.ok(targeted < 400 && random < 400);
+});
+
+test('practice prefers items the student has not just seen, and still fills a round from a small pool', () => {
+  const items = Array.from({ length: 8 }, (_, k) => ({ id: 'i' + k, concept: 'c', qtype: 'mcq', difficulty: 0 }));
+  const recent = new Set(['i0', 'i1', 'i2', 'i3', 'i4']);
+  const picked = pickItems(items, { mastery: {}, n: 6, recent }).map(i => i.id);
+  assert.equal(picked.length, 6, 'a round is never short because items were seen recently');
+  for (const id of ['i5', 'i6', 'i7']) assert.ok(picked.includes(id), `unseen ${id} comes first`);
+  assert.deepEqual(picked.slice(0, 3).sort(), ['i5', 'i6', 'i7']);
+});
+
+test('a practice pool holds quiz and check items of open lessons; a concept round keeps to the concept and its lesson', () => {
+  const concepts = [{ id: 'a', lesson: 'L1', pre: ['p'] }, { id: 'p', lesson: 'L0', pre: [] }, { id: 'x', lesson: 'L9', pre: [] }];
+  const mk = (id, concept, sec, kind = 'quiz') => ({ id, concept, sec, kind, qtype: 'mcq' });
+  const items = [mk('a1', 'a', 'L1'), mk('a2', 'a', 'L1', 'check'), mk('p1', 'p', 'L0'), mk('x1', 'x', 'L9'), mk('c1', 'a', 'L1', 'card'), mk('q1', 'r', 'L1')];
+  const open = new Set(['L0', 'L1']), ids = pool => pool.map(i => i.id).sort();
+  assert.deepEqual(ids(practicePool(items, { open, concepts, target: 'auto' })), ['a1', 'a2', 'p1', 'q1']);
+  assert.deepEqual(ids(practicePool(items, { open, concepts, target: 'a' })), ['a1', 'a2', 'q1']);
 });

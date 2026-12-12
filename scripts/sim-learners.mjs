@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { useBundle, C } from '../public/content.js';
-import { BKT, GUESS, bktUpdate, guessOf, predict, pickItems, recommend, unlocks, eloUpdate, sigmoid, PASS } from '../public/models.js';
+import { BKT, GUESS, bktUpdate, guessOf, predict, pickItems, practicePool, recommend, unlocks, eloUpdate, sigmoid, PASS, RECENT_ROUNDS } from '../public/models.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BUNDLE = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/data/content.json'), 'utf8'));
@@ -40,7 +40,8 @@ const itemsByLesson = kind => { const m = new Map(); for (const i of BUNDLE.item
 const quizOf = itemsByLesson('quiz');
 const bossOf = new Map(BUNDLE.chapters.map(ch => [ch.id, BUNDLE.items.filter(i => i.kind === 'boss' && i.ch === ch.id)]));
 
-export function simulate({ seed = 1, students = 200, sessions = 30, policy = 'baseline' } = {}) {
+// recentRounds: how many earlier practice rounds count as recent (public/learn.js keeps RECENT_ROUNDS of them)
+export function simulate({ seed = 1, students = 200, sessions = 30, policy = 'baseline', recentRounds = RECENT_ROUNDS } = {}) {
   const R = rng(seed);
   // the world: true difficulty and learning rate per concept, true difficulty per item
   const cDiff = new Map(concepts.map(k => [k.id, WORLD.conceptDifficultySd * normal(R)]));
@@ -51,11 +52,11 @@ export function simulate({ seed = 1, students = 200, sessions = 30, policy = 'ba
   const pop = Array.from({ length: students }, () => {
     const ability = normal(R), speed = uni(R, WORLD.learnerSpeed);
     const known = new Map(concepts.map(k => [k.id, R() < sigmoid(ability - cDiff.get(k.id) - WORLD.startOffset)]));
-    return { speed, known, start: mean([...known.values()].map(Number)), mastery: {}, theta: 0, thetaN: 0, progress: { lessons: {}, chapters: {}, terms: {} }, seen: new Set(), practiced: new Set() };
+    return { speed, known, start: mean([...known.values()].map(Number)), mastery: {}, theta: 0, thetaN: 0, progress: { lessons: {}, chapters: {}, terms: {} }, seen: new Set(), practiced: new Set(), rounds: [] };
   });
 
   const preds = [], sets = [], pickMs = [];
-  let practiceItems = 0, practiceGains = 0, repeats = 0;
+  let practiceItems = 0, practiceGains = 0, repeats = 0, recentRepeats = 0;
 
   const prereqKnown = (st, c) => conceptById.get(c).pre.every(p => !conceptById.has(p) || st.known.get(p));
   const answer = (st, item, fromPractice) => {
@@ -98,11 +99,14 @@ export function simulate({ seed = 1, students = 200, sessions = 30, policy = 'ba
     const cur = lessonsInOrder.find(l => open2.lessons.has(l.id) && (st.progress.lessons[l.id]?.best ?? 0) < PASS)?.id || null;
     const rec = recommend({ concepts, mastery: st.mastery, memory: [], open: open2, current: cur });
     const target = rec.find(r => r.kind === 'practice')?.concept || 'auto';
-    let pool = BUNDLE.items.filter(i => open2.lessons.has(i.sec) && (i.kind === 'quiz' || i.kind === 'check'));
-    if (target !== 'auto') { const k = conceptById.get(target); pool = pool.filter(i => i.concept === target || i.sec === k?.lesson); }
+    const pool = practicePool(BUNDLE.items, { open: open2.lessons, concepts, target });
     if (!pool.length) continue;
     const t0 = performance.now();
-    const picked = pickItems(pool.map(i => ({ ...i, difficulty: b.get(i.id) ?? 0 })), { mastery: st.mastery, theta: st.theta, n: 6 });
+    const recent = new Set(recentRounds ? st.rounds.slice(-recentRounds).flat() : []);
+    const picked = pickItems(pool.map(i => ({ ...i, difficulty: b.get(i.id) ?? 0 })), { mastery: st.mastery, theta: st.theta, n: 6, recent });
+    const last3 = new Set(st.rounds.slice(-3).flat());   // measured over the same 3-round window whatever the policy
+    recentRepeats += picked.filter(i => last3.has(i.id)).length;
+    st.rounds.push(picked.map(i => i.id));
     pickMs.push(performance.now() - t0);
     sets.push({ types: new Set(picked.map(i => i.qtype)).size, concepts: new Set(picked.map(i => i.concept)).size });
     for (const i of picked) { practiceItems++; if (st.seen.has(i.id)) repeats++; st.seen.add(i.id); st.practiced.add(i.concept); answer(st, i, true); }
@@ -116,7 +120,7 @@ export function simulate({ seed = 1, students = 200, sessions = 30, policy = 'ba
   const coverage = mean(pop.map(st => { const open = unlocks(BUNDLE, st.progress); const opened = concepts.filter(k => open.lessons.has(k.lesson)); return opened.length ? opened.filter(k => st.practiced.has(k.id)).length / opened.length : 0; }));
 
   return {
-    simulated: true, policy, seed, students, sessions,
+    simulated: true, policy, seed, students, sessions, recentRounds,
     attempts: preds.length, practiceItems,
     brier: round(brier), ece: round(ece),
     startMastery: round(mean(pop.map(st => st.start))),
@@ -125,25 +129,33 @@ export function simulate({ seed = 1, students = 200, sessions = 30, policy = 'ba
     coverage: round(coverage),
     typesPerSet: round(mean(sets.map(s => s.types)), 2), conceptsPerSet: round(mean(sets.map(s => s.concepts)), 2),
     repeatShare: round(practiceItems ? repeats / practiceItems : 0),
+    recentRepeatShare: round(practiceItems ? recentRepeats / practiceItems : 0),
     lessonsPassed: round(mean(pop.map(st => Object.values(st.progress.lessons).filter(l => l.best >= PASS).length)), 2),
     calibrationBins: bins.map(([ps, os, n], k) => ({ bin: `${k / 10}-${(k + 1) / 10}`, n, predicted: n ? round(ps / n, 3) : null, observed: n ? round(os / n, 3) : null })),
     latency: { picks: pickMs.length, medianMs: round(quantile(pickMs, 0.5), 3), p95Ms: round(quantile(pickMs, 0.95), 3) }
   };
 }
 
-export function report(base, none) {
+export function report(base, none, prev) {
   const pct = x => (x * 100).toFixed(1) + '%';
+  const m = r => ({
+    brier: r.brier.toFixed(4), ece: r.ece.toFixed(4), gain: r.gainPerPracticeItem.toFixed(4), mastery: `${pct(r.startMastery)} → ${pct(r.finalMastery)}`,
+    coverage: pct(r.coverage), types: r.typesPerSet.toFixed(2), concepts: r.conceptsPerSet.toFixed(2), repeats: pct(r.repeatShare),
+    recent: pct(r.recentRepeatShare), lessons: r.lessonsPassed.toFixed(2), time: `${r.latency.medianMs} / ${r.latency.p95Ms} ms`
+  });
+  const a = m(base), p = m(prev);
   const rows = [
-    ['Brier score of `predict` (lower is better)', base.brier.toFixed(4), 'Mean squared gap between predicted and actual correctness'],
-    ['ECE, 10 bins (lower is better)', base.ece.toFixed(4), 'Average gap between predicted and observed success per bin'],
-    ['Mastery gain per practice item', base.gainPerPracticeItem.toFixed(4), 'Unknown concepts that became known per practice item served'],
-    ['True mastery at start → after', `${pct(base.startMastery)} → ${pct(base.finalMastery)}`, `Without practice rounds: ${pct(none.finalMastery)}`],
-    ['Coverage of opened concepts', pct(base.coverage), 'Opened concepts practised at least once'],
-    ['Question types per 6-item set', base.typesPerSet.toFixed(2), 'Distinct question types'],
-    ['Concepts per 6-item set', base.conceptsPerSet.toFixed(2), 'Distinct concepts'],
-    ['Repeated practice items', pct(base.repeatShare), 'Served again after an earlier round (the app passes no `recent` set)'],
-    ['Lessons passed per student', base.lessonsPassed.toFixed(2), `Out of ${lessonsInOrder.length}`],
-    ['Time per pick (median / p95)', `${base.latency.medianMs} / ${base.latency.p95Ms} ms`, 'Node on the build machine; varies by run']
+    ['Brier score of `predict` (lower is better)', a.brier, p.brier, 'Mean squared gap between predicted and actual correctness'],
+    ['ECE, 10 bins (lower is better)', a.ece, p.ece, 'Average gap between predicted and observed success per bin'],
+    ['Mastery gain per practice item', a.gain, p.gain, 'Unknown concepts that became known per practice item served'],
+    ['True mastery at start → after', a.mastery, p.mastery, `Without practice rounds: ${pct(none.finalMastery)}`],
+    ['Coverage of opened concepts', a.coverage, p.coverage, 'Opened concepts practised at least once'],
+    ['Question types per 6-item set', a.types, p.types, 'Distinct question types'],
+    ['Concepts per 6-item set', a.concepts, p.concepts, 'Distinct concepts'],
+    ['Repeated practice items', a.repeats, p.repeats, 'Served again after any earlier round'],
+    ['Repeats from the last 3 rounds', a.recent, p.recent, 'Served again within 3 rounds of the last time'],
+    ['Lessons passed per student', a.lessons, p.lessons, `Out of ${lessonsInOrder.length}`],
+    ['Time per pick (median / p95)', a.time, p.time, 'Node on the build machine; varies by run']
   ];
   return `# Recommendation baseline (simulated)
 
@@ -151,8 +163,19 @@ All numbers below are **simulated**. They come from \`scripts/sim-learners.mjs\`
 
 Run: \`node scripts/sim-learners.mjs --seed ${base.seed} --students ${base.students} --sessions ${base.sessions} --report docs/rec-baseline.md\`. Code: \`public/models.js\` as of this commit. ${base.attempts} attempts in total, ${base.practiceItems} of them in practice rounds.
 
-| Metric | Baseline | What it means |
+The current engine keeps the items of the last ${base.recentRounds} practice rounds and serves other items first. The middle column is the same code with that memory turned off, which is the original baseline.
+
+## Changes tried
+
+| Change | Result (seed 1; seeds 2 and 3 agree) | Shipped |
 | --- | --- | --- |
+| Remember the last 3 practice rounds and serve unseen items first | Gain per practice item 0.033 → 0.042, coverage 69% → 77%, ECE 0.046 → 0.044. Brier rose 0.179 → 0.184, because less-practised items are harder to predict | Yes |
+| Widen a small concept pool with prerequisite and related concepts | On top of the memory: gain 0.042 → 0.041 and slightly lower final mastery. On its own: below the baseline | No |
+
+Repeats stay near half because a concept round draws only from that concept and its lesson, usually 6–8 items. More items per concept (requirement R06) is what lowers them further.
+
+| Metric | Current engine | Without recent-item memory | What it means |
+| --- | --- | --- | --- |
 ${rows.map(r => `| ${r.join(' | ')} |`).join('\n')}
 
 ## Calibration by bin
@@ -181,5 +204,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const base = simulate(opts);
   console.log(JSON.stringify(base, null, 1));
   const out = arg('report', null);
-  if (out) { fs.writeFileSync(path.join(ROOT, out), report(base, simulate({ ...opts, policy: 'nopractice' }))); console.error('wrote ' + out); }
+  if (out) { fs.writeFileSync(path.join(ROOT, out), report(base, simulate({ ...opts, policy: 'nopractice' }), simulate({ ...opts, recentRounds: 0 }))); console.error('wrote ' + out); }
 }

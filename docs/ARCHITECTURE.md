@@ -52,7 +52,9 @@ pauses, and never moves without sound. Music is ducked to 25 % while the mentor 
 * **Mastery (BKT)** per concept, server-side: slip 0.1, learn 0.15, prior 0.2; guess depends on question type
   (+0.3 if a hint was used, +0.1 for answers under 1.2 s).
 * **Ability and difficulty (Elo-style Rasch):** P = σ(θ − b); steps shrink with answer counts.
-* **Prediction for item choice:** p = σ(logit(P_BKT) + 0.5(θ − b)); practice picks items with p closest to 0.75.
+* **Prediction for item choice:** p = σ(logit(P_BKT) + 0.5(θ − b)); practice picks items with p closest to 0.75,
+  serving items from the student's last 3 practice rounds only when the pool has too few others (kept per student on
+  the device; `practicePool` and `pickItems` in `public/models.js`).
 * **Spaced repetition (FSRS-5, default weights)** for Recall cards, target retention 90 %, interval cap 180 days.
 * **Unlocks (mastery, never Pots):** lessons in order at ≥ 60 %; chapter challenge after all its lessons; next chapter
   after the challenge ≥ 60 %; Term 2 after the Term 1 test ≥ 60 %.

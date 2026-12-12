@@ -13,7 +13,7 @@ test('the same seed gives the same results', () => {
 
 test('every metric is in its valid range', () => {
   const r = simulate(small);
-  for (const k of ['brier', 'ece', 'coverage', 'repeatShare', 'finalMastery', 'startMastery']) assert.ok(r[k] >= 0 && r[k] <= 1, `${k}=${r[k]}`);
+  for (const k of ['brier', 'ece', 'coverage', 'repeatShare', 'recentRepeatShare', 'finalMastery', 'startMastery']) assert.ok(r[k] >= 0 && r[k] <= 1, `${k}=${r[k]}`);
   assert.ok(r.attempts > 0 && r.practiceItems > 0);
   assert.ok(r.typesPerSet >= 1 && r.typesPerSet <= 6, `typesPerSet=${r.typesPerSet}`);
   assert.ok(r.conceptsPerSet >= 1 && r.conceptsPerSet <= 6, `conceptsPerSet=${r.conceptsPerSet}`);
@@ -26,4 +26,11 @@ test('the harness can tell practice from no practice', () => {
   const base = simulate(small), none = simulate({ ...small, policy: 'nopractice' });
   assert.ok(base.finalMastery > none.finalMastery, `${base.finalMastery} vs ${none.finalMastery}`);
   assert.equal(none.practiceItems, 0);
+});
+
+test('practice rounds remember recent items, so fewer of them repeat (simulated)', () => {
+  const now = simulate(small), before = simulate({ ...small, recentRounds: 0 });
+  assert.ok(now.recentRepeatShare < before.recentRepeatShare * 0.85, `repeats ${now.recentRepeatShare} vs ${before.recentRepeatShare}`);
+  assert.ok(now.gainPerPracticeItem > before.gainPerPracticeItem, `gain ${now.gainPerPracticeItem} vs ${before.gainPerPracticeItem}`);
+  assert.ok(now.ece <= before.ece + 0.01, `calibration ${now.ece} vs ${before.ece}`);
 });

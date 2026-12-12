@@ -101,10 +101,21 @@ export function recommend({ concepts, mastery, memory = [], open, now = Date.now
   if (due.length && due.length < 5) out.push({ kind: 'recall', n: due.length, why: `${due.length} cards to review` });
   return out;
 }
-// Pick practice items near the target success rate (desirable difficulty ≈ 75%).
+// Items for a practice round, built the same way in the app and in scripts/sim-learners.mjs: 'auto' = every quiz and
+// check item of the open lessons; a concept = its own items and its lesson's.
+export function practicePool(items, { open, target = 'auto', concepts = [] }) {
+  const usable = items.filter(i => open.has(i.sec) && (i.kind === 'quiz' || i.kind === 'check'));
+  if (target === 'auto') return usable;
+  const k = concepts.find(c => c.id === target);
+  return usable.filter(i => i.concept === target || i.sec === k?.lesson);
+}
+// Practice remembers the items of this many earlier rounds (public/learn.js) and serves others first.
+export const RECENT_ROUNDS = 3;
+// Pick practice items near the target success rate (desirable difficulty ≈ 75%). Items seen in recent rounds go
+// to the back of the queue: they are used only when the pool has too few others to fill the round.
 export function pickItems(items, { mastery, theta = 0, n = 6, target = 0.75, recent = new Set() }) {
-  const scored = items.filter(i => !recent.has(i.id)).map(i => ({ i, p: predict(mastery[i.concept] ?? BKT.prior, i.qtype, theta, i.difficulty ?? 0) }));
-  scored.sort((a, b) => Math.abs(a.p - target) - Math.abs(b.p - target));
+  const scored = items.map(i => ({ i, seen: recent.has(i.id) ? 1 : 0, p: predict(mastery[i.concept] ?? BKT.prior, i.qtype, theta, i.difficulty ?? 0) }));
+  scored.sort((a, b) => a.seen - b.seen || Math.abs(a.p - target) - Math.abs(b.p - target));
   return scored.slice(0, n).map(s => ({ ...s.i, p_pred: s.p }));
 }
 // Placement: adaptive, picks the next item whose difficulty is closest to the current ability estimate.
