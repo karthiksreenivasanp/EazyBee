@@ -74,7 +74,8 @@ pauses, and never moves without sound. Music is ducked to 25 % while the mentor 
 Pots: +1 per correct checked answer (once per item per day, ≤ 60/day); lesson pass +10, +5 per new star; chapter
 challenge +25; term test +50; assignment +8; practice/Recall/flashcards (≥ 3 answers) +5 once per 4 h and +1 life;
 Bee Dash ≤ 5 per run (needs ≥ 2 s per Pot) and ≤ 20/day. Lives: 5, −1 per wrong answer in graded tests, +1 per
-30 min; at 0 lives graded answers are refused but classes, Recall and practice always stay open. Store items:
+30 min; at 0 lives graded answers still count for mastery and progress (no test is stopped), but they earn no Pots
+until a life comes back (migration `20261212000001_lives_never_block.sql`). Store items:
 hearts, hint packs, streak shields, costumes, Bee Dash themes; purchases are idempotent and cannot overspend.
 
 ## 7. Offline
