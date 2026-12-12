@@ -7,7 +7,8 @@
 set -euo pipefail
 OUT=${1:-kb}; mkdir -p "$OUT"; TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 BASE=https://ncert.nic.in/textbook/pdf; CA=""
-get() { curl -fsSL --retry 3 --retry-delay 5 --max-time 180 ${CA:+--cacert "$CA"} -o "$2" "$1"; }
+# ncert.nic.in sometimes drops a connection mid-download ("unexpected eof"), so every error is retried, with a pause.
+get() { curl -fsSL --retry 6 --retry-delay 10 --retry-all-errors --max-time 180 ${CA:+--cacert "$CA"} -o "$2" "$1"; }
 if ! get "$BASE/fecu101.pdf" "$TMP/fecu101.pdf" 2> "$TMP/err"; then
   if ! grep -qi "issuer certificate" "$TMP/err"; then cat "$TMP/err" >&2; exit 1; fi
   echo "ncert.nic.in sent an incomplete certificate chain; fetching its intermediate certificate"
@@ -20,7 +21,7 @@ if ! get "$BASE/fecu101.pdf" "$TMP/fecu101.pdf" 2> "$TMP/err"; then
   get "$BASE/fecu101.pdf" "$TMP/fecu101.pdf"
 fi
 for n in 01 02 03 04 05 06 07 08 09 10 11 12; do
-  [ -s "$TMP/fecu1$n.pdf" ] || get "$BASE/fecu1$n.pdf" "$TMP/fecu1$n.pdf"
+  [ -s "$TMP/fecu1$n.pdf" ] || { sleep 3; get "$BASE/fecu1$n.pdf" "$TMP/fecu1$n.pdf"; }
   pdftotext -layout "$TMP/fecu1$n.pdf" "$OUT/fecu1$n.txt"
   echo "fecu1$n: $(wc -w < "$OUT/fecu1$n.txt") words"
 done
