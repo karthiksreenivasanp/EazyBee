@@ -17,6 +17,14 @@ import * as Cl from './cloud.js';
 import { S, me } from './cloud.js';
 import { opened, nextUp, dueCards, HEXA, doubtChat } from './learn.js';
 import { PASS } from './models.js';
+// "Chapters 1–6 and 11", "Chapters 2–12" or "All chapters"
+const chapterRange = ids => {
+  const n = ids.map(id => chapter(id).no).sort((a, b) => a - b);
+  if (n.length === C.chapters.length) return 'All chapters';
+  const parts = [];
+  for (let i = 0; i < n.length;) { let j = i; while (j + 1 < n.length && n[j + 1] === n[j] + 1) j++; parts.push(j > i ? `${n[i]}–${n[j]}` : `${n[i]}`); i = j + 1; }
+  return 'Chapters ' + (parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts.at(-1) : parts[0]);
+};
 
 const NATIVE = !!window.Capacitor?.isNativePlatform?.();
 const Plugins = window.Capacitor?.Plugins || {};
@@ -275,6 +283,31 @@ route('/home', () => {
   const tt = el('button', 'term-test' + (open.termTest.has(term.id) ? '' : ' locked'), `${px(open.termTest.has(term.id) ? 'star' : 'lock', 30)}<b>${esc(term.n)} test</b><small>${open.termTest.has(term.id) ? 'Mixed questions from every chapter' : 'Pass every chapter challenge to unlock'}</small>`);
   tt.onclick = () => open.termTest.has(term.id) ? go(`/quiz/term/${term.id}`) : sfx('lock');
   scroller.append(tt);
+  // mock exams: the school's pattern decides which chapters each exam covers
+  const exs = C.bundle?.exams || [], pats = C.bundle?.examPatterns || [];
+  if (exs.length && pats.length) {
+    let pat = S.student?.settings?.exam_pattern || (() => { try { return localStorage.getItem('eb.examPattern'); } catch { return null; } })();
+    if (!pats.some(p => p.id === pat)) pat = pats[pats.length - 1].id;
+    const box = el('div', 'exams', '<div class="exams-head"><b>Mock exams</b><small>Which chapters does your school examine?</small></div>');
+    const ps = el('div', 'seg pattern');
+    pats.forEach(p => {
+      const b = el('button', p.id === pat ? 'on' : '', esc(p.n));
+      b.onclick = () => {
+        try { localStorage.setItem('eb.examPattern', p.id); } catch { }
+        if (S.student) { const settings = { ...(S.student.settings || {}), exam_pattern: p.id }; S.student.settings = settings; Cl.updateProfile({ settings }).catch(() => { }); }
+        render();
+      };
+      ps.append(b);
+    });
+    box.append(ps);
+    for (const e of exs.filter(x => x.pattern === pat)) {
+      const best = S.exams?.[e.id]?.best;
+      const b = el('button', 'term-test exam', `${px('book', 30)}<b>${esc(e.n)} mock exam</b><small>${chapterRange(e.chapters)}${best != null ? ` · best ${Math.round(best * 100)}%` : ''}</small>`);
+      b.onclick = () => go(`/quiz/exam/${e.id}`);
+      box.append(b);
+    }
+    scroller.append(box);
+  }
   requestAnimationFrame(() => s.querySelector('.node.current')?.scrollIntoView({ block: 'center', behavior: mix.reduced ? 'auto' : 'smooth' }));
   // pixel skin: dirt trail behind the stones, redrawn when the screen resizes or the fonts settle
   const trails = () => drawTrails(s); requestAnimationFrame(trails); document.fonts?.ready.then(trails);

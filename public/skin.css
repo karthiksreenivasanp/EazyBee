@@ -125,6 +125,9 @@ button.chip:active { transform: translateY(var(--apx)); filter: none; }
 .ach { padding: var(--s1); opacity: .55; } .ach.got { border-image-source: var(--f-honeychip); opacity: 1; background: none; }
 .term-test { border-image-source: var(--f-plum); color: #FFFDF6; filter: var(--drop); }
 .term-test.locked { border-image: var(--f-win) 3 / var(--fw) stretch; background: #E6DCC2; background-clip: padding-box; color: #6B5E45; }
+.term-test.exam { border-image-source: var(--f-leaf); }
+.exams-head { border: var(--fw) solid transparent; border-radius: 0; background: none; border-image: var(--f-wood) 3 fill / var(--fw) stretch; color: #FFFDF6; }
+.exams-head small { color: #F2DCA6; font-weight: 800; }
 .empty-p { border-image: none; border: var(--apx) dashed #C9B98F; background: var(--paper); }
 .say { padding: var(--s2) var(--s3); }
 

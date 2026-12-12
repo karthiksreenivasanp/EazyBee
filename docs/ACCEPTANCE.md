@@ -4,6 +4,18 @@ Status words: **Verified** = passed an automated test against the live backend o
 device-tested** = code compiled into the APK but not run on an Android phone (no emulator: the build machine has no
 KVM; no physical device was available); **Not done** / **Blocked** as stated.
 
+## Mock exams (branch `feat/mock-exams`, 12 Dec 2026)
+From the exam-pattern report: half-yearly and annual mock exams, with the chapter scope chosen by school pattern
+(Delhi govt schools: Ch 1–6 and 11 / Ch 2–12; KV and other schools: Ch 1–6 / all chapters). Each paper has 23
+questions (37 marks) in paper order. Written answers are not included yet.
+
+| Check | Result |
+|---|---|
+| `test/exam.test.mjs` (new): scopes, every section filled, every chapter in scope asked, nothing outside it, no repeats, server exam ids match the content | Before the code: failed (no `examPaper`). After: 8/8 pass |
+| `test/sql.test.mjs`: exam answers cost no lives and pay no per-answer Pots but count for mastery; < 15 answers refused; unknown exam refused; best kept; 40 Pots once per exam; snapshot lists results | Before the migration: 5 new subtests failed (`sessions_kind_check`). After: 9/9 pass |
+| Browser, 390 × 844, every Supabase call answered by fixtures (no live account): home cards for both patterns, pattern saved to the profile, start screen names unopened chapters, no hint button or lives in the exam, 23 questions answered, results list chapters below 60 % | pass, no page errors |
+| `npm test` with the local database (`EB_PG`) | 94 pass, 0 fail |
+
 ## Lives never block learning (branch `feat/lives-never-block`, 12 Dec 2026)
 Decision (requirement R14: no punitive mechanics, core learning always open). Before, at 0 lives:
 - the server refused graded answers;

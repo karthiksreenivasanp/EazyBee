@@ -60,6 +60,13 @@ pauses, and never moves without sound. Music is ducked to 25 % while the mentor 
   after the challenge ≥ 60 %; Term 2 after the Term 1 test ≥ 60 %.
 * **Next best activity:** ≥ 5 cards due → Recall; else weakest studied concept (< 0.5), routed to an unmastered
   prerequisite first using the knowledge graph (127 edges); else continue the path.
+* **Mock exams:** half-yearly and annual papers for two school patterns (chapter scopes in `content/index.mjs`
+  `exams`): Delhi govt schools (half-yearly Ch 1–6 and 11, annual Ch 2–12) and KV and other schools (half-yearly
+  Ch 1–6, annual all chapters). The student picks the pattern on the home screen (saved in `students.settings`).
+  `examPaper` in `public/models.js` builds 23 questions in paper order (12 × 1 mark, 4 × 2, 3 × 3, 4 case studies,
+  37 marks) from the lesson quizzes and chapter challenges in scope, asking the least-asked chapter next so every
+  chapter appears. Always open; answers count for mastery and ability, cost no lives, and give no hints.
+  Written answers (the papers' 2-, 3- and 5-mark written questions) are not in the app yet.
 * **Placement check:** 6 adaptive questions (nearest difficulty to current θ); sets θ for difficulty only, unlocks nothing.
 * **Simulated baseline:** `scripts/sim-learners.mjs` runs these models on synthetic students with known true knowledge
   and reports calibration, mastery gain per practice item, coverage, variety, repeats and pick time
@@ -72,7 +79,7 @@ pauses, and never moves without sound. Music is ducked to 25 % while the mentor 
 
 ## 6. Game economy (all server-side)
 Pots: +1 per correct checked answer (once per item per day, ≤ 60/day); lesson pass +10, +5 per new star; chapter
-challenge +25; term test +50; assignment +8; practice/Recall/flashcards (≥ 3 answers) +5 once per 4 h and +1 life;
+challenge +25; term test +50; mock exam pass +40 once per exam (≥ 15 answers; best score kept in `exam_checks`); assignment +8; practice/Recall/flashcards (≥ 3 answers) +5 once per 4 h and +1 life;
 Bee Dash ≤ 5 per run (needs ≥ 2 s per Pot) and ≤ 20/day. Lives: 5, −1 per wrong answer in graded tests, +1 per
 30 min; at 0 lives graded answers still count for mastery and progress (no test is stopped), but they earn no Pots
 until a life comes back (migration `20261212000001_lives_never_block.sql`). Store items:

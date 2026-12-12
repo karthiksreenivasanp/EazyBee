@@ -91,13 +91,13 @@ export async function verifyAccount() {
   const { error } = await sb.auth.getUser();
   if (!(error && (error.status === 401 || error.status === 403 || /does not exist|not found/i.test(error.message)))) return false;
   stopRealtime(); await sb.auth.signOut({ scope: 'local' }).catch(() => { }); ls.del('eb.cache'); ls.del('eb.outbox'); outbox = [];
-  Object.assign(S, { student: null, lessons: {}, chapters: {}, terms: {}, mastery: {}, memory: {}, inventory: [], achievements: [] });
+  Object.assign(S, { student: null, lessons: {}, chapters: {}, terms: {}, exams: {}, mastery: {}, memory: {}, inventory: [], achievements: [] });
   me.user = me.role = me.student = me.guardian = null; return true;
 }
 export async function logout() { stopRealtime(); await sb.auth.signOut(); ls.del('eb.cache'); ls.del('eb.outbox'); me.user = me.role = me.student = me.guardian = null; }
 
 // ---------- student state (cached for offline) ----------
-export const S = ls.get('eb.cache', null) || { student: null, lessons: {}, chapters: {}, terms: {}, mastery: {}, memory: {}, inventory: [], achievements: [], updated: 0 };
+export const S = ls.get('eb.cache', null) || { student: null, lessons: {}, chapters: {}, terms: {}, exams: {}, mastery: {}, memory: {}, inventory: [], achievements: [], updated: 0 };
 const saveCache = () => { S.updated = Date.now(); ls.set('eb.cache', S); };
 export async function loadState() {
   if (me.role !== 'student') return S;
@@ -108,6 +108,7 @@ export async function loadState() {
   S.lessons = Object.fromEntries(data.lessons.map(r => [r.lesson_id, r]));
   S.chapters = Object.fromEntries(data.chapters.map(r => [r.chapter_id, r]));
   S.terms = Object.fromEntries(data.terms.map(r => [r.term, r]));
+  S.exams = Object.fromEntries((data.exams || []).map(r => [r.exam, r]));
   S.mastery = data.mastery;
   S.memory = Object.fromEntries(data.memory.map(r => [r.item_id, r]));
   S.inventory = data.inventory; S.achievements = data.achievements;

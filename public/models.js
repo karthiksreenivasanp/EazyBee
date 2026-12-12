@@ -118,6 +118,28 @@ export function pickItems(items, { mastery, theta = 0, n = 6, target = 0.75, rec
   scored.sort((a, b) => a.seen - b.seen || Math.abs(a.p - target) - Math.abs(b.p - target));
   return scored.slice(0, n).map(s => ({ ...s.i, p_pred: s.p }));
 }
+// ---------- mock exams ----------
+// A paper in the order of the school papers' objective parts: 1-mark questions, 2-mark, 3-mark, then case studies
+// (37 marks). Questions come from the lesson quizzes and chapter challenges of the chapters in scope; the chapter asked
+// least so far goes next, so every chapter in scope appears.
+export const EXAM_BLUEPRINT = [{ marks: 1, n: 12 }, { marks: 2, n: 4 }, { marks: 3, n: 3 }, { qtype: 'case', n: 4 }];
+const inSection = (i, b) => (i.kind === 'quiz' || i.kind === 'boss') && (b.qtype ? i.qtype === b.qtype : i.qtype !== 'case' && (i.marks ?? 1) === b.marks);
+export function examPaper(items, chapters, { rng = Math.random } = {}) {
+  const asked = new Map(chapters.map(c => [c, 0])), used = new Set(), out = [];
+  for (const b of EXAM_BLUEPRINT) {
+    const pool = new Map(chapters.map(c => [c, items.filter(i => i.ch === c && inSection(i, b))]));
+    for (let j = 0; j < b.n; j++) {
+      const open = chapters.filter(c => pool.get(c).some(i => !used.has(i.id)));
+      if (!open.length) break;
+      const least = Math.min(...open.map(c => asked.get(c))), cands = open.filter(c => asked.get(c) === least);
+      const c = cands[Math.floor(rng() * cands.length)], left = pool.get(c).filter(i => !used.has(i.id));
+      const q = left[Math.floor(rng() * left.length)];
+      used.add(q.id); asked.set(c, least + 1); out.push(q.id);
+    }
+  }
+  return out;
+}
+
 // Placement: adaptive, picks the next item whose difficulty is closest to the current ability estimate.
 export function placementNext(pool, theta, used) {
   return pool.filter(i => !used.has(i.id)).sort((a, b) => Math.abs((a.difficulty ?? 0) - theta) - Math.abs((b.difficulty ?? 0) - theta))[0] || null;

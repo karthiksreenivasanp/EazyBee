@@ -19,6 +19,21 @@ export const terms = [
   { id: 2, n: 'Term 2', chapters: chapters.filter(c => c.term === 2).map(c => c.id) }
 ];
 
+// Mock exams: which chapters each school pattern examines (see the exam-pattern report, Dec 2026).
+// Delhi govt schools (DoE 2026-27): mid-term Ch 1-6 and 11; annual all chapters, Ch 1 not examined.
+// Kendriya Vidyalaya (2025-26): half-yearly Ch 1-6; annual the complete syllabus.
+const chs = (...nos) => nos.map(n => `c${n}`);
+export const EXAM_PATTERNS = [
+  { id: 'delhi', n: 'Delhi govt schools' },
+  { id: 'kv', n: 'KV and other schools' }
+];
+export const exams = [
+  { id: 'half-delhi', pattern: 'delhi', n: 'Half-yearly', chapters: chs(1, 2, 3, 4, 5, 6, 11) },
+  { id: 'annual-delhi', pattern: 'delhi', n: 'Annual', chapters: chs(2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12) },
+  { id: 'half-kv', pattern: 'kv', n: 'Half-yearly', chapters: chs(1, 2, 3, 4, 5, 6) },
+  { id: 'annual-kv', pattern: 'kv', n: 'Annual', chapters: chs(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12) }
+];
+
 export const AR = [
   'Both A and R are true, and R explains A',
   'Both A and R are true, but R does not explain A',
@@ -66,5 +81,5 @@ export function edges() {
 
 // Everything the app needs, as one JSON bundle (shipped in the APK and updatable from the cloud)
 export function bundle(version) {
-  return { version, subject: SUBJECT, terms, AR, rules: RULES, chapters, concepts: CONCEPTS, edges: edges().filter(e => e.ok).map(({ ok, ...e }) => e), items: allItems().map(({ ref, ...i }) => i) };
+  return { version, subject: SUBJECT, terms, exams, examPatterns: EXAM_PATTERNS, AR, rules: RULES, chapters, concepts: CONCEPTS, edges: edges().filter(e => e.ok).map(({ ok, ...e }) => e), items: allItems().map(({ ref, ...i }) => i) };
 }

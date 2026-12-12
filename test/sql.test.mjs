@@ -33,6 +33,13 @@ const answer = (item, choice, mode = 'quiz') => {
   return JSON.parse(out.split('\n').pop()).results[0];
 };
 
+const uuid = () => `00000000-0000-4000-8000-${String(++k).padStart(12, '0')}`;
+const asStudent = sql => { const out = psql(`set request.jwt.claim.sub = '${UID}'; ${sql}`); return JSON.parse(out.split('\n').pop()); };
+const examAnswer = (sid, ref, item, choice) => asStudent(`select submit_attempts('[{"id":"${uuid()}","session_id":"${sid}","session_kind":"exam","session_ref":"${ref}","item_id":"${item}","mode":"exam","response":{"choice":${choice}}}]'::jsonb)`).results[0];
+const finishExam = (sid, ref) => asStudent(`select finish_session('${sid}', 'exam', '${ref}', current_date)`);
+const sitExam = (ref, n, choice) => { const sid = uuid(); for (let j = 0; j < n; j++) examAnswer(sid, ref, j % 2 ? 'i2' : 'i1', choice); return sid; };
+const pots = () => +psql(`select pots from students where id = '${UID}'`);
+
 test('server rules on a local database', { skip: !PG && 'EB_PG not set' }, async t => {
   freshDb();
   t.after(() => psql(`drop database if exists ${DB}`, 'postgres'));
@@ -50,5 +57,31 @@ test('server rules on a local database', { skip: !PG && 'EB_PG not set' }, async
     const r = answer('i1', 0);
     assert.equal(r.error, undefined, 'the answer is accepted'); assert.equal(r.correct, true); assert.equal(r.earned, 0, 'no Pot at zero hearts');
     assert.equal(+psql(`select n from concept_mastery where student_id = '${UID}' and concept_id = 'k1'`), before + 1, 'mastery counts it');
+  });
+  await t.test('mock exam answers cost no hearts and earn no Pots one by one, but count for mastery', () => {
+    setLives(5); const sid = uuid(), before = +psql(`select n from concept_mastery where student_id = '${UID}' and concept_id = 'k1'`);
+    const wrong = examAnswer(sid, 'half-kv', 'i1', 1), right = examAnswer(sid, 'half-kv', 'i2', 0);
+    assert.equal(wrong.lost, 0); assert.equal(lives(), 5); assert.equal(right.correct, true); assert.equal(right.earned, 0);
+    assert.equal(+psql(`select n from concept_mastery where student_id = '${UID}' and concept_id = 'k1'`), before + 2);
+  });
+  await t.test('a mock exam with fewer than 15 answers is not finished', () => {
+    assert.throws(() => finishExam(sitExam('half-kv', 3, 0), 'half-kv'), /exam not finished/);
+  });
+  await t.test('only the known exams can be finished', () => {
+    assert.throws(() => finishExam(sitExam('half-xyz', 15, 0), 'half-xyz'), /unknown exam/);
+  });
+  await t.test('a finished mock exam keeps the best score and pays 40 Pots once, on a pass', () => {
+    const p0 = pots();
+    const pass = finishExam(sitExam('half-kv', 15, 0), 'half-kv');
+    assert.equal(pass.score, 1); assert.equal(pass.earned, 40); assert.equal(pots(), p0 + 40);
+    const fail = finishExam(sitExam('half-kv', 15, 1), 'half-kv');
+    assert.equal(fail.score, 0); assert.equal(fail.earned, 0);
+    assert.equal(+psql(`select best from exam_checks where student_id = '${UID}' and exam = 'half-kv'`), 1, 'best is kept');
+    assert.equal(finishExam(sitExam('half-kv', 15, 0), 'half-kv').earned, 0, 'the pass bonus is paid once');
+    assert.equal(finishExam(sitExam('annual-kv', 15, 0), 'annual-kv').earned, 40, 'each exam has its own bonus');
+  });
+  await t.test('the start-up snapshot lists exam results', () => {
+    const snap = asStudent('select my_snapshot()');
+    assert.deepEqual(snap.exams.map(e => [e.exam, e.best]).sort(), [['annual-kv', 1], ['half-kv', 1]]);
   });
 });

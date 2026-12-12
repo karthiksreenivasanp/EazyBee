@@ -11,7 +11,7 @@ import { Scene } from './scene.js';
 import { render as renderQ } from './questions.js';
 import { C, lesson, chapter, concept, itemRef, qtypeOf, conceptList, ideaLine, rememberLine } from './content.js';
 import { S, me, uuid, submitAttempts, finishSession, rpc, saveMemory, mentorChat, checkSpoken, resolveDoubts } from './cloud.js';
-import { bktUpdate, guessOf, fsrs, predict, pickItems, recommend, unlocks, placementNext, placementTheta, PASS, RECENT_ROUNDS, practicePool } from './models.js';
+import { bktUpdate, guessOf, fsrs, predict, pickItems, recommend, unlocks, placementNext, placementTheta, PASS, RECENT_ROUNDS, practicePool, examPaper } from './models.js';
 
 export const HEXA = 'hexa';
 const online = () => navigator.onLine !== false;
@@ -220,12 +220,15 @@ export function doubtChat(lessonId, conceptId, { onClose } = {}) {
 }
 
 // ---------- quizzes ----------
-const KIND = { lesson: ['quiz', 'lesson_quiz'], boss: ['boss', 'boss'], term: ['term', 'term'], practice: ['practice', 'practice'], placement: ['placement', 'placement'] };
+const KIND = { lesson: ['quiz', 'lesson_quiz'], boss: ['boss', 'boss'], term: ['term', 'term'], practice: ['practice', 'practice'], placement: ['placement', 'placement'], exam: ['exam', 'exam'] };
+const examOf = id => (C.bundle?.exams || []).find(e => e.id === id);
 function buildQuiz(kind, ref) {
   const o = opened();
   if (kind === 'lesson') { if (!o.lessons.has(ref)) return null; return shuffle(lesson(ref).quiz.map((_, i) => `${ref}.q${i}`)); }
   if (kind === 'boss') { if (!o.boss.has(ref)) return null; return chapter(ref).boss.map((_, i) => `${ref}.b${i}`); }
   if (kind === 'term') { const t = C.terms.find(x => x.id === +ref); if (!t || !o.termTest.has(t.id)) return null; return shuffle(t.chapters.flatMap(c => shuffle(chapter(c).boss.map((_, i) => `${c}.b${i}`)).slice(0, 2))); }
+  // mock exams are always open: a school exam does not wait for the app's path. The start screen names unopened chapters.
+  if (kind === 'exam') { const e = examOf(ref); return e ? examPaper(C.bundle.items, e.chapters) : null; }
   if (kind === 'practice') {
     const pool = practicePool(C.bundle.items, { open: o.lessons, concepts: conceptList(), target: ref });
     // the last few rounds on this device, per student, so the same questions do not come back round after round
@@ -255,18 +258,24 @@ route('/quiz/:kind/:ref', async (kind, ref) => {
   let ids = kind === 'placement' ? [] : buildQuiz(kind, ref);
   if (!ids) { toast('That test is still locked.'); return go('/home'); }
   if (kind !== 'placement' && !ids.length) { toast('Nothing to practise yet. Start a lesson first!'); return go('/home'); }
-  const title = kind === 'lesson' ? lesson(ref).title : kind === 'boss' ? `Chapter ${chapter(ref).no} challenge` : kind === 'term' ? `Term ${ref} test` : kind === 'placement' ? 'Quick level check' : 'Practice';
+  if (kind === 'exam') {
+    const e = examOf(ref), o = opened(), notYet = e.chapters.filter(c => !o.chapters.has(c)).map(c => chapter(c).no);
+    const go_ = await modal({ title: `${e.n} mock exam`, art: 'book', html: `<p>${ids.length} questions from ${e.chapters.length} chapters, like the objective part of your school paper. No lives are lost and no hints are given.</p>${notYet.length ? `<p>It includes chapters you have not opened in the app yet: <b>${notYet.join(', ')}</b>.</p>` : ''}`,
+      buttons: [{ label: 'Start', value: 's', cls: 'honey' }, { label: 'Not now', value: 'n' }] });
+    if (go_ !== 's') return go('/home');
+  }
+  const title = kind === 'lesson' ? lesson(ref).title : kind === 'boss' ? `Chapter ${chapter(ref).no} challenge` : kind === 'term' ? `Term ${ref} test` : kind === 'exam' ? `${examOf(ref).n} mock exam` : kind === 'placement' ? 'Quick level check' : 'Practice';
   const s = screen('quiz ' + kind, { title });
   const bar = el('div', 'qbar', '<i></i>'), lives = el('div', 'qlives'), body = el('div', 'qbody'), foot = el('div', 'qfoot'), buddy = el('div', 'qbuddy');
   s.querySelector('.topbar').insertBefore(bar, s.querySelector('.tb-gap')); s.querySelector('.tb-gap').replaceWith(lives);
   s.append(body, foot); foot.append(buddy);
   const bee = avatar(buddy, S.student?.bee || 'pip', S.student?.equipped || {});
   const hintB = el('button', 'btn small', px('bulb', 20) + '<span>Hint</span>'), checkB = el('button', 'btn honey big', 'Check'); checkB.disabled = true; hintB.dataset.sfx = 'hint';
-  foot.append(hintB, checkB);
+  foot.append(hintB, checkB); if (kind === 'exam') hintB.style.display = 'none';
   const showLives = () => { lives.innerHTML = graded ? px('honey', 20) + `<b>${S.student?.lives ?? 5}</b>` : ''; };
   showLives();
   const sid = uuid(); let freeHints = C.bundle.rules?.freeHintsPerQuiz ?? 2, n = 0, total = 0, got = 0;
-  const answers = [], used = new Set();
+  const answers = [], used = new Set(), byCh = {};
   let theta = 0, heartsTold = false; const maxN = kind === 'placement' ? 6 : ids.length;
   const nextId = () => {
     if (kind !== 'placement') return ids[n];
@@ -290,6 +299,7 @@ route('/quiz/:kind/:ref', async (kind, ref) => {
     const sc = ui.local(), ms = Math.round(performance.now() - t0), ok = sc >= 0.999;
     const k = C.items.get(id)?.concept, pPred = predict(S.mastery[k] ?? 0.2, qtype, S.student?.theta ?? 0, C.difficulty[id] ?? 0);
     const marks = q.marks || 1; total += marks; got += sc * marks; answers.push({ difficulty: C.difficulty[id] ?? 0, correct: ok });
+    const chId = C.items.get(id)?.ch; if (chId) { const r = (byCh[chId] ||= { got: 0, total: 0 }); r.got += sc * marks; r.total += marks; }
     if (kind === 'placement') theta = placementTheta(answers);
     if (k) S.mastery[k] = bktUpdate(S.mastery[k] ?? 0.2, ok, guessOf(qtype, { hints, ms }));
     const req = submitAttempts([{ session_id: sid, session_kind: sKind, session_ref: kind === 'practice' || kind === 'placement' ? null : ref, item_id: id, mode, response: ui.response(), ms, hints, p_pred: pPred }]);
@@ -309,11 +319,11 @@ route('/quiz/:kind/:ref', async (kind, ref) => {
   const res = await finishSession(sid, sKind, kind === 'practice' || kind === 'placement' ? null : ref, kind === 'placement' ? { theta } : {});
   if (k_concepts(ids).length) k_concepts(ids).forEach(c => (S.mastery[c] ?? 0) >= 0.6 && resolveDoubts(c));
   if (gone()) return;  // the student moved on: keep the work above, skip only the results screen
-  const fs = res?.score ?? score; results({ kind, ref, score: fs, stars: kind === 'lesson' ? (fs >= 1 ? 3 : fs >= 0.75 ? 2 : fs >= 0.6 ? 1 : 0) : null, earned: res?.earned ?? 0, achievements: res?.achievements || [], offline: !res });
+  const fs = res?.score ?? score; results({ kind, ref, byCh, score: fs, stars: kind === 'lesson' ? (fs >= 1 ? 3 : fs >= 0.75 ? 2 : fs >= 0.6 ? 1 : 0) : null, earned: res?.earned ?? 0, achievements: res?.achievements || [], offline: !res });
 });
 const k_concepts = ids => [...new Set(ids.map(i => C.items.get(i)?.concept).filter(Boolean))];
 
-export async function results({ kind, ref, score, stars, earned, achievements, offline }) {
+export async function results({ kind, ref, score, stars, earned, achievements, offline, byCh = {} }) {
   const s = screen('results');
   const pct = Math.round(score * 100), pass = score >= PASS;
   const b = el('div', 'res-bee'); s.append(b);
@@ -323,6 +333,11 @@ export async function results({ kind, ref, score, stars, earned, achievements, o
   s.append(el('div', 'res-row', `<div><b>${pct}%</b><small>score</small></div><div><b>+${earned}</b><small>Pots</small></div>`));
   if (offline) s.append(el('p', 'note', 'Saved on this phone. It will sync when you are online.'));
   if (kind === 'placement') s.append(el('p', 'note', 'Every learner starts at Chapter 1. Questions and explanations will now adjust to you.'));
+  else if (kind === 'exam') {
+    const weak = Object.entries(byCh).filter(([, r]) => r.total && r.got / r.total < PASS).map(([c]) => chapter(c)).sort((a, b) => a.no - b.no);
+    s.append(el('p', 'note', weak.length ? `Revise: ${weak.map(c => `Chapter ${c.no} (${esc(c.n)})`).join(', ')}.` : 'Every chapter at 60% or more.'));
+    if (!pass) s.append(el('p', 'note', `Aim for ${Math.round(PASS * 100)}% or more. Practise the chapters above, then try again.`));
+  }
   else if (!pass && kind !== 'practice') s.append(el('p', 'note', `You need ${Math.round(PASS * 100)}% to move on. Try the class again or practise.`));
   if (pass && kind !== 'practice') { confetti(); sfx('levelup'); haptic('heavy'); }
   const row = el('div', 'res-btns');
