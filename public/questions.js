@@ -1,5 +1,6 @@
 // Question and assignment renderers. Each returns { ready(), response(), local(), hint() } where response() is what the
 // server grades (eb_grade) and local() is the same grading done offline for instant feedback.
+import { artHTML } from './hdart.js';
 import { px } from './pixel.js';
 import { sfx, haptic } from './fx.js';
 import { Scene } from './scene.js';
@@ -14,9 +15,18 @@ export const TYPE_LABEL = { mcq: ['check', 'Choose one'], pic: ['spot', 'Pick th
 const stagger = box => [...box.children].forEach((c, i) => (c.style.animationDelay = 60 + i * 50 + 'ms'));
 function choiceList(opts, render, correct, onPick, cls = '') {
   const box = el('div', 'opts ' + cls); let sel = null;
-  shuffle(opts.map((_, i) => i)).forEach(i => {
+  shuffle(opts.map((_, i) => i)).forEach((i, order) => {
     const b = el('button', 'opt', render(opts[i], i)); b.dataset.i = i;
-    b.onclick = () => { box.querySelectorAll('.opt').forEach(x => x.classList.remove('sel')); b.classList.add('sel'); sel = i; onPick(i); };
+    b.dataset.letter = String.fromCharCode(65 + order);
+    b.setAttribute('aria-pressed', 'false');
+    b.onclick = () => {
+      for (const x of box.children) {
+        x.classList.toggle('sel', x === b);
+        x.setAttribute('aria-pressed', String(x === b));
+      }
+      sel = i;
+      onPick(i);
+    };
     box.append(b);
   });
   stagger(box);
@@ -60,7 +70,7 @@ export function render(q, body, onChange) {
   body.append(el('div', 'qtype', px(ic, 20) + lab + (q.marks > 1 ? ` · ${q.marks} marks` : '')));
   const change = () => onChange?.();
   if (t === 'mcq' || t === 'pic') {
-    const box = choiceList(q.o, t === 'pic' ? o => px(o[0], 56) + `<span>${esc(o[1])}</span>` : o => esc(o), q.a, change, t === 'pic' ? 'grid3 pics' : '');
+    const box = choiceList(q.o, t === 'pic' ? o => artHTML(o[0], 56, { animate: false }) + `<span>${esc(o[1])}</span>` : o => esc(o), q.a, change, t === 'pic' ? 'grid3 pics' : '');
     body.append(el('div', 'qtext', esc(q.q)), box);
     return { ready: () => box.sel() != null, response: () => ({ choice: box.sel() }), local: () => (box.sel() === q.a ? 1 : 0), answer: () => (t === 'pic' ? q.o[q.a][1] : q.o[q.a]), hint: box.hint };
   }
@@ -118,10 +128,10 @@ export function render(q, body, onChange) {
   if (t === 'sort') {
     body.append(el('div', 'qtext', esc(q.prompt)));
     const tray = el('div', 'tray'), bins = el('div', 'bins'); const place = {};
-    const binEls = q.bins.map(b => { const z = el('div', 'bin', `<div class="bin-h">${px(b.art || 'cards', 26)}${esc(b.label)}</div><div class="bin-in"></div>`); z.dataset.bin = b.id; bins.append(z); return z; });
+    const binEls = q.bins.map(b => { const z = el('div', 'bin', `<div class="bin-h">${artHTML(b.art || 'cards', 26, { animate: false })}${esc(b.label)}</div><div class="bin-in"></div>`); z.dataset.bin = b.id; bins.append(z); return z; });
     const zones = () => [...binEls, tray];
     shuffle(q.items).forEach(it => {
-      const c = el('div', 'dchip', px(it.art || 'star', 32) + `<span>${esc(it.label)}</span>`); c.dataset.id = it.id;
+      const c = el('div', 'dchip', artHTML(it.art || 'star', 32, { animate: false }) + `<span>${esc(it.label)}</span>`); c.dataset.id = it.id;
       draggable(c, zones, z => { if (z === tray) { delete place[it.id]; tray.append(c); } else { place[it.id] = z.dataset.bin; z.querySelector('.bin-in').append(c); } change(); });
       tray.append(c);
     });
@@ -137,7 +147,7 @@ export function render(q, body, onChange) {
     const order = Array(q.items.length).fill(null);
     const zones = () => [...slotEls, tray];
     shuffle(q.items).forEach(it => {
-      const c = el('div', 'dchip', px(it.art || 'star', 32) + `<span>${esc(it.label)}</span>`); c.dataset.id = it.id;
+      const c = el('div', 'dchip', artHTML(it.art || 'star', 32, { animate: false }) + `<span>${esc(it.label)}</span>`); c.dataset.id = it.id;
       draggable(c, zones, z => {
         const was = order.indexOf(it.id); if (was >= 0) order[was] = null;
         if (z === tray) tray.append(c);
@@ -180,6 +190,6 @@ export function render(q, body, onChange) {
     return { ready: () => Object.keys(place).length === q.targets.length, response: () => ({ place: { ...place } }), local: sc, answer: () => q.targets.map(t => t.label).join(', '), hint: () => { const tg = q.targets.find(x => place[x.id] !== x.label); if (!tg) return false; body.querySelector(`.dchip[data-label="${CSS.escape(tg.label)}"]`)._drop(zoneEls[q.targets.indexOf(tg)]); return true; }, destroy: () => scene.destroy() };
   }
   // flashcard (recall): answer is self-rated or spoken
-  body.append(el('div', 'card-face', `${px(q.art || 'cards', 72)}<div class="qtext">${esc(q.q)}</div>`));
+  body.append(el('div', 'card-face', `${artHTML(q.art || 'cards', 72, { animate: false })}<div class="qtext">${esc(q.q)}</div>`));
   return { ready: () => false, response: () => ({}), local: () => 0, answer: () => q.a, hint: () => false };
 }

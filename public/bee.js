@@ -48,15 +48,64 @@ function rects(rows, filter) {
 const MOODS = ['happy', 'wow', 'think', 'sad', 'wink', 'joy', 'blink'];
 const VIS = 'XABCDEFGH';
 
+// Explorer wings and jacket sit on the same anchors as the original facial rig.
+const wing = [
+  '....DDDD....', '..DDRRRRD...', '.DRaaRRRRD..', 'DRaRRRRRRRD.',
+  'DRRRRRIRRRD.', 'DRRRIRRIRRRD', '.DRRRIRRIRRD', '..DIIIIIIRRD',
+  '...DRRRRIIRD', '..DRaaRRRIID', '.DRRRRRRIID.', '.DRRRIIIDD..',
+  '..DIIIDD....', '...DDD......'
+];
+// Each explorer has a different silhouette, jacket and enamel pin.
+const badges = {
+  pip:['G','..GG...GG..','.GZZG.GZZG.','..GGGEGGG..','.....E.....'],
+  bo:['W','...WWWWW...','..WZZZZZW..','.WWWWWWWWW.','WWWWWWWWWWW'],
+  lulu:['N','.....Z.....','....ZZZ....','..ZZZaZZZ..','....ZZZ....'],
+  mimi:['T','..TT...TT..','.TTTTTTTTT.','.TTTZZZTTT.','..TT...TT..'],
+  zip:['D','......ZZZZ.','....ZZZZ...','...ZZZZZZ..','.....ZZ....'],
+  rex:['P','..EEEEEEE..','.EWWWWWWWE.','EWWZZZZZWWE','EEEEEEEEEEE'],
+  kiki:['Q','.KK.....KK.','.KKa...aKK.','.KKKaaaKKK.','..KKKKKKK..'],
+  nova:['J','.Z...Z...Z.','.ZZ.ZZZ.ZZ.','.ZZZZZZZZZ.','.ZTTZZZTTZ.'],
+  ace:['N','...BBBBB...','..BNNNNNB..','.BN.....NB.','.B.......B.'],
+  dash:['B','..DD...DD..','.DR.....RD.','..DD...DD..','...DD.DD...'],
+  ivy:['G','...RRRRR...','....D.D....','...DGGGD...','..DGGGGGD..'],
+  skye:['I','....RRR....','..RRaaaRR..','.RRaaaaaRR.','.DDDDDDDDD.'],
+  hexa:['K','.....E.....','..EEEEEEE..','EEEEEEEEEEE','...EEEEE.Z.'],
+  guru:['H','....WWW....','..WWZZZWW..','.WWZZZZZWW.','.HHHHHHHHH.'],
+  nix:['C','...BBBBB...','..BCCCCCBB.','.BBBRRRBBB.','.BBBBBBBBB.'],
+  comb:['P','..PPPPPPP..','.PPZZZZZPP.','.PZZZZZZZP.','.PPPPPPPPP.']
+};
+function crest(id) {
+  const rows=badges[id].slice(1);
+  return '<g class="bee-crest" transform="translate(13 3)">'+rects(rows)+'</g>';
+}
+function explorer(id) {
+  const trim = badges[id][0];
+  const rows = RIG.body[id].map((row,y) => [...row].map((c,x) => {
+    if (c !== 'Y') return c;
+    if (x >= 26 || y >= 28) return 'W';
+    if (x <= 9 && y < 21) return 'Z';
+    return c;
+  }).join(''));
+  const coat = [
+    '..EE........EE..',
+    '.EttEEEEEEEEttE.',
+    'EttttttZZttttttE',
+    '.EttttZYYZttttE.',
+    '..EEEEEEEEEEEE..'
+  ].map(row => row.replaceAll('t',trim));
+  return rects(rows) + '<g transform="translate(10 24)">' + rects(coat) + '</g>';
+}
+
 export function beeSVG(id, { mouth = true, cls = '' } = {}) {
   id = lookId(id);
-  const wl = rects(RIG.wings[id], x => x < 18), wr = rects(RIG.wings[id], x => x >= 18);
+  const wl = '<g transform="translate(0 13)">' + rects(wing) + '</g>';
+  const wr = '<g transform="translate(36 13) scale(-1 1)">' + rects(wing) + '</g>';
   const eyes = MOODS.map(m => `<g data-m="${m}"${m === 'happy' ? '' : ' style="display:none"'}>${rects(RIG.eyes[m])}</g>`).join('');
   const mouths = mouth ? VIS.split('').map(v => `<g data-v="${v}"${v === 'X' ? '' : ' style="display:none"'}>${rects(RIG.mouth[v])}</g>`).join('') : rects(RIG.mouth.X);
   return `<svg class="bee ${cls}" viewBox="0 0 36 36" shape-rendering="crispEdges" aria-hidden="true">` +
     `<g class="shadow"><rect x="10" y="34" width="16" height="1" fill="rgba(43,29,14,.18)"/></g>` +
     `<g class="fly"><g class="wing wl">${wl}</g><g class="wing wr">${wr}</g>` +
-    `<g class="bod">${rects(RIG.body[id])}<g class="eyes">${eyes}</g><g class="mouth">${mouths}</g></g></g></svg>`;
+    `<g class="bod">${explorer(id)}${crest(id)}<g class="eyes">${eyes}</g><g class="mouth">${mouths}</g></g></g></svg>`;
 }
 
 export class Bee {

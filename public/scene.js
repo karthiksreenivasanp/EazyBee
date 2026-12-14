@@ -1,12 +1,28 @@
+import { scaleStory, growthPose, travel } from './scale.js';
 // Pixel-art story engine. A concept story = backdrop + cast + beats grouped by teaching step.
 // Coordinates are on a 160×100 stage; sprites are 12×12 pixel art drawn at `scale` stage units per pixel.
 import { px, hasArt } from './pixel.js';
 import { artHTML } from './hdart.js';
 import { place as situate } from './env.js';
-import { backdropURL, backdropLayers, edgeColors } from './tiles.js';
+import { valleyEdges } from './valley.js';
+import { backdropURL, backdropLayers } from './tiles.js';
+import { weatherLayer } from './habitat.js';
 import { beeSVG } from './bee.js';
 import { mix } from './audio.js';
 import { sfx, haptic } from './fx.js';
+
+// Separate drawn parts let the cap come off and the nib leave an ink mark.
+const openPen = `<svg viewBox="0 0 40 40" shape-rendering="crispEdges" aria-hidden="true">
+  <path fill="#FFFDF6" stroke="#3B2316" d="M2 29h34v9H2z"/>
+  <path class="ink-trace" fill="none" stroke="#2E86B8" stroke-width="2" d="M5 34h4v-2h4v3h5v-2h6"/>
+  <g class="pen-barrel">
+    <path fill="#3B2316" d="M6 31v-7L26 4h4l4 4v4L14 32H6z"/>
+    <path fill="#2E86B8" d="M12 22 28 6l4 4-16 16z"/>
+    <path fill="#9FE0FF" d="M12 22 28 6l1 1-16 16z"/>
+    <path fill="#FFC83D" d="M8 29l2-6 4 4zM23 11l2-2 5 5-2 2z"/>
+  </g>
+  <g class="pen-cap"><path fill="#3B2316" d="M1 5h9v17H1z"/><path fill="#5BC0EB" d="M3 7h5v13H3z"/><path fill="#FFF8E8" d="M4 8h1v8H4z"/><path fill="#FFC83D" d="M2 18h7v2H2z"/></g>
+</svg>`;
 
 const W = 160, H = 100;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -23,6 +39,7 @@ const ZOOM = 2.4, MIN_W = 64, MIN_H = 40;     // the camera never comes closer t
 
 export class Scene {
   constructor(host, story, { camera = false } = {}) {
+    story = scaleStory(story);
     this.story = story; this.host = host; this.actors = {}; this.alive = true; this.loops = []; this.camera = camera;
     host.innerHTML = '';
     this.stage = document.createElement('div'); this.stage.className = `stage bg-${story.bg || 'sky'}` + (camera ? ' cinema' : '');
@@ -37,10 +54,10 @@ export class Scene {
       this.stage.append(light, amb);
     }
     // pixel backdrop on the 160×100 board; letterbox bands continue its top and bottom rows
-    const bg = story.bg || 'sky', edge = edgeColors(bg);
+    const bg = story.bg || 'sky', edge = valleyEdges(bg);
     this.bg = document.createElement('img'); this.bg.className = 'st-bg'; this.bg.alt = ''; this.bg.src = backdropURL(bg);
     // the backdrop's own moving parts (clouds, water glints, stars) sit on layers just above it
-    this.layers = backdropLayers(bg).map(({ kind, frames }) => {
+    this.layers = [...backdropLayers(bg), weatherLayer(bg)].map(({ kind, frames }) => {
       const l = document.createElement('div'); l.className = `st-layer st-${kind}`; l.setAttribute('aria-hidden', 'true');
       l.innerHTML = kind === 'clouds' ? `<div class="ly-strip"><img alt="" src="${frames[0]}"><img alt="" src="${frames[0]}"></div>` : frames.map(f => `<img alt="" src="${f}">`).join('');
       return l;
@@ -104,7 +121,9 @@ export class Scene {
   // frogs hop, things on a bench rest still. A per-actor offset keeps several actors from moving in step.
   art(name, size, id = '') {
     const bee = name.startsWith('bee:'), n = bee || hasArt(name) ? name : 'star', off = [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 997, 7) / 997 * 3;
-    const inner = bee ? beeSVG(name.slice(4), { mouth: false }) : artHTML(n, size, { delay: off });
+    const picture = n === 'egg' && this.bgName === 'pond'
+      ? (Object.values(this.story.cast).some(a => a[0] === 'mosquito') ? 'raft' : 'spawn') : n;
+    const inner = bee ? beeSVG(name.slice(4), { mouth: false }) : artHTML(picture, size, { delay: off });
     return `<span class="idle">${inner}</span>`;
   }
   add(id, [art, x, y, scale = 3, flip = 0], visible) {
@@ -155,7 +174,8 @@ export class Scene {
   async move(id, x, y, ms = 700) {
     const a = this.actors[id]; if (!a) return;
     const u = this.unit, dx = (x - a.x) * u, dy = (y - a.y) * u;
-    await this.anim(a.el, [{ transform: 'translate(0,0)' }, { transform: `translate(${dx}px,${dy}px)` }], dur(ms), { easing: 'ease-in-out' });
+    if (dx && ['bird','fish','tadpole'].includes(a.art)) { a.flip = Number((dx < 0) === (a.art === 'bird')); this.place(id); }
+    await this.anim(a.el, travel(a.art,dx,dy,u), dur(ms), { easing: 'ease-in-out' });
     a.x = x; a.y = y; a.el.getAnimations().forEach(an => an.cancel()); a.el.style.transform = ''; this.place(id);   // reduced motion sets the end frame inline
   }
   tag(id, text, cls) {
@@ -220,7 +240,22 @@ export class Scene {
         else { const d = Math.sign(B.x - A.x || 1) * 14; await Promise.all([this.move(a[0], A.x - d, A.y, 500), this.move(a[1], B.x + d, B.y, 500)]); sfx('bad'); haptic('light'); }
         return;
       }
-      case 'grow': { const stages = a[1], each = (a[2] || 1500) / stages.length; for (const s of stages) { body.innerHTML = this.art(s, 48, a[0]); A.art = s; this.where(a[0]); sfx('grow'); haptic('light'); await this.anim(body, [{ transform: 'scale(.4)' }, { transform: 'scale(1)' }], dur(Math.min(600, each)), { fill: 'none' }); await sleep(dur(each / 2)); } return; }
+      case 'grow': {
+        const stages=a[1],each=(a[2]||1500)/stages.length;
+        const base=this.bgName==='farm'?84:A.y+5*A.scale;
+        const original=this.bgName==='farm'?3:A.scale;
+        for(const art of stages){
+          if(!this.alive)return;
+          const pose=growthPose(this.bgName,art,original,base);
+          Object.assign(A,pose,{art});
+          body.innerHTML=this.art(art,48,a[0]);
+          this.place(a[0]);
+          body.style.transformOrigin='50% 92%';
+          await this.anim(body,[{transform:'scale(.82,.45)'},{transform:'scale(1)'}],dur(Math.min(620,each)),{fill:'none',easing:'ease-out'});
+          body.style.transformOrigin='';
+        }
+        return;
+      }
       case 'level': { let g = el.querySelector('.a-level'); if (!g) { g = document.createElement('i'); g.className = 'a-level'; g.innerHTML = '<b></b>'; el.append(g); } g.firstChild.style.height = Math.round(a[1] * 100) + '%'; return sleep(dur(500)); }
       case 'tap': return this.waitTap(a[0], a[1]);
       case 'tint': {        // the thing itself changes colour: a wash of the colour over its own pixels
@@ -239,10 +274,30 @@ export class Scene {
     const A = this.actors[id]; if (!A) return;
     this.cap.textContent = text; this.cap.classList.add('on', 'ask');
     A.el.classList.add('tapme');
+    A.el.tabIndex = 0;
+    A.el.setAttribute('role', 'button');
+    A.el.setAttribute('aria-label', text);
     return new Promise(res => {
-      const go = () => { clearTimeout(t); A.el.classList.remove('tapme'); this.cap.classList.remove('ask'); sfx('pop'); this.particles('spark', A.x, A.y, 8); A.el.removeEventListener('pointerdown', go); res(); };
+      const key = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } };
+      const go = () => {
+        clearTimeout(t);
+        this.endTap = null;
+        A.el.classList.remove('tapme');
+        this.cap.classList.remove('ask', 'on');
+        for (const attr of ['tabindex', 'role', 'aria-label']) A.el.removeAttribute(attr);
+        A.el.removeEventListener('click', go);
+        A.el.removeEventListener('keydown', key);
+        if (this.alive) {
+          sfx('pop');
+          this.particles('spark', A.x, A.y, 8);
+          if (A.art === 'pen') A.el.querySelector('.a-body').innerHTML = openPen;
+        }
+        res();
+      };
       const t = setTimeout(go, 8000);
-      A.el.addEventListener('pointerdown', go);
+      this.endTap = go;
+      A.el.addEventListener('click', go);
+      A.el.addEventListener('keydown', key);
     });
   }
   async playStep(i) {
@@ -251,5 +306,5 @@ export class Scene {
     for (const b of beats) { if (!this.alive) return; await this.beat(b); }
   }
   async playAll() { const steps = [...new Set(this.story.beats.map(b => b[0]))]; for (const s of steps) { await this.playStep(s); await sleep(dur(700)); } }
-  destroy() { this.alive = false; this.ro.disconnect(); this.loops.forEach(l => l.cancel()); this.host.innerHTML = ''; }
+  destroy() { this.alive = false; this.endTap?.(); this.ro.disconnect(); this.loops.forEach(l => l.cancel()); this.host.innerHTML = ''; }
 }
