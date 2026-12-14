@@ -7,6 +7,8 @@ import { Bee } from './bee.js';
 import { sfx, haptic, stars as starBurst } from './fx.js';
 import * as V from './voice.js';
 import { mix } from './audio.js';
+import { pageTurn } from './book.js';
+import { fieldStudy, fieldLink, practiceTarget } from './field.js';
 import { Scene } from './scene.js';
 import { render as renderQ } from './questions.js';
 import { C, lesson, chapter, concept, itemRef, qtypeOf, conceptList, ideaLine, rememberLine } from './content.js';
@@ -21,6 +23,8 @@ const PRAISE = ['Exactly right!', 'Spot on!', 'Yes! Clear thinking.', 'Brilliant
 const COMFORT = ['Close! Let us look again.', 'Not quite. Here is the idea.', 'Good try. Look at this.'];
 const pick = a => a[Math.floor(Math.random() * a.length)];
 
+route('/field/:id', id => fieldStudy(id, S, opened()));
+
 // ---------- lesson hub ----------
 route('/lesson/:id', id => {
   const L = lesson(id); if (!L) return go('/home');
@@ -28,6 +32,7 @@ route('/lesson/:id', id => {
   const lp = S.lessons[id] || {};
   const s = screen('hub', { title: L.title, backTo: '/home' });
   s.append(el('div', 'hub-head', `${artHTML(L.art || L.ch.art, 56, { animate: false })}<div><small>Chapter ${L.ch.no} · ${esc(L.ch.n)}</small><b>${esc(L.title)}</b><span class="book">${esc(L.book || '')}</span></div>`));
+  s.append(fieldLink(S, o, id));
   const steps = [
     ['class', 'Class with Prof. Hexa', `${L.concepts.length} ideas with stories`, 'book', lp.class_done, `/class/${id}`],
     ['quiz', 'Lesson quiz', lp.stars ? '★'.repeat(lp.stars) + '☆'.repeat(3 - lp.stars) : 'Pass at 60% to open the next lesson', 'check', (lp.best ?? 0) >= PASS, `/quiz/lesson/${id}`],
@@ -123,7 +128,7 @@ route('/class/:id', async id => {
     submitAttempts([{ session_id: sid, session_kind: 'class', session_ref: id, item_id: `${k.id}.qc`, mode: 'check', response: resp, ms: 0, p_pred: predict(S.mastery[k.id] ?? 0.2, 'mcq', S.student?.theta ?? 0, 0) }]);
     S.mastery[k.id] = bktUpdate(S.mastery[k.id] ?? 0.2, sc === 1, guessOf('mcq'));
     box.querySelectorAll('.opt').forEach(b => { b.disabled = true; if (+b.dataset.i === q.a) b.classList.add('right'); else if (b.classList.contains('sel')) b.classList.add('wrong'); });
-    if (sc === 1) { sfx('good'); haptic('success'); kid.mood('joy', 1500); hexa.mood('joy', 1500); await speak(pick(PRAISE)); box.remove(); panel.classList.remove('checking'); return; }
+    if (sc === 1) { sfx('good'); haptic('success'); kid.mood('joy', 1500); hexa.mood('joy', 1500); await speak(q.why || pick(PRAISE)); box.remove(); panel.classList.remove('checking'); return; }
     sfx('bad'); haptic('error'); kid.mood('think', 1500); hexa.mood('think', 1500);
     await speak(q.why || `The answer is: ${q.o[q.a]}.`);
     box.remove(); panel.classList.remove('checking');
@@ -238,7 +243,7 @@ function buildQuiz(kind, ref) {
     const pool = practicePool(C.bundle.items, { open: o.lessons, concepts: conceptList(), target: ref });
     // the last few rounds on this device, per student, so the same questions do not come back round after round
     const key = `eb.recent.${S.student?.id || 'me'}`, rounds = (() => { try { return JSON.parse(localStorage.getItem(key) || '[]'); } catch { return []; } })();
-    const ids = pickItems(pool.map(i => ({ ...i, difficulty: C.difficulty[i.id] ?? 0 })), { mastery: S.mastery, theta: S.student?.theta ?? 0, n: 6, recent: new Set(rounds.flat()) }).map(i => i.id);
+    const ids = pickItems(pool.map(i => ({ ...i, difficulty: C.difficulty[i.id] ?? 0 })), { mastery: S.mastery, theta: S.student?.theta ?? 0, n: 6, target: practiceTarget(S,pool), recent: new Set(rounds.flat()) }).map(i => i.id);
     try { localStorage.setItem(key, JSON.stringify([...rounds, ids].slice(-RECENT_ROUNDS))); } catch { }
     return ids;
   }
@@ -385,23 +390,24 @@ async function recallSession(ids, { title, kind, ref, empty }) {
   for (const id of ids) {
     const q = itemRef(id); if (!q) continue;
     meter.firstChild.style.width = n / ids.length * 100 + '%';
-    card.className = 'flash'; card.innerHTML = `<div class="f-front">${artHTML(q.art || 'cards', 88, { animate: false })}<p>${esc(q.q)}</p></div><div class="f-back"><b>${esc(q.a)}</b></div>`;
     heard.textContent = ''; ctl.innerHTML = '';
     const mic = el('button', 'btn sky', px('mic', 22) + 'Say it'), flip = el('button', 'btn honey', px('cards', 22) + 'Show answer');
     mic.dataset.sfx = 'mic'; flip.dataset.sfx = 'flip';
     if (online()) ctl.append(mic); ctl.append(flip);
     let spokenOk = null;
     const shown = new Promise(res => {
-      flip.onclick = () => res();
+      let closed=false;
+      const turn=pageTurn(card,q,n+1,ids.length,()=>{closed=true;mic._r?.stop();res();});
+      flip.onclick=turn;
       mic.onclick = async () => {
         if (mic._r) return mic._r.stop();
-        try { mic._r = await V.listen(); mic.classList.add('rec'); const blob = await mic._r.result; mic.classList.remove('rec'); mic._r = null;
-          heard.textContent = '…'; const t = await V.transcribe(blob); heard.textContent = `“${t.transcript}”`;
-          const j = await checkSpoken(id, t.transcript); spokenOk = !!j.ok; res();
+        try { mic._r = await V.listen(); if(closed || gone()){mic._r.stop();return;} mic.classList.add('rec'); const blob = await mic._r.result; if(closed || gone())return; mic.classList.remove('rec'); mic._r = null;
+          heard.textContent = '…'; const t = await V.transcribe(blob); if(closed || gone())return; heard.textContent = `“${t.transcript}”`;
+          const j = await checkSpoken(id, t.transcript); if(closed || gone())return; spokenOk = !!j.ok; turn();
         } catch (e) { mic.classList.remove('rec'); mic._r = null; toast(e.message); }
       };
     });
-    await shown; card.classList.add('flipped');
+    await shown; if(gone())return;
     ctl.innerHTML = '';
     const grades = [[1, 'Again', 'berry'], [2, 'Hard', ''], [3, 'Good', 'leaf'], [4, 'Easy', 'sky']];
     const memo = S.memory[id];

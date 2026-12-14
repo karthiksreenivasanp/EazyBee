@@ -1,4 +1,5 @@
 // Original pixel tiles: quiet 16×16 screen backgrounds and the 21×21 stepping stones of the home path.
+import { valleyURL } from './valley.js';
 import { Pix, RAMPS, INK, toDataURL } from './gba.js';
 
 const tufts = (p, at, base, shade, deep, hi) => at.forEach(([a, b]) => { p.set(a, b, shade); p.set(a + 2, b, shade); p.set(a + 1, b + 1, deep); p.set(a + 1, b - 1, hi); });
@@ -59,8 +60,26 @@ function cloud(p, cx, cy) { const C = ['#FFFFFF', '#FFFFFF', '#E4F3FF', '#C8E4F8
   p.ball(cx, cy, 6, C, O); p.ball(cx + 8, cy + 1, 5, C, O); p.ball(cx - 7, cy + 2, 4, C, O); p.rect(cx - 7, cy + 1, 15, 4, '#FFFFFF'); p.rect(cx - 8, cy + 5, 18, 1, '#E4F3FF'); p.rect(cx - 9, cy + 6, 20, 1, O); }
 function sun(p, cx, cy, r = 7) { p.ball(cx, cy, r, ['#FFFBD0', '#FFE45C', '#FFC93B', '#F2A32A'], '#F2A32A'); for (const [a, b] of [[0, -r - 4], [0, r + 3], [-r - 4, 0], [r + 3, 0]]) p.rect(cx + a, cy + b, 2, 2, '#FFE45C'); }
 function tree(p, cx, base, ramp = RAMPS.tree, ol = '#21502A') {
-  p.rect(cx - 3, base - 9, 6, 10, '#4A2A10'); p.rect(cx - 2, base - 9, 3, 9, '#A06838'); p.rect(cx + 1, base - 9, 1, 9, '#784820');
-  p.ball(cx, base - 17, 10, ramp, ol); p.ball(cx - 5, base - 13, 6, ramp, null); p.ball(cx + 5, base - 12, 6, ramp.slice(1), null);
+  const rand = rng(cx * 17 + base);
+  // Broken tiers of leaves, forked trunk and exposed roots.
+  p.rect(cx-3,base-16,7,16,'#4A2A10').rect(cx-2,base-14,3,13,'#A06838');
+  p.rect(cx-5,base-2,11,2,'#4A2A10').rect(cx-3,base-3,3,2,'#C58A45');
+  for (let i=0;i<7;i++) {
+    p.rect(cx-i,base-7-i,2,3,'#784820').rect(cx+i,base-9-i,2,3,'#4A2A10');
+  }
+  for (const [dx,dy,w,h,tone] of [[0,15,13,6,2],[-7,19,8,6,1],[6,20,8,6,2],[-1,24,10,6,1],[1,28,6,4,0]]) {
+    for (let j=-h;j<=h;j++) {
+      const span = Math.round(w*(1-.68*(j/h)**2));
+      for (let i=-span;i<=span;i++) {
+        const edge = Math.abs(i)===span || Math.abs(j)===h;
+        const fold = Math.floor(1.5*Math.sin(i*1.25+dy)+rand()*2);
+        const shade = Math.max(0, Math.min(3, tone + Math.floor((j+fold+i*.28)/4)));
+        const x = cx+dx+i, y = base-dy+j;
+        p.set(x,y,edge ? ol : ramp[shade]);
+        if (!edge && j<0 && rand()<.08) p.rect(x-1,y,2,1,ramp[0]);
+      }
+    }
+  }
 }
 function hills(p, base, top, body, line, seed) { for (let x = 0; x < 160; x++) { const h = Math.round(7 + 5 * Math.sin(x / 13 + seed) + 3 * Math.sin(x / 5.3 + seed * 2)); for (let y = base - h; y < base; y++) p.set(x, y, y === base - h ? line : y < base - h + 3 ? top : body); } }
 function grassField(p, y0, y1, seed) {
@@ -168,8 +187,7 @@ export const BACKDROPS = {
 };
 export function backdropPix(name) { const p = new Pix(160, 100); (BACKDROPS[name] || BACKDROPS.sky)(p); return p; }
 export function edgeColors(name) { const p = backdropPix(name); return { top: p.get(4, 0), bottom: p.get(4, 99) }; } // sampled at the side, away from centre paths
-const urls = new Map();
-export function backdropURL(name) { const k = BACKDROPS[name] ? name : 'sky'; if (!urls.has(k)) urls.set(k, toDataURL(backdropPix(k))); return urls.get(k); }
+export function backdropURL(name) { return valleyURL(BACKDROPS[name] ? name : 'sky'); }
 
 // The parts of a backdrop that move, painted on their own transparent layers: the clouds drift with the wind,
 // the pond's light glints shimmer (two frames), stars twinkle (two frames). Indoor backdrops have none.

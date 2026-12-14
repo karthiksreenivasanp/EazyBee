@@ -1,6 +1,7 @@
 // EazyBee v2 app shell: start-up, sign-in (student / grown-up), home path, store, profile, grown-up dashboard,
 // updates and the Bee Dash game. Learning screens live in learn.js.
 import './sprites2.js';
+import { fieldLink, vista } from './field.js';
 import { route, go, back, render, here, screen, sheet, modal, toast, confetti, sleep, avatar, stat, el, esc, $, app, setParentCheck, onLeave, costumeArt, installSpeechPill } from './ui.js';
 import { px } from './pixel.js';
 import { artHTML } from './hdart.js';
@@ -254,6 +255,7 @@ route('/home', () => {
   s.append(topStats());
   const scroller = el('div', 'path-scroll'); s.append(scroller, tabsBar('/home'));
   const { rec, open } = nextUp();
+  scroller.append(fieldLink(S, open));
   const sb0 = seasonBanner(); if (sb0) scroller.append(sb0);
   // next-best card
   const r0 = rec[0];
@@ -273,7 +275,17 @@ route('/home', () => {
   let idx = 0, beeSet = false;
   for (const chId of term.chapters) {
     const ch = chapter(chId), chOpen = open.chapters.has(chId);
-    const head = el('div', 'unit' + (chOpen ? '' : ' locked'), `${artHTML(ch.art, 40, { animate: false })}<div><small>Chapter ${ch.no}</small><b>${esc(ch.n)}</b></div>`);
+    const head = el('div', 'unit' + (chOpen ? '' : ' locked'), `<div><small>Chapter ${ch.no}</small><b>${esc(ch.n)}</b></div>`);
+    head.prepend(vista(ch, !chOpen));
+    if (chOpen) {
+      const explore = el('button', 'unit-journal', 'Explore');
+      explore.setAttribute('aria-label', 'Explore ' + ch.n);
+      explore.onclick = () => {
+        const first = ch.sections.find(x => open.lessons.has(x.id) && x.concepts?.length);
+        if (first) go('/field/' + encodeURIComponent(first.concepts[0].id));
+      };
+      head.append(explore);
+    }
     scroller.append(head);
     const path = el('div', 'path');
     for (const st of pathSteps(ch, { lessons: S.lessons, chapters: S.chapters }, open)) {
@@ -294,7 +306,13 @@ route('/home', () => {
   const tt = el('button', 'term-test' + (open.termTest.has(term.id) ? '' : ' locked'), `${px(open.termTest.has(term.id) ? 'star' : 'lock', 30)}<b>${esc(term.n)} test</b><small>${open.termTest.has(term.id) ? 'Mixed questions from every chapter' : 'Pass every chapter challenge to unlock'}</small>`);
   tt.onclick = () => open.termTest.has(term.id) ? go(`/quiz/term/${term.id}`) : sfx('lock');
   scroller.append(tt);
-  requestAnimationFrame(() => s.querySelector('.node.current')?.scrollIntoView({ block: 'center', behavior: mix.reduced ? 'auto' : 'smooth' }));
+  // Keep the personalised activities in view. Jump down the trail on request.
+  const currentNode = s.querySelector('.node.current');
+  if (currentNode) {
+    const jump = el('button', 'unit-journal', 'Find me');
+    jump.onclick = () => { currentNode.scrollIntoView({ block: 'center', behavior: mix.reduced ? 'auto' : 'smooth' }); currentNode.focus({ preventScroll: true }); };
+    seg.append(jump);
+  }
   // pixel skin: dirt trail behind the stones, redrawn when the screen resizes or the fonts settle
   const trails = () => drawTrails(s); requestAnimationFrame(trails); document.fonts?.ready.then(trails);
   let rt; const onResize = () => { clearTimeout(rt); rt = setTimeout(trails, 120); };
