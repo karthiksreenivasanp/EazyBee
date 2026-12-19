@@ -43,15 +43,45 @@ jobs:
       - run: npm ci
       - name: Version
         id: v
+        env:
+          VERSION_CODE: ${{ inputs.version_code }}
+          VERSION_NAME: ${{ inputs.version_name }}
         run: |
-          if [ -n "${{ inputs.version_name }}" ]; then echo "name=${{ inputs.version_name }}" >> $GITHUB_OUTPUT; echo "code=${{ inputs.version_code }}" >> $GITHUB_OUTPUT;
-          else N=${GITHUB_REF_NAME#v}; IFS=. read -r a b c <<< "$N"; echo "name=$N" >> $GITHUB_OUTPUT; echo "code=$((a*10000+b*100+c))" >> $GITHUB_OUTPUT; fi
+          if [ -n "$VERSION_NAME" ]; then
+            if [[ ! "$VERSION_NAME" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+              echo "::error::version_name must use the format major.minor.patch"
+              exit 1
+            fi
+            name=$VERSION_NAME
+            if [[ "$VERSION_CODE" =~ ^[0-9]+$ ]]; then
+              code=$VERSION_CODE
+            elif [ "$VERSION_CODE" = "$VERSION_NAME" ] && [[ "$VERSION_NAME" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+              a=${BASH_REMATCH[1]}; b=${BASH_REMATCH[2]}; c=${BASH_REMATCH[3]}
+              code=$((10#$a*10000+10#$b*100+10#$c))
+            else
+              echo "::error::version_code must be an integer (or the same dotted version as version_name)"
+              exit 1
+            fi
+          else
+            name=${GITHUB_REF_NAME#v}
+            if [[ ! "$name" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+              echo "::error::Tag name must use the format v<major>.<minor>.<patch>"
+              exit 1
+            fi
+            a=${BASH_REMATCH[1]}; b=${BASH_REMATCH[2]}; c=${BASH_REMATCH[3]}
+            code=$((10#$a*10000+10#$b*100+10#$c))
+          fi
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
       - name: Narration audio (from the public voice cache)
         run: node scripts/fetch-audio.mjs
       - name: Signing key
         run: echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/release.jks"
       - name: Build signed APK
-        run: EB_KEYSTORE="$RUNNER_TEMP/release.jks" EB_VERSION_CODE=${{ steps.v.outputs.code }} EB_VERSION_NAME=${{ steps.v.outputs.name }} bash scripts/build-apk.sh
+        env:
+          EB_VERSION_CODE: ${{ steps.v.outputs.code }}
+          EB_VERSION_NAME: ${{ steps.v.outputs.name }}
+        run: EB_KEYSTORE="$RUNNER_TEMP/release.jks" bash scripts/build-apk.sh
       - name: GitHub Release
         uses: softprops/action-gh-release@v2
         with:
