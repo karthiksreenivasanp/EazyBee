@@ -1,9 +1,9 @@
 name: Download site (GitHub Pages)
-# Publishes site/ to the gh-pages branch. In Settings → Pages choose "Deploy from a branch" → gh-pages / (root).
+# Publishes dist/site/ to the gh-pages branch. In Settings → Pages choose "Deploy from a branch" → gh-pages / (root).
 on:
   push:
     branches: [main]
-    paths: ['site/**', '.github/workflows/pages.yml']
+    paths: ['site/**', 'public/science/**', 'public/science.html', 'public/data/content.json', 'public/content.js', 'public/models.js', 'public/field-notes.js', 'public/fonts/**', 'scripts/science.mjs', 'scripts/pages.mjs', 'package*.json', '.github/workflows/pages.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -13,15 +13,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run pages
       - name: Site config (public values only)
         run: |
-          printf "window.EAZYBEE = { supabaseUrl: '%s', supabaseKey: '%s' };\n" "${{ vars.SUPABASE_URL }}" "${{ vars.SUPABASE_PUBLISHABLE_KEY }}" > site/config.js
-          touch site/.nojekyll
+          printf "window.EAZYBEE = { supabaseUrl: '%s', supabaseKey: '%s' };\n" "${{ vars.SUPABASE_URL }}" "${{ vars.SUPABASE_PUBLISHABLE_KEY }}" > dist/site/config.js
+          touch dist/site/.nojekyll
           # Custom domain (e.g. study.karthiksreenivasanp.social): set the repository variable PAGES_DOMAIN after its DNS record exists.
-          if [ -n "${{ vars.PAGES_DOMAIN }}" ]; then echo "${{ vars.PAGES_DOMAIN }}" > site/CNAME; fi
+          if [ -n "${{ vars.PAGES_DOMAIN }}" ]; then echo "${{ vars.PAGES_DOMAIN }}" > dist/site/CNAME; fi
       - name: Push to gh-pages
         run: |
-          cd site
+          cd dist/site
           git init -q -b gh-pages
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

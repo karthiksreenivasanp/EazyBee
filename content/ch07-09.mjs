@@ -26,14 +26,14 @@ export default [
         'A clinical thermometer measures body temperature.',
         'Normal body temperature is about 37.0 °C, or 98.6 °F.',
         'Digital clinical thermometers run on batteries and show the number on a screen.',
-        'Wash it before and after use. Hold the reading end under the tongue.'
+        'Ask an adult to help you follow the instructions for that thermometer. Clean it before and after use.'
       ],
       check: { q: 'What is normal human body temperature in Celsius?', keys: ['37', 'thirty seven', 'thirty-seven'] },
       quiz: [
         { t: 'mcq', q: 'Normal human body temperature is about…', o: ['37.0 °C', '98.6 °C', '27.0 °C'], a: 0, why: '37.0 °C = 98.6 °F.' },
         { t: 'mcq', q: '37 °C is the same as…', o: ['98.6 °F', '97.4 °F', '98.4 °F'], a: 0, why: 'Same temperature, two scales.' },
         { t: 'tf', q: 'A clinical thermometer should be cleaned before and after use.', a: true, why: 'Hygiene keeps germs away.' },
-        { t: 'mcq', q: 'Vaishnavi’s temperature reads 40.0 °C. She has…', o: ['Fever', 'Normal temperature', 'Very low temperature'], a: 0, why: 'Above 37 °C means fever.' }
+        { t: 'mcq', q: 'Vaishnavi’s temperature reads 40.0 °C. She has…', o: ['Fever', 'Normal temperature', 'Very low temperature'], a: 0, why: 'A body temperature of 40 °C is high. Normal body temperature can vary a little around 37 °C.' }
       ],
       cards: [
         { q: 'Thermometer for the body?', a: 'Clinical thermometer', keys: ['clinical'], art: 'thermo' },
@@ -65,12 +65,12 @@ export default [
     { t: 'mcq', marks: 1, q: 'To measure 22.5 °C you need a thermometer that…', o: ['Includes 22.5 °C in its range', 'Starts at 35 °C', 'Has no markings'], a: 0, why: 'A clinical one starts near 35 °C, too high.' },
     { t: 'ar', marks: 1, A: 'Ice-cold water cannot be measured with a clinical thermometer.', R: 'Its range is roughly 35 °C to 42 °C.', a: 0, why: 'Both true; ice water is below its range.' },
     { t: 'order', marks: 2, q: 'Reading a lab thermometer (2 marks).', steps: ['Keep the bulb in the water, upright', 'Read with eye level to the liquid top'], why: 'Immerse, then read at eye level.' },
-    { t: 'order', marks: 3, q: 'Using a clinical thermometer (3 marks).', steps: ['Wash it and check it reads below normal', 'Place it under the tongue for the set time', 'Read it and wash it again'], why: 'Clean, measure, clean.' },
+    { t: 'order', marks: 3, q: 'Using a clinical thermometer (3 marks).', steps: ['Follow the instructions to clean it', 'Ask an adult to help measure as directed', 'Read the result and clean it again'], why: 'Clean, measure, clean.' },
     { t: 'case', marks: 2, passage: 'Day 1 at 7 pm: 40.0 °C. Day 3 at 4 pm: 37.0 °C.',
       parts: [
         { q: 'Highest temperature recorded?', o: ['40.0 °C', '37.0 °C', '38.0 °C'], a: 0 },
         { q: 'On which day did it return to normal?', o: ['Day 3', 'Day 1', 'Never'], a: 0 }
-      ], why: 'Normal is 37.0 °C.' }
+      ], why: 'The final reading is close to the average body temperature of 37 °C.' }
   ]
 },
 {

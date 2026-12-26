@@ -1,11 +1,33 @@
-# EazyBee 🐝
+# EazyBee Science Lab
 
-A pixel-art learning game for **CBSE Class 6 Science** (NCERT *Curiosity*, 12 chapters). Students learn with
-Prof. Hexa in a live classroom (pixel stories, quick checks, raise-hand doubts in any Indian language), practise with
-adaptive quizzes, review with Recall flashcards (FSRS), do drag-and-drop tasks, earn Pots and dress up their bee.
-Grown-ups follow progress with the child's Student ID.
+What happens when you stir a spoonful of sugar into one glass of water and sand into another? Try both. Prof. Mira explains what you can see while the two glasses stay side by side.
 
-**Download the Android app:** https://study.karthiksreenivasanp.social (GitHub Pages; always the latest release)
+[Try the experiment](https://study.karthiksreenivasanp.social/) · [Watch the 15-second recording](https://study.karthiksreenivasanp.social/mix-it-up.mp4) · [Open the Class 6 course](https://study.karthiksreenivasanp.social/science/) · [Get the Android release](https://study.karthiksreenivasanp.social/android.html)
+
+## Try it locally
+
+Use Node 22 or newer and Python 3. The demo works without a student account or a key.
+
+```sh
+npm ci
+npm test
+npm run pages
+python3 -m http.server 8931 --bind 127.0.0.1 --directory dist/site
+```
+
+Open [the local lab](http://127.0.0.1:8931/), choose **Add sand**, then **Add sugar**. The speaker button mutes narration and the transcript stays visible. Try the opposite order or replay just one explanation. Choose **All lessons** to explore 36 lessons, 12 chapter challenges and a practice schedule stored on this device.
+
+## What changed in December
+
+EazyBee already had a Class 6 course, quizzes and voice support. The new work adds the interactive comparison, five voiced guides, animated Class 6 experiments, separate local learners and adaptive six-question lessons. A missed idea can return as a different question in a short review. See the [course guide](docs/SCIENCE-PREVIEW.md) for the selection rules and limitations.
+
+**How the voice works.** The [speech preparation script](scripts/lab-voices.mjs) sends the two authored Chapter 6 explanations and Mira’s voice settings to Sarvam text-to-speech. It receives MP3 audio. The [lab](site/lab.js) plays the matching file on a tap, with the mouth movement timed to the recording. The public experiment uses prepared audio. It sends no student recordings and makes no paid request. The 15-second demo captures this playback.
+
+To audition replacement clips, provide your own `SARVAM_API_KEY` through the local environment and run `node scripts/lab-voices.mjs`. This optional command makes two paid API requests and writes to `dist/lab-voices/`. Keep credentials outside the repository. After reviewing replacement clips, update the matching audio assets and rebuild the Blender speech tracks as described in the [course guide](docs/SCIENCE-PREVIEW.md#editable-animation).
+
+## Android and school accounts
+
+The existing sign-in, parent dashboard, signed Android releases and school account records are separate from the local guest profiles. The [download page](https://study.karthiksreenivasanp.social/android.html) includes the signing details and installation steps. The preview APK is a separate development build.
 
 | Part | Where | Tech |
 |---|---|---|
@@ -14,10 +36,10 @@ Grown-ups follow progress with the child's Student ID.
 | Lessons, questions, stories, assignments | `content/` | JS data, validated by `test/content.test.mjs` |
 | Database, security, game rules | `supabase/migrations/` | Postgres + Row Level Security + SQL functions |
 | AI mentor, voice, listening | `supabase/functions/ai/` | Supabase Edge Function (Deno) → Sarvam AI |
-| Download site | `site/` | GitHub Pages, reads the latest release live |
+| Science lab and download site | `site/` | GitHub Pages, reads the latest release live |
 | Automation | `.github/workflows/` | CI, backend deploy, signed APK release, Pages |
 
-## Quick start
+## Run the school app
 ```bash
 git clone https://github.com/karthiksreenivasanp/EazyBee.git && cd EazyBee
 npm ci

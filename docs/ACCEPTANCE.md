@@ -213,3 +213,63 @@ store request stalled with no timeout; every database request now has a 15 s lim
 * Supabase Row Level Security: https://supabase.com/docs/guides/database/postgres/row-level-security
 * Android REQUEST_INSTALL_PACKAGES: https://developer.android.com/reference/android/Manifest.permission#REQUEST_INSTALL_PACKAGES
 * Sarvam API: https://docs.sarvam.ai
+
+## 2026-12-26 · Offline Science preview
+
+Checked on the feature branch from aee37e3 with artificial responses. See docs/SCIENCE-PREVIEW.md for scope and commands. The downloaded source package includes verification evidence in verification/.
+
+- PASS · npm test · 99 passed, 2 skipped, 0 failed. Skips are the local PostgreSQL and private passage checks.
+- PASS · npm run science and python3 test/science_mobile.py · offline Chrome completed 36 lessons, 12 challenge rounds and all settings for 12 labs. Checked 320×568, 360×740, 430×932 and 844×390 with larger text. Also checked mistake replay, independent first scores, question pause, profile reset and flashcard scheduling. Screens captured at 390×844 with 2x density.
+- PASS · rive design/hexa --verify and rive inspect design/hexa --summary · 39 artboards, no problems. Rive CLI 1.16.0 rendered the original flat artwork and three 40-frame loops. The installed CLI session was signed out. No signed runtime .riv export.
+- PASS · npm run science:apk, apksigner verify --verbose and aapt dump badging · Android 15 ARM64 emulator, package in.eazybee.app.science. Guest APK installed separately, launched, rendered the mascot, showed wrong and correct feedback and updated both poles in the magnet lab. A first force-stop exposed WebView write batching. The updated build recovered the last checked response after a force-stop approximately 350 ms after tapping Check, followed by a cold launch and Resume.
+- NOT RUN · physical device, signed-in account, cloud, legacy account-creating visual suite, sync, AI and release checks. This is an offline development build. No measurements on real students.
+
+## 26 December 2026 · Class 6 Science preview 4
+
+Checked on the local feature branch with synthetic learners. The downloadable source archive includes test results and sample screens under verification/.
+
+- PASS · npm test · 105 passed, 2 skipped, 0 failed. No private book index or local PostgreSQL instance was available for the two optional checks.
+- PASS · npm run science and python3 test/science_mobile.py · offline Chrome completed all 36 lessons, 12 experiments and 12 challenges. Checks covered hints, saved retries, review scheduling, chapter progression, four viewport sizes and larger text.
+- PASS · python3 test/science_motion.py · live animation playback, chapter search, lab filters, teacher preview and persistence, guided magnet explanation, 12 correct and 12 incorrect touch placements, keyboard access, reduced motion and synthetic spoken questions.
+- PASS · rive design/hexa --verify and rive inspect design/hexa --summary · two artboards, 18 teacher animations, 36 lesson animations, no reported problems. The local editor export has an accompanying runtime file. The plan includes a startup splash on each new player.
+- PASS · npm run science:apk, apksigner verify --verbose, aapt dump badging and emulator installation · version code 4, in.eazybee.app.science, Android 15 ARM64. Inspected teacher selection and switching on the final APK. Earlier preview builds also exercised touch predictions and missing voice services.
+- PASS · browser voice integration on a private test session · a generated spoken question about drops on a cold glass received a Chapter 8 answer and audio playback. The microphone input was synthetic. All 144 packaged recordings decoded, totalling about 909 seconds.
+- NOT RUN · physical phone microphone, iOS native build, signed-in school workflows, production services, release signing and publication. The online teacher can make mistakes. No classroom learning outcomes were measured.
+
+## 26 December 2026 · Class 6 Science preview 5
+
+- PASS · npm test · 106 passed, 0 failed, 2 skipped. The private book index and local PostgreSQL instance were unavailable.
+- PASS · npm run science and python3 test/science_mobile.py · 36 lessons, 12 experiments and 12 chapter challenges completed in an offline mobile browser. Checked retry, resume, goal, reset and four large-text layouts.
+- PASS · python3 test/science_motion.py · three separate browser sessions for conversation, touch and laboratory controls. Confirmed Rive frame changes, the response to a synthetic question, guided playback, each of 12 drag animations, 12 incorrect predictions, keyboard input, filters and reduced motion.
+- PASS · python3 test/science_students.py · all six selectable students and five teacher previews, edited nickname escaping, distinct goals and checked answers, switch after reload, isolated reset, two Rive players on the same result screen, and five screen sizes up to 1100 × 820.
+- PASS · Rive CLI verification and inspection · 4 artboards with 30 professor, 36 lesson, 12 learner and 15 workbench animations. No export errors or warnings. Each timeline runs for six seconds. All 240 bundled English speech clips decoded.
+- PASS · Android 15 emulator · debug build version code 5, package in.eazybee.app.science. Verified the signature, installed, chose Kavi and Mira and checked both selections after a forced restart. Dragged sand to the wrong box, then to the correct one. Also dragged sugar to the dissolving box.
+- NOT RUN · physical phone and microphone tests, native iOS, school sign-in, production deployment and release signing. This preview uses local profiles on a shared device. The live service was tested separately in the previous preview. The current browser suites block external requests.
+
+## 26 December 2026 · Class 6 field club · local preview 6
+
+- PASS · npm test · 110 passed. The two skipped checks require a private book index and local PostgreSQL.
+- PASS · Offline Chrome · science_mobile.py completed 36 sections, 12 challenges and 12 labs without network requests. Four large-text layouts passed.
+- PASS · science_students.py · six human avatars, five teachers, separate goals, profile reset, saved feedback and two-character celebration. Checked large text and reduced motion at five sizes.
+- PASS · science_motion.py · twelve correct placements and twelve specific wrong-drop clues plus keyboard controls, lesson illustration playback, synthetic voice question and follow-ups.
+- PASS · science_speech.py · open, varied and resting mouth positions for all five recorded greetings, return from flashcards, separate checks, and a 10-question request capped at six unlocked items.
+- PASS · Blender 5.3.1 re-opened six scenes, five packed greetings and 240 speech actions. Active scenes had 8–16 distinct sampled jaw openings per teacher over 20 samples. Separate Rive project verified without errors or warnings.
+- PASS · Android 15 emulator · signed development APK installed, selected Orbit, started playback, saw the incorrect sand hint, placed sand and sugar, and verified Orbit persisted across the updated APK installation.
+- Live service billing, a physical microphone, physical phones and iOS installation were outside this verification run. Guest history stays on the device. No release, cloud submission or Git operation is required to open this build.
+
+## 26 December 2026 · Class 6 adaptive lessons · local preview 7
+
+- PASS · npm test · 120 passed. Two skipped checks need a private book index and local PostgreSQL. The shared server models and grading contract are unchanged.
+- PASS · test/science-adaptive.test.mjs · simulated all 64 binary first-answer patterns in each of 36 lessons. Each path covered the lesson concepts, kept the answered prefix, used six distinct main prompts and offered zero to two different review prompts. Corrections left original scores, evidence and schedules intact.
+- PASS · python3 test/science_routing.py · two offline test profiles answered the frog ordering question differently. A correct sequence led to a question about the changes in a froglet. Swapping stages led to a picture check in review. Verified topic-specific practice, separate progress and no textbook page labels in the captured screens.
+- PASS · Mobile browser checks · science_mobile.py covered 36 lessons, 12 experiments and 12 challenges offline. science_students.py checked profile isolation, saved feedback and layouts. science_motion.py and science_speech.py checked labs, teacher voice and animation, mock conversation and practice options.
+- PASS · Android 15 emulator · verified the development signature and installed preview 7 over preview 6. A saved four-question lesson resumed at its original feedback. A second student started a six-question lesson and received the investigation question after a correct first answer.
+- PASS · python3 test/science_layout.py · 32 checks per configuration across eight viewport sizes in standard and larger text. The checks include all chapter paths, student profiles, 18-character names, seven-digit XP, question feedback, navigation and lesson controls. Confirmed the compact home, progress, switch student and edit screens on the Android emulator.
+- Limits · These simulations test behaviour. The 166 new questions await subject-teacher review. There was no classroom pilot, physical phone test or live server calibration.
+
+## 26 December 2026 · Web comparison lab and Pages
+
+- PASS · npm test · 124 tests passed locally. Two checks need a private book index or PostgreSQL. The new tests cover both materials, key-free playback assets, the speech preparation request using a test transport and site navigation.
+- PASS · npm run pages and python3 test/science_site.py · the two generated voice files played with mouth motion, both glasses held the correct outcome, nine viewports fit, and the app opened and returned to the lab. Tested reset, mute and reduced motion in a fresh browser.
+- PASS · scripts/record-lab.py · 450 rendered frames at 30 fps, 1920 × 1080. Both narration tracks matched the MP3 files used by the website. The demo records playback of speech prepared in advance.
+- Scope · No personal key, registration details, learner records or recordings of children are used for the lab. The public site does not enable API key setup. Manual school-account tests and a production Android release are outside this change.

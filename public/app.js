@@ -94,7 +94,9 @@ route('/welcome', () => {
   const stu = el('button', 'btn honey big wide', px('star', 24) + "I'm a student"), gr = el('button', 'btn wide', px('home', 24) + "I'm a grown-up");
   stu.onclick = () => go('/student'); gr.onclick = () => go('/grownup');
   s.append(el('div', 'welcome-btns'), el('p', 'fine', 'Grown-ups can follow progress with the child’s Student ID.'));
-  s.querySelector('.welcome-btns').append(stu, gr);
+  const guest = el('button', 'btn wide', px('book', 24) + 'Try science offline');
+  guest.onclick = () => location.assign('science.html?from=welcome');
+  s.querySelector('.welcome-btns').append(stu, gr, guest);
 });
 function field(label, attrs = {}) { const w = el('label', 'field', `<span>${esc(label)}</span>`); const i = el('input'); Object.assign(i, attrs); w.append(i); return [w, i]; }
 function busy(btn, on, text) { btn.disabled = on; if (on) { btn.dataset.t = btn.innerHTML; btn.innerHTML = '<i class="spin"></i>' + (text || ''); } else if (btn.dataset.t) btn.innerHTML = btn.dataset.t; }
