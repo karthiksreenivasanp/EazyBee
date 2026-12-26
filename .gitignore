@@ -22,3 +22,4 @@ android-app/android/app/src/main/assets/capacitor.plugins.json
 android-app/android/capacitor-cordova-android-plugins/
 portal/
 *.log
+__pycache__/

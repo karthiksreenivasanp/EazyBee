@@ -1,106 +1,70 @@
-<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>EazyBee for Android</title>
-<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
-<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="theme-color" content="#FFC83D">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
-<style>
-/* VOICE warm, playful, trustworthy for parents. IDEA a honey-jar shop counter: one big jar label = the download.
-   PICTURE a pixel bee hovering over the QR code on a hive tile. COLOUR honey #FFC83D field, ink brown #3B2316, leaf accent #4CC26A.
-   TYPE Pixelify Sans for headings, Nunito for text. LAYOUT honey band with download + QR, then steps, verify, grown-ups, updates. */
-:root{color-scheme:light dark;--bg:light-dark(#FFF8E8,#1E1409);--ink:light-dark(#3B2316,#FFF1D6);--card:light-dark(#FFFFFF,#2B1D0E);--honey:#FFC83D;--line:light-dark(#3B2316,#E8C98A);--mute:light-dark(#7A6A52,#C9B48C);--leaf:#4CC26A}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
-h1,h2{font-family:'Pixelify Sans',Nunito,sans-serif;line-height:1.05;text-wrap:balance;margin:0}
-.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.wrap{max-width:1100px;margin:0 auto}
-code{overflow-wrap:anywhere;font-size:13px}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body>
-<style>
-.hero{background:var(--honey);color:#3B2316;border-bottom:4px solid #3B2316}
-.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(20px,4vw,56px);align-items:center}
-.hero h1{font-size:clamp(36px,6vw,52px)}.hero p{font-size:17px;max-width:34em;margin:.6em 0 1.2em}
-.dl{display:inline-flex;align-items:center;gap:12px;background:#3B2316;color:#FFF1D6;font:700 20px 'Pixelify Sans',sans-serif;padding:14px 22px;border-radius:10px;text-decoration:none;box-shadow:0 6px 0 #1E1409;min-height:52px}
-.dl:active{transform:translateY(4px);box-shadow:0 2px 0 #1E1409}.dl:focus-visible{outline:3px solid #fff;outline-offset:3px}
-.meta{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:16px;font-weight:800;font-size:14px}.meta span{white-space:nowrap}
-.tile{position:relative;background:#FFE07A;border:4px solid #3B2316;border-radius:18px;padding:22px;box-shadow:0 8px 0 #3B2316;display:grid;place-items:center;gap:10px}
-.qrbox{width:min(260px,100%);aspect-ratio:1;background:#fff;border-radius:8px;border:3px solid #3B2316;padding:6px}.qrbox svg{width:100%;height:100%;display:block}.meta .gh{color:#3B2316;font-weight:800}
-.tile small{font-weight:800}
-.bee{position:absolute;width:72px;top:-30px;right:-14px;animation:hover 2.6s ease-in-out infinite;image-rendering:pixelated}
-@keyframes hover{50%{transform:translateY(-10px) rotate(-4deg)}}
-@media(max-width:600px){.hero .wrap{grid-template-columns:1fr}.bee{width:64px;top:-36px;right:-6px}}
-</style>
-<section class="band hero"><div class="wrap">
- <div><h1>EazyBee for Android</h1>
-  <p>Class 6 Science with Prof. Hexa: a pixel story for every idea, quick quizzes, Recall flashcards, hands-on drag-and-drop tasks and a bee to dress up. Grown-ups can follow progress with the Student ID.</p>
-  <a class="dl" id="dl" href="https://github.com/karthiksreenivasanp/eazybee/releases/latest">&#11015; Download <span id="vname">EazyBee</span></a>
-  <div class="meta"><span>Android 7.0 or newer</span><span id="size"></span><span id="released"></span><a class="gh" href="https://github.com/karthiksreenivasanp/eazybee/releases">All versions</a></div></div>
- <div class="tile">
-  <svg class="bee" viewBox="0 0 12 12" aria-hidden="true" shape-rendering="crispEdges"><g fill="#3B2316"><rect x="3" y="0" width="1" height="2"/><rect x="8" y="0" width="1" height="2"/></g><rect x="1" y="3" width="3" height="3" fill="#CFEFFF"/><rect x="8" y="3" width="3" height="3" fill="#CFEFFF"/><rect x="3" y="2" width="6" height="8" fill="#FFC531"/><rect x="3" y="6" width="6" height="1" fill="#3B2316"/><rect x="3" y="8" width="6" height="1" fill="#3B2316"/><rect x="4" y="4" width="1" height="1" fill="#3B2316"/><rect x="7" y="4" width="1" height="1" fill="#3B2316"/><rect x="5" y="5" width="2" height="1" fill="#E5484D"/></svg>
-  <div id="qr" class="qrbox" role="img" aria-label="QR code for the latest EazyBee download"></div>
-  <small>Scan with the phone's camera to download</small></div>
-</div></section>
-<style>
-.steps h2,.cols h2{font-size:clamp(26px,3.4vw,34px);margin-bottom:18px}
-ol.st{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px;counter-reset:s}
-ol.st li{background:var(--card);border:3px solid var(--line);border-radius:14px;padding:16px 16px 16px 60px;position:relative;counter-increment:s}
-ol.st li::before{content:counter(s);position:absolute;left:14px;top:14px;width:34px;height:34px;border-radius:50%;background:var(--honey);color:#3B2316;border:3px solid #3B2316;display:grid;place-items:center;font:700 18px 'Pixelify Sans',sans-serif}
-ol.st b{display:block;font-size:17px}
-.note{margin-top:16px;background:var(--card);border:3px dashed var(--line);border-radius:14px;padding:14px 16px}
-</style>
-<section class="band steps"><div class="wrap">
- <h2>Install in four steps</h2>
- <ol class="st">
-  <li><b>Download</b>Tap the button above (or scan the code). Your browser may warn that the file can harm your phone; EazyBee is not in the Play Store, so this warning is normal.</li>
-  <li><b>Allow this once</b>Android asks to allow installs from your browser or Files app. Turn on <em>Allow from this source</em>, then go back.</li>
-  <li><b>Install</b>Open the downloaded file and tap <em>Install</em>. Android always asks you to confirm.</li>
-  <li><b>Sign in</b>Students tap <em>I'm a student</em> and make their bee. Grown-ups tap <em>I'm a grown-up</em>.</li>
- </ol>
- <p class="note"><b>Had EazyBee 1.1?</b> Uninstall it first (one time only). Version 1.1 was signed with a test key, so Android will not update it in place. Progress in 1.1 was stored only on the phone and does not move to 2.0, which keeps progress in the student's cloud account from now on.</p>
-</div></section>
-<style>
-.cols .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px}
-.card{background:var(--card);border:3px solid var(--line);border-radius:14px;padding:18px}
-.card h2{font-size:24px!important;margin-bottom:10px!important}
-.card p{margin:.4em 0}.k{display:block;background:light-dark(#FFF1A8,#3A2A12);border-radius:8px;padding:8px 10px;margin:6px 0 10px;font-family:ui-monospace,Menlo,monospace}
-.copy{font:800 14px Nunito,sans-serif;background:var(--honey);color:#3B2316;border:2px solid #3B2316;border-radius:8px;padding:8px 12px;cursor:pointer;min-height:44px}
-.copy:focus-visible{outline:3px solid var(--leaf);outline-offset:2px}
-footer{color:var(--mute);font-size:14px;border-top:3px solid var(--line)}
-</style>
-<section class="band cols"><div class="wrap">
- <div class="card"><h2>Check the file is genuine</h2>
-  <p>SHA-256 of the latest APK:</p><code class="k" id="sha">loading…</code>
-  <p>Signing certificate (SHA-256), shown by <em>apksigner verify --print-certs</em>:</p><code class="k" id="cert">efa2cfaa57bee576022c59affdea0fe036328eb48c8fca6105ed73683fb4d263</code>
-  <button class="copy" type="button" data-t="sha">Copy file hash</button></div>
- <div class="card"><h2>Updates</h2>
-  <p>The app checks for a newer version when it opens (and in <em>Me → Check for app update</em>). It downloads the update, checks its SHA-256 and that it is signed by the same EazyBee key, then opens the Android installer.</p>
-  <p id="notes"></p><p>Android asks you to confirm every update; nothing installs silently. New lessons can also arrive without an app update.</p></div>
- <div class="card"><h2>For grown-ups</h2>
-  <p>On the child's phone: <em>Me → Link a grown-up</em> shows the Student ID and a 6-digit code that works for 15 minutes.</p>
-  <p>On your phone: <em>I'm a grown-up → Add a child</em>, enter both. You can then see lessons passed, understanding of each idea, doubts asked and recent activity.</p>
-  <p>EazyBee keeps only the child's first name, chosen bee, interests and learning progress. There are no ads.</p></div>
-</div></section>
-<footer class="band"><div class="wrap"><span id="fver">EazyBee</span> · package in.eazybee.app · Content: CBSE Class 6 Science (NCERT <em>Curiosity</em>), 12 chapters.</div></footer>
-<script src="config.js"></script>
-<script src="vendor/qrcode.js"></script>
-<script>{
- const C = window.EAZYBEE || {}, $ = id => document.getElementById(id);
- const fmt = b => (b / 1e6).toFixed(1) + ' MB';
- const fill = r => {
-  $('dl').href = r.apk_url; $('vname').textContent = 'EazyBee ' + r.version_name; $('size').textContent = fmt(r.size_bytes);
-  $('released').textContent = 'Released ' + new Date(r.published_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
-  $('sha').textContent = r.sha256; $('notes').textContent = r.notes ? 'New in ' + r.version_name + ': ' + r.notes : ''; $('fver').textContent = 'EazyBee ' + r.version_name;
-  try { const q = qrcode(0, 'M'); q.addData(r.apk_url); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch (e) { $('qr').textContent = 'Use the Download button'; }
- };
- if (C.supabaseUrl && C.supabaseKey) fetch(C.supabaseUrl + '/rest/v1/app_releases?select=version_name,version_code,apk_url,sha256,size_bytes,notes,published_at&active=eq.true&order=version_code.desc&limit=1', { headers: { apikey: C.supabaseKey } })
-  .then(r => r.json()).then(rows => rows && rows[0] ? fill(rows[0]) : null).catch(() => { $('sha').textContent = 'Could not load the latest release. Use All versions.'; });
- document.querySelectorAll('.copy').forEach(b => b.addEventListener('click', async () => {
-  const t = document.getElementById(b.dataset.t).textContent;
-  try { await navigator.clipboard.writeText(t); b.textContent = 'Copied'; } catch (e) { b.textContent = 'Select and copy the text above'; }
-  setTimeout(() => { b.textContent = 'Copy file hash'; }, 2000);
- }));
-}</script>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fffdf5">
+<title>What dissolves in water? • EazyBee Science Lab</title>
+<meta name="description" content="Try a 15-second Class 6 experiment. Add sand and sugar to water, stir and hear Prof. Mira explain what changes.">
+<link rel="icon" href="plane.svg">
+<link rel="stylesheet" href="lab.css">
+<script src="lab.js" defer></script>
+</head>
+<body>
+<header><div class="toolbar">
+ <a href="./" class="brand" aria-label="EazyBee home"><img src="plane.svg" width="45" height="42" alt="">Eazy<span>Bee</span></a>
+ <nav aria-label="Explore EazyBee">
+  <a href="android.html">Android</a>
+  <a href="mix-it-up.mp4"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4 20 12 7 20Z" fill="currentColor" stroke="currentColor" stroke-linejoin="round" stroke-width="3"/></svg>Watch 15s</a>
+  <a class="lessons" href="science/">All lessons <span aria-hidden="true">→</span></a>
+ </nav>
+</div></header>
+<main>
+ <div class="title">
+  <div class="subject">CLASS 6 SCIENCE &nbsp; · &nbsp; CHAPTER 6</div>
+  <h1>What dissolves in water?</h1>
+ </div>
+ <div class="lab">
+  <section class="coach" aria-label="Science guide">
+    <div class="speaker">
+      <div class="sun"></div>
+      <svg class="stars" viewBox="0 0 340 270" aria-hidden="true">
+       <path fill="#ffb928" d="M53 40Q55 57 70 59Q54 61 53 77Q50 61 36 59Q51 57 53 40M288 112Q290 127 301 128Q290 131 288 145Q285 131 274 128Q286 127 288 112"/>
+       <circle cx="284" cy="64" r="6" fill="#ff9067"/><circle cx="42" cy="151" r="6" fill="#3acbb4"/>
+       <path fill="#fff" d="M264 38Q265 50 276 52Q265 53 264 65Q261 53 251 52Q261 50 264 38M75 154Q78 169 88 171Q77 174 75 187Q72 174 61 171Q73 169 75 154"/>
+      </svg>
+      <canvas id="prof" width="792" height="704" role="img" aria-label="Prof. Mira"></canvas>
+    </div>
+    <div class="speech">
+     <div class="who">Prof. Mira
+      <div class="sound" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <button type="button" id="voice" aria-label="Mute voice" title="Mute voice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="waves" d="M16 9q3 3 0 6m3-9q6 6 0 12"/><path class="muted" d="m16 10 5 5m0-5-5 5"/></svg></button>
+     </div>
+     <p id="caption" aria-live="polite">Two glasses, the same amount of water. Try sand and sugar. What do you think will happen?</p>
+    </div>
+  </section>
+  <section class="experiment" aria-label="Compare sand and sugar">
+    <div class="glassroom">
+      <svg class="room" viewBox="0 0 770 406" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        <rect width="770" height="406" fill="#d6f4fa"/>
+        <path d="M0 85H770M80 0V406M380 0V406M690 0V406" fill="none" stroke="#fff" stroke-width="12" opacity=".53"/>
+        <path d="M34 0 0 62v81L77 0zm76 0L0 203v26L125 0zm380 0L320 337h77L567 0zm100 0L420 337h19L609 0z" fill="#fff" opacity=".27"/>
+        <g fill="#87d2bd"><path d="M0 326v-91q62 35 42 90M0 325q25-67 70-71 7 45-44 71M740 324q-36-56-32-96 39 11 54 76l8-96v115z"/></g>
+        <path fill="#46bba3" d="M0 329v-45q31 3 54 47m711 1h-23q-18-43-51-57 51-9 74 57"/>
+        <rect x="0" y="327" width="770" height="79" fill="#ffdb93"/>
+        <rect x="0" y="327" width="770" height="8" fill="#ffe8b1"/>
+        <rect x="0" y="390" width="770" height="16" fill="#f7b760"/>
+        <path d="M0 359h59m643 18h40M329 347h101m-35 23h68M70 382h70" stroke="#f7bd68" stroke-width="6" stroke-linecap="round"/>
+      </svg>
+      <div class="jars"><canvas id="sand" width="850" height="975" role="img" aria-label="Glass for sand"></canvas><canvas id="sugar" width="850" height="975" role="img" aria-label="Glass for sugar"></canvas></div>
+    </div>
+    <div class="controls">
+     <button class="add" data-mix="sand"><svg viewBox="0 0 48 42" aria-hidden="true"><path d="M4 29Q17 13 24 12Q31 13 44 29Z" fill="#fdbe4f"/><path fill="#da872b" d="M5 29 17 20l6 2 8-4 12 11z"/><circle cx="23" cy="8" r="3" fill="#d48123"/><circle cx="32" cy="12" r="2.5" fill="#ffb53d"/><path d="M3 27h42q-3 14-20 14T3 27" fill="#ee724d"/><rect x="1" y="25" width="46" height="6" rx="3" fill="#ff9675"/></svg><span>Add sand</span></button>
+     <button class="add" data-mix="sugar"><svg viewBox="0 0 48 42" aria-hidden="true"><g fill="#fff" stroke="#75a5c8" stroke-width="2.2" stroke-linejoin="round"><rect x="15" y="2" width="18" height="18" rx="4"/><rect x="6" y="16" width="18" height="18" rx="4"/><rect x="24" y="16" width="18" height="18" rx="4"/></g><path d="M3 27h42q-3 14-20 14T3 27" fill="#7e66d2"/><rect x="1" y="25" width="46" height="6" rx="3" fill="#a590f9"/></svg><span>Add sugar</span></button>
+    </div>
+    <div class="verdict" aria-live="polite"><span id="sand-label"></span><span id="sugar-label"></span></div>
+  </section>
+ </div>
+ <div class="below"><button id="reset" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5v6h6M3 11a9 9 0 1 1 2 7"/></svg>Start over</button><span>•</span><a href="science/">Explore all 12 chapters →</a></div>
+</main>
 </body></html>

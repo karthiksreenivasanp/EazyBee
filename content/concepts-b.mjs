@@ -12,12 +12,12 @@ export default {
       story: { bg: 'lab', cast: { t: ['thermo', 80, 50, 4] }, beats: [[0, 'in', 't'], [0, 'level', 't', 0.3], [0, 'level', 't', 0.8], [1, 'caption', '°C · °F · K'], [2, 'label', 't', 'SI unit: kelvin (K)']] } }
   ],
   c7s2: [
-    { id: 'c7s2.clinical', name: 'Clinical thermometer and body temperature', sum: 'A clinical thermometer measures body temperature; normal is about 37.0 °C or 98.6 °F; above that is fever.', pre: ['c7s1.temp'], rel: [], items: ['q0', 'q1', 'q3', 'k0', 'k1', 'k2'],
-      teach: ['A clinical thermometer measures body temperature.', 'Normal body temperature is about 37.0 °C, which is 98.6 °F.', 'A reading above that, like 40 °C, means fever.'],
+    { id: 'c7s2.clinical', name: 'Clinical thermometer and body temperature', sum: 'A clinical thermometer measures body temperature. Normal readings vary around an average of 37 °C or 98.6 °F.', pre: ['c7s1.temp'], rel: [], items: ['q0', 'q1', 'q3', 'k0', 'k1', 'k2'],
+      teach: ['A clinical thermometer measures body temperature.', 'Normal body temperature is about 37.0 °C, which is 98.6 °F.', 'Normal readings can vary. A reading of 40 °C is high.'],
       quick: { q: 'Normal body temperature is about…', o: ['37.0 °C', '27.0 °C'], a: 0, why: '37.0 °C = 98.6 °F.' },
       story: { bg: 'class', cast: { kid: ['bee:kiki', 56, 56, 1], t: ['thermo', 116, 50, 3] }, beats: [[0, 'in', 'kid'], [0, 'in', 't'], [1, 'level', 't', 0.55], [1, 'label', 't', '37.0 °C'], [2, 'level', 't', 0.85], [2, 'tint', 'kid', '#FFB0A0'], [2, 'label', 't', '40 °C fever']] } },
-    { id: 'c7s2.safe', name: 'Using a clinical thermometer safely', sum: 'Wash it before and after use, make sure it reads below normal, place it under the tongue for the set time, then read it.', pre: ['c7s2.clinical'], rel: [], items: ['q2'],
-      teach: ['Wash the thermometer before and after use.', 'Place it under the tongue for the set time, then read it. Digital ones show the number on a screen.'],
+    { id: 'c7s2.safe', name: 'Using a clinical thermometer safely', sum: 'Ask an adult to help you follow the instructions for your thermometer. Clean it before and after use.', pre: ['c7s2.clinical'], rel: [], items: ['q2'],
+      teach: ['Follow the instructions to clean it before and after use.', 'Ask an adult to help you use it correctly. Digital thermometers show the reading on a screen.'],
       quick: { q: 'When should you clean a clinical thermometer?', o: ['Before and after use', 'Never'], a: 0, why: 'Cleaning keeps germs away.' },
       story: { bg: 'class', cast: { t: ['thermo', 80, 50, 3] }, beats: [[0, 'in', 't'], [0, 'emit', 'bubbles', 80, 70, 8], [1, 'caption', 'Wash → measure → wash']] } }
   ],

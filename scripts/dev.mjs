@@ -12,7 +12,7 @@ if (!fs.existsSync(path.join(ROOT, 'config.js'))) {
 }
 fs.mkdirSync(path.join(ROOT, 'audio'), { recursive: true });
 fs.writeFileSync(path.join(ROOT, 'audio', 'index.json'), JSON.stringify(narrationLines().map(t => `${LANG}/${keyOf(t)}`)));
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml' };
 http.createServer((req, res) => {
   const u = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   let f = path.join(ROOT, u === '/' ? 'index.html' : u);
