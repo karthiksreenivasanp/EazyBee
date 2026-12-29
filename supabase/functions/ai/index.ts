@@ -20,6 +20,14 @@ export const LANGS: Record<string, { n: string; speaker: string }> = {
   'gu-IN': { n: 'Gujarati', speaker: 'pooja_gu_conversational' }, 'pa-IN': { n: 'Punjabi', speaker: 'harpreet_pa_narration' },
   'od-IN': { n: 'Odia', speaker: 'ritu_en_edtech' }
 };
+const TEACHERS: Record<string,{name:string;speaker:string;pitch:number;pace:number}>={
+  hexa:{name:'Hexa',speaker:'ritu_en_edtech',pitch:.1,pace:.92},
+  flora:{name:'Flora',speaker:'aparna_en_edtech',pitch:.45,pace:.99},
+  orbit:{name:'Orbit',speaker:'sunny_en_social',pitch:-.5,pace:.93},
+  mira:{name:'Mira',speaker:'sanchita_en_companion',pitch:-.3,pace:.97},
+  jay:{name:'Jay',speaker:'shubh_enhi_ads',pitch:.15,pace:.92}
+};
+const guideFor=(id: unknown)=>typeof id==='string'&&Object.hasOwn(TEACHERS,id)?TEACHERS[id]:undefined;
 const LIMITS: Record<string, number> = { chat: 120, tts: 600, stt: 200, check: 300 };
 
 async function sha1(s: string) {
@@ -99,8 +107,8 @@ async function chat(req: Request, uid: string, quota: Promise<boolean>) {
     followup: 'Earlier the student had a doubt listed under Open doubts. Check in on it with one short question they can answer.'
   };
   const sys = [
-    'You are Prof. Hexa, a wise, kind science professor bee in EazyBee, a learning app for CBSE Class 6 Science (NCERT textbook "Curiosity").',
-    `Student: ${stu.name || 'friend'}, Class ${stu.grade || 6}. Likes: ${(stu.interests || []).join(', ') || 'everyday life'}.`,
+    `You are Prof. ${guideFor(b.teacher)?.name??'Hexa'}, a kind science professor in EazyBee for CBSE Class 6 Science (NCERT Curiosity). Never mention vendors or page numbers.`,
+    `Student: Class ${stu.grade || 6}. Likes: ${(stu.interests || []).join(', ') || 'everyday life'}.`,
     `Topic: Chapter ${les.ch_no} ${les.ch_name}, lesson "${les.title}" (${les.book})${focus ? `, concept "${focus.name}": ${focus.summary}` : ''}.`,
     modeRule[mode],
     weak.length ? `Concepts this student has not mastered yet: ${weak.join('; ')}. Keep words very simple for these.` : 'The student is doing well here; you may add one short extra fact from the Book notes.',
@@ -154,18 +162,22 @@ async function chat(req: Request, uid: string, quota: Promise<boolean>) {
 async function tts(req: Request) {
   const b = await req.json().catch(() => ({}));
   const text = String(b.text || '').trim().slice(0, 1200), lang = LANGS[b.lang] ? b.lang : 'en-IN';
-  const pace = Math.min(1.3, Math.max(0.7, Number(b.pace) || 0.92));
+  const guide=guideFor(b.teacher);
+  const pace = guide?.pace ?? Math.min(1.3, Math.max(0.7, Number(b.pace) || 0.92));
   if (!text) return json({ error: 'empty text' }, 400);
-  const v = LANGS[lang];
-  const key = (await sha1(JSON.stringify([text, lang, v.speaker, 0.1, pace, 'v4f-22k']))).slice(0, 24);
+  const v = guide??LANGS[lang];
+  const pitch = guide?.pitch??0.1;
+  const key = (await sha1(JSON.stringify([text, lang, v.speaker, pitch, pace, 'v4f-22k']))).slice(0, 24);
   const path = `${lang}/${key}.mp3`;
-  const hit = await admin.storage.from('tts').download(path);
+  const hit = guide?{data:null}:await admin.storage.from('tts').download(path);
   if (hit.data) return new Response(hit.data, { headers: { ...CORS, 'Content-Type': 'audio/mpeg', 'X-Cache': 'hit', 'X-Key': key } });
   const r = await fetch(`${SARVAM}/text-to-speech`, { method: 'POST', headers: { 'api-subscription-key': KEY, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text, language_code: lang, model: 'bulbul:v4-flash', speaker: v.speaker, pitch: 0.1, pace, speech_sample_rate: 22050, enable_preprocessing: true, output_audio_codec: 'mp3' }) });
+    body: JSON.stringify({ text, language_code: lang, model: 'bulbul:v4-flash', speaker: v.speaker, pitch, pace, speech_sample_rate: 22050, enable_preprocessing: true, output_audio_codec: 'mp3' }) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok || !j.audios?.[0]) return upstreamError('voice', r.status);
   const bytes = Uint8Array.from(atob(j.audios.join('')), c => c.charCodeAt(0));
+  // Live conversation audio is returned privately and never sent to the public lesson bucket.
+  if(guide)return new Response(bytes,{headers:{...CORS,'Content-Type':'audio/mpeg','Cache-Control':'no-store'}});
   // @ts-ignore EdgeRuntime exists in Supabase Edge
   EdgeRuntime.waitUntil(admin.storage.from('tts').upload(path, bytes, { contentType: 'audio/mpeg', upsert: true }));
   return new Response(bytes, { headers: { ...CORS, 'Content-Type': 'audio/mpeg', 'X-Cache': 'miss', 'X-Key': key } });
