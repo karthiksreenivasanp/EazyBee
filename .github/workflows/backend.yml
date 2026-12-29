@@ -2,7 +2,7 @@ name: Deploy backend (database, AI function, lessons)
 on:
   push:
     branches: [main]
-    paths: ['supabase/**', 'content/**', 'public/content.js', 'scripts/seed-content.mjs', 'scripts/migrate.mjs']
+    paths: ['supabase/**', 'public/science/variants.js', 'public/science/situations.js', 'scripts/variant-registry.mjs', 'public/field-notes.js', 'public/science/book.js', 'content/**', 'public/content.js', 'scripts/seed-content.mjs', 'scripts/migrate.mjs']
   workflow_dispatch:
 concurrency: { group: backend, cancel-in-progress: false }
 permissions:
@@ -30,6 +30,8 @@ jobs:
       - run: npm test
       - name: Apply new database migrations
         run: node scripts/migrate.mjs
+      - name: Publish the science question bank
+        run: node scripts/variant-registry.mjs
       - name: Deploy AI edge function
         if: hashFiles('supabase/functions/ai/index.ts') != ''
         run: bash scripts/deploy-function.sh
