@@ -8,17 +8,17 @@ import {registry} from '../scripts/variant-registry.mjs';
 useBundle(data);
 test('a guided version, transfer task and new situation for every science concept',()=>{
  const rows=registry();
- assert.equal(rows.length,C.concepts.size*3);
+ assert.equal(rows.length,C.concepts.size*6);
  for(const k of C.concepts.values()){
    const siblings=rows.filter(r=>r.concept_id===k.id);
-   assert.equal(new Set(siblings.map(r=>r.prompt.q)).size,3);
+   assert.equal(new Set(siblings.map(r=>r.prompt.q)).size,6);
    for(const v of siblings){
      assert.ok(v.source && v.review_status && v.prompt.hint && v.prompt.why);
      assert.deepEqual(v.prerequisites,k.pre);
      assert.equal(itemFor(v.id).concept,k.id);
      assert.deepEqual(v.prompt,promptFor(v.id));
      assert.ok(grade(v.prompt,solutions(v.prompt)));
-     assert.ok(v.prompt.o.every((_,n)=>v.prompt.a===n||v.prompt.misconceptions[n]));
+     assert.ok(v.prompt.o.every((_,n)=>solutions(v.prompt)[0]===n||v.prompt.misconceptions[n]));
      assert.ok(Number.isFinite(v.difficulty));
    }
  }

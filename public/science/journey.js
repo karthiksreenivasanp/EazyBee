@@ -2,7 +2,7 @@
 import { C, conceptList } from '../content.js';
 import { BKT, PASS, bktUpdate, guessOf, eloUpdate, fsrs, recommend, RECENT_ROUNDS } from '../models.js';
 
-import {correctionId,itemFor,promptFor,levelFor,observe,reroute,selectMix,lessonPlan} from './adaptive.js';
+import {adaptPractice,itemFor,promptFor,levelFor,observe,reroute,selectMix,lessonPlan} from './adaptive.js';
 export const fresh = () => ({chapter:1, teacher:'hexa', goal:1, practiceSize:4, xp:0, best:{}, days:{}, mastery:{}, memory:{}, skills:{},
   theta:0, count:0, recent:[], errors:[], labs:{}, sound:true, reduced:false, large:false});
 export function today(time=Date.now()) {
@@ -52,7 +52,8 @@ export function nextPractice(p,time=Date.now()){
   const rec=recommend({mastery:p.mastery,open:{lessons},concepts})[0];
   const trouble=concepts.filter(k=>lessons.has(k.lesson)&&levelFor(p,k.id,time)==='support')
     .sort((a,b)=>(p.skills[b.id]?.lastAt||0)-(p.skills[a.id]?.lastAt||0))[0];
-  const target=rec||trouble&&{concept:trouble.id,lesson:trouble.lesson};
+  const weak=trouble&&{concept:trouble.id,lesson:trouble.lesson};
+  const target=rec||weak;
   const ids=selectMix(p,lessons,target,n,time);
   const first=C.concepts.get(itemFor(ids[0])?.concept);
   const reason=rec?.concept===first?.id&&rec.why.includes('first')?'Review “'+first.name+'” first. It helps with the next idea.':
@@ -67,7 +68,7 @@ export function beginLesson(p,sec,time=Date.now()){
   return run;
 }
 
-export const begin=(id,ids)=>({id,queue:[...ids],size:ids.length,index:0,right:0,fixed:0,missed:[],xp:0});
+export const begin=(id,ids,mode='mix')=>({id,...(id==='practice'?{mode}:{}),queue:[...ids],size:ids.length,index:0,right:0,fixed:0,missed:[],xp:0});
 export function solutions(q) {
   switch(q.t){
     case 'tf': return [q.a?0:1];
@@ -102,11 +103,10 @@ export function answer(p,run,correct,hint,time=Date.now(),ms=5000) {
   else {
     p.errors.unshift(id);
     run.missed.push(id);
-    if(!run.adaptive&&!run.diagnostic){
-      run.queue.push(run.id==='practice'?correctionId(p,id,run.queue,time):id);
-    }
+    if(!run.adaptive&&!run.diagnostic&&!run.mode)run.queue.push(id);
   }
   if(run.adaptive)reroute(p,run,time);
+  else if(run.id==='practice'&&run.mode&&!run.diagnostic)adaptPractice(p,run,time);
 }
 export function finish(p,run,time=Date.now()) {
   if(run.finished)return run.finished;

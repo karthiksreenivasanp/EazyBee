@@ -37,6 +37,14 @@ test('server rules on a local database', { skip: !PG && 'EB_PG not set' }, async
   freshDb();
   t.after(() => psql(`drop database if exists ${DB}`, 'postgres'));
 
+  await t.test('the science registry stores six forms per concept and students cannot write questions',()=>{
+    const records=['guide','scene','apply','recall','evidence','reason'].map(f=>
+      `('k1.${f}','k1','c1s1','${f}',0,'[]','1','pending','{"q":"Example","o":["x","y"],"a":0,"why":"test","hint":"clue","misconceptions":[null,"y"]}')`);
+    psql('insert into science_variants (id,concept_id,lesson_id,form,difficulty,prerequisites,source,review_status,prompt) values '+records.join(','));
+    assert.equal(psql("set role authenticated; select count(*) from science_variants"),'6');
+    assert.equal(psql("select has_table_privilege('authenticated','public.science_variants','update')"),'f');
+    assert.equal(psql("select has_table_privilege('anon','public.science_variants','select')"),'f');
+  });
   await t.test('with hearts left, a correct quiz answer earns a Pot', () => {
     setLives(3); const r = answer('i1', 0);
     assert.equal(r.correct, true); assert.equal(r.earned, 1); assert.equal(lives(), 3);

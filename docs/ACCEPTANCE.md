@@ -281,3 +281,10 @@ Checked on the local feature branch with synthetic learners. The downloadable so
 - Passed the local pre-signing package check with `node scripts/check-android.mjs dist/layout.zip 20100 2.1.0` using test configuration. The browser walkthrough used a mock account, selected Mira and Noor, chose a goal, answered three questions, opened chat and played the lab. The path fit widths of 320, 390, 430 and 820 CSS pixels.
 - Blender exported 94 timelines and 240 speech tracks. Rive verified the editable project with zero errors and warnings. The release uses the canvas renderer with the generated actions and static reduced-motion artwork.
 - Production signature verification and the in-place installation test follow the Android build. The public experiment retains two prepared audio clips. The signed course uses online speech.
+
+## Class 6 Android 2.2 release candidate
+
+- Local `npm test` passed 142 tests. Two environment checks require PostgreSQL in CI and the optional private book text fixture. The local packaging check passed for version 2.2.0 (20200). A simulated account completed the mobile browser walkthrough, including the starting check, labs and tutor screens.
+- Ran 36 lessons with three response patterns across six simulated days per version. Both 2.1 and 2.2 produced 648 rounds, 3,888 main prompts and 708 separate corrections. Reachable variants increased from 249 to 498. No question ID appeared twice in a round. The replay test in `test/science-live.test.mjs` covers the same paths.
+- In a two-question practice plan, all 83 concepts produced distinct second prompts after an unaided success, a hinted success and a miss. The 2.1 practice plan did not branch. Tests also cover scheduled questions, prerequisites, interrupted practice, isolated profiles, difficulty overrides, answer keys and delayed recall.
+- These checks measure routing and coverage. The difficulty defaults are estimates. Classroom outcomes and teacher review of the new questions remain open. The shared predictor and school scoring are unchanged.
