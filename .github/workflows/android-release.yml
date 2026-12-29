@@ -58,9 +58,9 @@ jobs:
           fail_on_unmatched_files: true
           target_commitish: ${{ github.sha }}
           body: |
-            Choose Get started or open Science Lab from your student home. Explore 36 lessons, five speaking guides and the new sand and sugar experiment in Labs.
+            Explore 498 practice questions across 83 Class 6 science concepts. Practice adjusts after each answer, with clues after a struggle and new examples after independent success. Scheduled reviews keep their due dates.
             Install over your signed EazyBee 2.x app to keep your account. Sign in with a student ID to sync practice and use live voice. An internet connection is required.
       - name: Offer the update to installed apps
-        run: node scripts/publish-release.mjs dist/EazyBee-${{ steps.v.outputs.name }}.apk ${{ steps.v.outputs.code }} ${{ steps.v.outputs.name }} "Open Science Lab for 36 adaptive lessons, five speaking guides and a new experiment with sand and sugar."
+        run: node scripts/publish-release.mjs dist/EazyBee-${{ steps.v.outputs.name }}.apk ${{ steps.v.outputs.code }} ${{ steps.v.outputs.name }} "Try 249 new science questions. Practice now adapts as you answer, with fresh examples and up to two short reviews."
       - run: rm -f "$RUNNER_TEMP/release.jks"
         if: always()

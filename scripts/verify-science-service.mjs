@@ -20,12 +20,18 @@ try{
  const row={student_id:id,slot:'eb.science.guest.v1',revision:1,state:{chapter:6,goal:2}};
  const write=await client.from('science_paths').insert(row).select('revision').single();
  assert.equal(write.data?.revision,1,'Progress creation');
- const update=await client.from('science_paths').update({state:{goal:3,skills:{'c10s3.frog':{attempts:2,lastId:'c10s3.frog.scene'}}},revision:2}).eq('student_id',id).eq('revision',1).select('state').single();
+ const update=await client.from('science_paths').update({state:{goal:3,skills:{'c10s3.frog':{attempts:2,lastId:'c10s3.frog.reason'}}},revision:2}).eq('student_id',id).eq('revision',1).select('state').single();
  assert.equal(update.data?.state.goal,3,'Progress synchronization');
- const variants=await client.from('science_variants').select('id,difficulty').eq('concept_id','c10s3.frog');
- assert.equal(variants.data?.length,3,'All three frog variants');
+ const variants=await client.from('science_variants').select('id,difficulty').order('id');
+ assert.ok(!variants.error,'Readable practice bank');
+ const ids=new Set(variants.data.map(row=>row.id));
+ assert.equal(ids.size,498,'Six variants per concept');
+ for(const form of ['guide','apply','scene','recall','evidence','reason']){
+   assert.ok(ids.has('c10s3.frog.'+form),'Missing frog variant '+form);
+ }
+ console.log('Verified all 498 variant IDs for signed-in students');
  const progress=await client.from('science_concept_progress').select('student_id,attempts,last_item');
- assert.deepEqual(progress.data,[{student_id:id,attempts:2,last_item:'c10s3.frog.scene'}],'Only own practice results');
+ assert.deepEqual(progress.data,[{student_id:id,attempts:2,last_item:'c10s3.frog.reason'}],'Only own practice results');
  console.log('Verified variant access and private concept tracking');
  console.log('Verified student authentication and progress sync');
  async function call(route,body){

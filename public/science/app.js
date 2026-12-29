@@ -199,7 +199,7 @@ function home(){
   const first=stops.findIndex(x=>!x.locked&&!x.done);
   const focus=plan.kind==='path'?plan.index:Math.max(0,first);
   const handlers={students:()=>students(home),teachers:()=>faculty(home),choose:chooser,guide,stats:progress,settings,
-    practice,advance:()=>change(plan.chapter),resume:resumeRound,review:()=>plan.cards?cards(plan.ids):start('practice',plan.ids)};
+    practice,advance:()=>change(plan.chapter),resume:resumeRound,review:()=>plan.cards?cards(plan.ids):start('practice',plan.ids,plan.kind==='due'||plan.kind==='review'?'scheduled':'mix')};
   const positions=[50,34,26,34,50,66];
   const trail=stops.map((stop,i)=>{
     const active=i===focus&&plan.kind==='path', left=positions[i],flipped=left>50;
@@ -511,10 +511,10 @@ function lab(no,back){
  show(0);
 }
 
-function start(id,ids){
+function start(id,ids,mode='mix'){
   if(!ids.length)return;
   const launch=()=>{
-    p.resume=C.lessons.has(id)?beginLesson(p,id):begin(id,ids);p.resume.from=section;
+    p.resume=C.lessons.has(id)?beginLesson(p,id):begin(id,ids,mode);p.resume.from=section;
     save();resumeRound();
   };
   if(p.resume)return modal('Replace saved round?',`<p>Checked answers stay in your practice history. Starting a new round replaces your saved spot.</p>${act('resume','Keep going','primary')}${act('replace','Start a new round','secondary')}`,{replace:launch,resume:resumeRound});
@@ -558,7 +558,7 @@ function feedback(){
   paint(`<header class="quizbar">${round('back','close','Save and exit')}${roundProgress(run)}</header>
    <div class="page feedback answer-result ${ok?'good':'fix'}"><div class="reward-sky">${ok?burst():''}${professor(ok?'cheer':'think')}</div><h1>${ok?(retry?'You fixed it!':'That’s right!'):'Let’s look again'}</h1>
     <p>${prompt}</p><section class="explain"><small>${I(ok?'check':'repeat',18)} Correct answer</small><h3>${correction(q)}</h3>${run.feedback.wrong?'<p class="picked-answer">You chose “'+escape(run.feedback.wrong)+'”</p>':''}<p>${q.why}</p>${act('reason',I('sound',17)+' Explain why','why-button')}<small class="voice-status" role="status"></small></section>
-    ${toReview?'<p class="review-note">Main questions complete. Review '+(run.queue.length-run.size)+(run.queue.length-run.size===1?' idea':' ideas')+' separately. Your first score stays the same.</p>':ok?'':`<p class="caption">${retry||run.adaptive||run.diagnostic?'Saved for later practice.':'You’ll revisit this idea at the end.'}</p>`}</div>`+
+    ${toReview?'<p class="review-note">Main questions complete. Review '+(run.queue.length-run.size)+(run.queue.length-run.size===1?' idea':' ideas')+' separately. Your first score stays the same.</p>':ok?'':`<p class="caption">${retry||run.adaptive||run.mode||run.diagnostic?'Saved for later practice.':'We’ll save this idea for practice.'}</p>`}</div>`+
    foot('continue',toReview?'Start review '+I('arrow'):run.index===run.queue.length?'See results':'Continue '+I('arrow')),
    {reason:b=>{
      const idle=ok?'Cheer':'Think';
@@ -608,7 +608,7 @@ function results(run){
 function practice(){
  const plan=nextPractice(p),ready=due(p).filter(id=>itemFor(id).kind==='card');
  const deck=deckFor(p,current());
- const handlers={go:()=>p.resume?resumeRound():start('practice',plan.ids),missed:()=>start('practice',p.errors.slice(0,5)),cards:()=>cards(deck.slice(0,5)),resume:resumeRound,choose:chooser};
+ const handlers={go:()=>p.resume?resumeRound():start('practice',plan.ids,plan.kind==='due'||plan.kind==='review'?'scheduled':'mix'),missed:()=>start('practice',p.errors.slice(0,5),'mistakes'),cards:()=>cards(deck.slice(0,5)),resume:resumeRound,choose:chooser};
  const sizes=[4,7,10].map(n=>{
    handlers['size'+n]=()=>{p.practiceSize=n;save();practice();};
    return act('size'+n,n+' max','','aria-pressed="'+(n===p.practiceSize)+'"');
@@ -617,12 +617,12 @@ function practice(){
  paint(`<div class="page"><div class="heading"><small class="learner-name">For ${escape(learner().name)}</small><h1>Practice</h1>${garnish('practice')}</div>
   <section class="panel featured">${professor()}<h2>${p.resume?'Pick up where you left off':plan.title}</h2><p>${p.resume?'Your checked answers are saved.':escape(plan.why)}</p>${act('go',(p.resume?'Resume round':'Start · '+plan.ids.length+(plan.ids.length===1?' question':' questions'))+I('arrow',19),'primary')}</section>
   <h2>Round length</h2><div class="segments">${sizes}</div>
-  <p class="caption">A round can be shorter when fewer questions are due or unlocked.</p>
+  <p class="caption">Your first answers set the score. Up to two short reviews can follow.</p>
   <h2>Review</h2>
   ${row('cards',I('cards'),ready.length?'Due flashcards':'Flashcards',ready.length?ready.length+' ready to recall':'Chapter '+p.chapter+' · '+deck.length+(deck.length===1?' card':' cards'),'sky')}
   ${p.errors.length?row('missed',I('repeat'),'Mistakes',p.errors.length+' to revisit','rose'):'<div class="quiet">No mistakes waiting for review.</div>'}
   ${next?`<section class="notes"><small>Next scheduled review</small><h3>${escape(concept(itemFor(next[0]).concept).name)}</h3><p>${new Date(next[1].due).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</p></section>`:''}
-  <details><summary>How is practice picked?</summary><p>Due questions come first. Otherwise we use your first answers and hints to find a tricky idea or an earlier skill it needs. Recent questions go to the back of the practice mix. XP measures activity only.</p></details>
+  <details><summary>How is practice picked?</summary><p>Due questions come first. We use the ideas you have studied, hints you used and questions you missed to choose what comes next. You may see a clue, a different example or a question asking why. Try it again another day to check what you remember.</p></details>
  </div>`,handlers,null,'practice');
 }
 function cards(ids,index=0,revealed=false,back=practice){

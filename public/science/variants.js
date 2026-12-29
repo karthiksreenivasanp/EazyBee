@@ -1,6 +1,7 @@
 // Original Class 6 items. Each row pairs a guided discrimination with possible
 // explanations for the application prompt in field-notes.js. Wrong choices state
 // the misconception. The correct explanation stays visible after answering.
+import {investigations} from './investigations.js';
 import {situations} from './situations.js';
 import {notes} from '../field-notes.js';
 import {chapters} from './book.js';
@@ -93,7 +94,7 @@ export function variants(k,s,ch){
   const [guide,answer,trap,apply,wrong,other]=choices[k.id];
   const [question,why]=notes[k.id];
   const source=chapters[ch.no-1].pages[ch.sections.findIndex(x=>x.id===s.id)];
-  return ['guide','apply','scene'].map(form=>{
+  const original=['guide','apply','scene'].map(form=>{
     const kind=form==='scene'?'apply':form;
     const support=kind==='guide',pic=support&&k.id==='c10s3.frog';
     const o=pic?[['froglet',answer],['tadpole',trap]]:support?[answer,trap]:[apply,wrong,other];
@@ -108,4 +109,17 @@ export function variants(k,s,ch){
     return {id:k.id+'.'+form,form,challenge:{guide:-.85,apply:.6,scene:.25}[form],ch:ch.id,sec:s.id,concept:k.id,kind,qtype:q.t,pre:k.pre,
       source,status:'Authored from Class 6 notes · pending teacher review',q};
   });
+  const [anchor,hint,...tasks]=investigations[k.id];
+  // Retain every existing ID. The words in a fill-in answer are the exact
+  // displayed tokens, whereas multiple choice items store an option index.
+  const added=tasks.map(([question,...options],i)=>{
+    const form=['recall','evidence','reason'][i],fill=i===0;
+    const why=options.pop(),t=fill?'fill':'mcq';
+    const q={t,q:question,o:options,a:fill?options[0]:0,why,hint,
+      misconceptions:options.map((option,n)=>n?option:null)};
+    return {id:k.id+'.'+form,form,challenge:[-.55,.1,1.15][i],ch:ch.id,sec:s.id,
+      concept:k.id,kind:fill?'guide':'apply',qtype:t,pre:k.pre,source:anchor,
+      status:'Class 6 Curiosity · pending teacher review',q};
+  });
+  return original.concat(added);
 }

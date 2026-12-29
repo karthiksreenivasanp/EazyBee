@@ -31,9 +31,9 @@ Use the [Android download page](https://study.karthiksreenivasanp.social/android
 
 ### Practice bank
 
-The signed app and web course share [249 practice variants](scripts/variant-registry.mjs) for 83 concepts. Each concept has a guided choice, an application question and an everyday situation. The new questions await teacher review. The original 36 lessons stay in textbook order. The three-question starting check is only a suggestion.
+The signed app and web course share [498 practice variants](scripts/variant-registry.mjs) for 83 concepts. Each concept has a guided choice, a fill-in prompt, an application question, an everyday situation, an observation to interpret and a reasoning question. The new questions await teacher review. The original 36 lessons stay in textbook order. The three-question starting check is only a suggestion.
 
-[Selection](public/science/adaptive.js) uses the existing mastery and difficulty predictor, previous hints, recent questions and scheduled reviews. It replans unanswered lesson slots and reserves up to two separate correction prompts. Independent evidence on different items and delayed recall are needed for the strongest internal level. No school marks depend on client practice. No claim of improved learning has been tested in a classroom.
+[Selection](public/science/adaptive.js) uses the existing mastery and difficulty predictor, previous hints, recent questions and scheduled reviews. It replans unanswered lesson and mixed practice slots after each answer, with up to two separate correction prompts. Scheduled and saved mistake rounds retain their requested items. The strongest internal level requires unaided answers to different questions, including an application and a later recall check at least a day after the last attempt. No school marks depend on client practice. No claim of improved learning has been tested in a classroom.
 
 The backend workflow publishes the variants to `science_variants` and verifies their count. Authenticated clients read difficulty metadata and use their bundled answer keys. Profile-specific learning evidence lives in `science_paths`. The `science_concept_progress` view applies the caller’s permissions to those same records. The database stores neither a student's voice nor a question transcript in those records.
 
