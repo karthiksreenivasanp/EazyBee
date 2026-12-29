@@ -467,3 +467,21 @@ html.reduced .st-amb { display: none; }
 .scr.class .cls-recap { top: 12%; bottom: 36%; }
 .cls-tag { right: 24%; }
 .cls-stage.paused::after { bottom: auto; top: 3.2rem; }
+
+.btn.science-entry { flex: 0 0 auto; min-height: 48px; background:#08796d; color:#fff; border-color:#06564e; box-shadow:0 4px #06564e; }
+.btn.science-entry:active { box-shadow:none; transform:translateY(3px); }
+
+/* Android launch and account switch */
+#app .science-welcome{font-family:Nunito,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(var(--sat) + 24px) 21px calc(var(--sab) + 24px);background:#fffefa;color:#4f341f}
+.first-brand{display:flex;flex:1;flex-direction:column;justify-content:center;align-items:center;gap:10px;text-align:center;padding:16px 0}
+.first-brand img{width:clamp(108px,24vh,182px);height:auto;object-fit:contain;animation:guide-hop .72s ease-out}
+#app .first-brand h1{font:900 clamp(36px,10vw,48px)/1 Nunito,system-ui;letter-spacing:-.06em;color:#503222}
+.first-brand h1 span{color:#db8b05}
+.first-brand p{margin:0;color:#756b5b;font:800 17px/1.4 Nunito,system-ui}
+.first-actions{width:100%;display:grid;gap:16px;max-width:450px}
+.first-actions button,#app button.science-entry{width:100%;min-height:52px;border-radius:15px;font:900 15px/1.25 Nunito,system-ui;letter-spacing:.055em;text-transform:uppercase;padding:12px;border:0;border-image:none}
+.first-actions .start-science,#app button.science-entry{color:#503222;background:#ffca36;box-shadow:0 4px #e59c17}
+.first-actions .lab-login{color:#147c72;background:white;box-shadow:0 3px #dce4e4;border:2px solid #dce4e4}
+.first-actions button:active,#app button.science-entry:active{transform:translateY(3px);box-shadow:none}
+@keyframes guide-hop{0%{transform:translateY(13px) scale(.91)}60%{transform:translateY(-6px)}100%{transform:none}}
+@media(prefers-reduced-motion:reduce){.first-brand img{animation:none}}

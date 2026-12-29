@@ -1,7 +1,10 @@
+import {abortRecording,finishQuestion,recordQuestion as record} from './recording.js';
+export {finishQuestion};
+export const recordQuestion=status=>record(status,transcribe);
 import {teacher} from './teachers.js';
 // Private preview only. The adult's key lives in this module for the current
 // session. No storage, analytics, redirects, URL parameters or client logging.
-let credential='',abort,recorder,expiry;
+let credential='',abort,expiry;
 export const connected=()=>!!credential;
 export function connect(value){
   disconnect();
@@ -10,7 +13,7 @@ export function connect(value){
 }
 export function cancelSarvam(){
   abort?.abort();abort=null;
-  if(recorder){const r=recorder;recorder=null;r.cancel();}
+  abortRecording();
 }
 export function disconnect(){credential='';clearTimeout(expiry);cancelSarvam();}
 if(typeof window!=='undefined')window.addEventListener('pagehide',disconnect);
@@ -56,34 +59,4 @@ export async function transcribe(blob,request=fetch){
   const result=await post('speech-to-text',form,request);
   if(!result.transcript?.trim())throw Error('No question');
   return result.transcript.trim().slice(0,160);
-}
-// A second tap stops collection and sends the current turn. Navigation or
-// cancellation releases the mic and discards the recording.
-export function finishQuestion(){recorder?.send();}
-export async function recordQuestion(onStatus){
-  const id={cancel:()=>{recorder=null;},send:()=>{}};
-  recorder=id;
-  const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true},video:false});
-  let timer;
-  try{
-    if(id!==recorder)throw Error('Cancelled');
-    const mimeType=['audio/webm;codecs=opus','audio/mp4','audio/ogg;codecs=opus'].find(x=>MediaRecorder.isTypeSupported(x));
-    if(!mimeType)throw Error('No audio encoder');
-    const r=new MediaRecorder(stream,{mimeType});
-    const chunks=[];
-    const clip=await new Promise((resolve,reject)=>{
-      r.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
-      r.onerror=()=>reject(Error('No audio'));
-      r.onstop=()=>id===recorder?resolve(new Blob(chunks,{type:mimeType})):reject(Error('Cancelled'));
-      id.send=()=>{if(r.state==='recording')r.stop();};
-      id.cancel=()=>{id.send();stream.getTracks().forEach(t=>t.stop());};
-      r.start();onStatus('Recording');timer=setTimeout(id.send,12000);
-    });
-    stream.getTracks().forEach(t=>t.stop());
-    onStatus('Transcribing');
-    return await transcribe(clip);
-  }finally{
-    stream.getTracks().forEach(t=>t.stop());clearTimeout(timer);
-    if(id===recorder)recorder=null;
-  }
 }

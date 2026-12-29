@@ -30,18 +30,21 @@ export function say(text,update,voice=teacher){
   let fallbackStarted=false;
   function fallback(){
     if(id!==serial||fallbackStarted)return;
-    fallbackStarted=true;deviceSpeech(text,update);
+    fallbackStarted=true;
+    if(globalThis.__EB_SCHOOL__){stop();update('Voice unavailable. Tap again to retry.');return;}
+    deviceSpeech(text,update);
   }
   update('Preparing voice');
   function play(src){
     if(id!==serial)return;
     const audio=track=new Audio(src);
-    audio.onplaying=()=>{if(id===serial){update('Speaking');rest();follow(audio,file);}};
+    audio.onplaying=()=>{if(id===serial){update('Speaking');rest();follow(audio,globalThis.__EB_SCHOOL__?null:file);}};
     audio.onended=()=>{if(id===serial){stop();update('Ready');}};
     audio.onerror=fallback;
     audio.play().catch(fallback);
   }
-  if(file){
+  if(globalThis.__EB_SCHOOL__)narrate(text,fetch,voice).then(play,fallback);
+  else if(file){
     const inline=globalThis.__VOICE__?.[file];
     play(inline?'data:audio/mpeg;base64,'+inline:(globalThis.__SCIENCE_DATA__?'./voice/':'./science/voice/')+file);
   }else narrate(text).then(play,fallback);

@@ -8,7 +8,6 @@ STAGE=$(mktemp -d "$ROOT/dist/science-build.XXXXXX")
 trap 'rm -rf "$STAGE"' EXIT
 [ -d android-app/node_modules/@capacitor/app ] || npm ci --prefix android-app --no-audit --no-fund
 cp android-app/{capacitor.config.json,package.json} "$STAGE/"
-sed -i.bak 's/#FFC83D/#33BADC/g' "$STAGE/capacitor.config.json"
 ln -s "$ROOT/android-app/node_modules" "$STAGE/node_modules"
 cp -R dist/science "$STAGE/www"
 (cd android-app; tar --exclude='build' --exclude='.gradle' --exclude='local.properties' --exclude='assets/public' -cf - android) | (cd "$STAGE" && tar -xf -)
@@ -41,30 +40,8 @@ s=s.replace('<application', """<queries>
 file.write_text(s.replace('android:allowBackup="true"','android:allowBackup="false"').replace('android:screenOrientation="portrait"',''))
 patch(base/'java/in/eazybee/app/MainActivity.java','registerPlugin(AppUpdaterPlugin.class);','registerPlugin(ScienceVoicePlugin.class);')
 (base/'java/in/eazybee/app/AppUpdaterPlugin.java').unlink()
-# The preview uses the field professor on its launcher, splash and learning path.
-res=base/'res'
-patch(res/'values/ic_launcher_background.xml','#FFC83D','#74DFFF')
-patch(res/'values/styles.xml','<item name="android:background">@drawable/splash</item>', '''<item name="android:background">@drawable/splash</item>
-        <item name="windowSplashScreenBackground">@color/ic_launcher_background</item>
-        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>''')
-for mask in ['drawable*/splash.png','mipmap*/ic_launcher*.png']:
-    for png in res.glob(mask):
-        png.unlink()
-(res/'drawable-nodpi').mkdir(exist_ok=True)
-(res/'drawable-nodpi/hexa.webp').write_bytes(Path('../www/art/welcome-still.webp').read_bytes())
-(res/'drawable/splash.xml').write_text('''<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
- <item android:drawable="@color/ic_launcher_background"/>
- <item android:gravity="center" android:width="162dp" android:height="144dp" android:drawable="@drawable/hexa"/>
-</layer-list>''')
-icons=res/'mipmap'
-icons.mkdir(exist_ok=True)
-(icons/'ic_launcher_foreground.xml').write_text('''<inset xmlns:android="http://schemas.android.com/apk/res/android" android:drawable="@drawable/hexa" android:inset="18%"/>''')
-for key in ['ic_launcher','ic_launcher_round']:
-    (icons/(key+'.xml')).write_text('''<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
- <item android:drawable="@color/ic_launcher_background"/>
- <item android:drawable="@drawable/hexa"/>
-</layer-list>''')
 PY
+python3 "$ROOT/scripts/android-science-brand.py" app/src/main ../www/art/welcome-still.webp
 unset EB_KEYSTORE EB_KEYSTORE_PASSWORD EB_KEY_ALIAS
 ./gradlew --no-daemon --console=plain -PebVersionName=science-preview7 -PebVersionCode=7 :app:assembleDebug
 cp app/build/outputs/apk/debug/app-debug.apk "$ROOT/dist/EazyBee-Science.apk"

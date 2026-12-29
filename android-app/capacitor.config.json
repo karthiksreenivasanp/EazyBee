@@ -3,6 +3,6 @@
   "appName": "EazyBee",
   "webDir": "www",
   "server": { "androidScheme": "https" },
-  "android": { "allowMixedContent": false, "backgroundColor": "#FFC83D", "webContentsDebuggingEnabled": false },
+  "android": { "allowMixedContent": false, "backgroundColor": "#74DFFF", "webContentsDebuggingEnabled": false },
   "plugins": { "SystemBars": { "insetsHandling": "css" } }
 }

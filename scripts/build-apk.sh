@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the signed EazyBee release APK. Needs Node 22+, JDK 21, Android SDK (ANDROID_HOME), ffmpeg.
+# Builds the signed EazyBee release APK. Needs Node 22+, JDK 21, Android SDK (ANDROID_HOME).
 # Environment (never commit these): SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, EB_KEYSTORE, EB_KEY_ALIAS, EB_KEYSTORE_PASSWORD
 # Optional: EB_VERSION_CODE (default 3), EB_VERSION_NAME (default 2.0.0)
 # Team test build:  bash scripts/build-apk.sh dev   → dist/EazyBee-dev.apk ("EazyBee Dev", no release key needed)
@@ -13,15 +13,14 @@ if [ "$MODE" = release ]; then : "${EB_KEYSTORE:?}"; : "${EB_KEYSTORE_PASSWORD:?
 case "$SUPABASE_PUBLISHABLE_KEY" in sb_secret_*|*service_role*) echo "Refusing: that is a secret key"; exit 1;; esac
 export ANDROID_HOME=${ANDROID_HOME:-/opt/android}; export ANDROID_SDK_ROOT=$ANDROID_HOME
 rm -rf "$WWW" && mkdir -p "$WWW"
-cp -r public/. "$WWW/" && rm -rf "$WWW/config.js" "$WWW/audio"
-printf "export const CONFIG = { supabaseUrl: '%s', supabaseKey: '%s', versionCode: %s, versionName: '%s', audioBase: 'local', channel: '%s' };\n" "$SUPABASE_URL" "$SUPABASE_PUBLISHABLE_KEY" "$VC" "$VN" "$MODE" > "$WWW/config.js"
+cp -r public/. "$WWW/" && rm -rf "$WWW/config.js" "$WWW/audio" "$WWW/science"
+node scripts/android-science.mjs
+printf "export const CONFIG = { supabaseUrl: '%s', supabaseKey: '%s', versionCode: %s, versionName: '%s', audioBase: 'cloud', channel: '%s' };\n" "$SUPABASE_URL" "$SUPABASE_PUBLISHABLE_KEY" "$VC" "$VN" "$MODE" > "$WWW/config.js"
 # one bundled script instead of ~27 modules fetched import by import (boots ~40 ms sooner; config.js above is inlined)
 npx esbuild "$WWW/app.js" --bundle --format=esm --minify --target=es2020 --outfile="$WWW/app.js" --allow-overwrite --log-level=warning
-# lesson narration: mono 48 kbps copies of the pre-made clips (same file names = same cache keys)
-mkdir -p "$ROOT/cache/tts2-small/en-IN" "$WWW/audio/en-IN"
-for f in "$ROOT"/cache/tts2/en-IN/*.mp3; do s="$ROOT/cache/tts2-small/en-IN/$(basename "$f")"; [ -f "$s" ] || ffmpeg -loglevel error -y -i "$f" -ac 1 -b:a 48k "$s"; done
-cp "$ROOT"/cache/tts2-small/en-IN/*.mp3 "$WWW/audio/en-IN/"
-node -e "const fs=require('fs');fs.writeFileSync('$WWW/audio/index.json',JSON.stringify(fs.readdirSync('$WWW/audio/en-IN').map(f=>'en-IN/'+f.slice(0,-4))))"
+# Live narration uses the authenticated edge function. No private access key or audio bundle.
+mkdir -p "$WWW/audio"
+printf '[]' > "$WWW/audio/index.json"
 cd "$APP"
 [ -d node_modules/@capacitor/app ] || npm install --no-audit --no-fund
 npx cap sync android
@@ -32,7 +31,7 @@ for P in RECORD_AUDIO MODIFY_AUDIO_SETTINGS VIBRATE REQUEST_INSTALL_PACKAGES; do
 done
 grep -q 'android:screenOrientation' $MAN || sed -i 's|android:name=".MainActivity"|android:name=".MainActivity"\n            android:screenOrientation="portrait"|' $MAN
 grep -q 'android:scheme="in.eazybee.app"' $MAN || sed -i 's|</activity>|    <intent-filter>\n                <action android:name="android.intent.action.VIEW" />\n                <category android:name="android.intent.category.DEFAULT" />\n                <category android:name="android.intent.category.BROWSABLE" />\n                <data android:scheme="in.eazybee.app" android:host="auth" />\n            </intent-filter>\n        </activity>|' $MAN
-python3 "$ROOT/scripts/android-assets.py" android/app/src/main/res
+python3 "$ROOT/scripts/android-science-brand.py" android/app/src/main www/science/art/welcome-still.webp
 G=android/app/build.gradle
 grep -q 'signingConfigs' $G || python3 - "$G" <<'PY'
 import sys; p=sys.argv[1]; s=open(p).read()
@@ -41,7 +40,7 @@ open(p,'w').write(s)
 PY
 cd android
 TASK=$([ "$MODE" = release ] && echo assembleRelease || echo assembleDebug)
-for a in 1 2 3; do ./gradlew --no-daemon -q -PebVersionCode=$VC -PebVersionName=$VN $TASK && break || { echo "retry $a"; sleep 20; }; done
+for a in 1 2 3; do ./gradlew --no-daemon -q -PebVersionCode=$VC -PebVersionName=$VN $TASK && break || { if [ "$a" = 3 ]; then exit 1; fi; echo "retry $a"; sleep 20; }; done
 OUT="$ROOT/dist/EazyBee-$([ "$MODE" = release ] && echo "$VN" || echo dev).apk"; mkdir -p "$ROOT/dist"
 if [ "$MODE" != release ]; then cp app/build/outputs/apk/debug/app-debug.apk "$OUT"; ls -la "$OUT"; echo "Dev build: install it next to the real app (EazyBee Dev)."; exit 0; fi
 ls -la app/build/outputs/apk/release/
@@ -50,4 +49,10 @@ BT="$ANDROID_HOME/build-tools/36.0.0"; [ -x "$BT/apksigner" ] || BT=$(ls -d "$AN
 echo "verifying with $BT/apksigner"
 CERTS=$("$BT/apksigner" verify --print-certs "$OUT" 2>&1) || { echo "$CERTS"; echo "APK signature check failed"; exit 1; }
 echo "$CERTS" | grep -E "certificate (DN|SHA-256)" || echo "$CERTS"
+EXPECTED=efa2cfaa57bee576022c59affdea0fe036328eb48c8fca6105ed73683fb4d263
+echo "$CERTS" | grep -Fx "Signer #1 certificate SHA-256 digest: $EXPECTED" >/dev/null || { echo 'Unexpected production signing identity'; exit 1; }
+"$BT/aapt" dump badging "$OUT" > "$OUT.badging"
+grep -F "package: name='in.eazybee.app' versionCode='$VC' versionName='$VN'" "$OUT.badging"
+if grep -q 'application-debuggable' "$OUT.badging"; then echo 'Refusing a debuggable release'; exit 1; fi
+node "$ROOT/scripts/check-android.mjs" "$OUT" "$VC" "$VN"
 sha256sum "$OUT"; ls -la "$OUT"

@@ -1,83 +1,81 @@
-"""The field club. Hand-drawn silhouettes in local coordinates, inking under each fill."""
+"""Sunlight club. Flat cut-paper shapes, big eye masks and distinct silhouettes."""
 pupils=['Pip','Zuri','Rafi','Noor','Kavi','Tara']
 faculty=['','Flora','Orbit','Mira','Jay']
 # Skin, shade, hair, reflected light, jacket, piping, accent
 palette=[
- ('B86B42','8F462E','332236','644058','F2783F','A2442A','FFCE55'),
- ('81462F','602E28','291E28','553044','20AB96','127772','FFB337'),
- ('C87946','9C4B2D','281F2C','53374B','3C75D7','24428C','F1AC22'),
- ('F6AA70','DA7146','52233B','763D56','EC5965','AD344B','FFE281'),
- ('A35936','803921','302630','603D42','EDA72D','A75522','E9FFFF'),
- ('E59664','B75932','372234','654153','8156B1','473875','FFD541'),
- ('BC6942','98452F','342432','69404A','ED9941','AE5322','256878'),
- ('8D4D37','693029','281C26','473043','5EA469','326450','FFE285'),
- ('DC8551','B45635','463957','725D86','485794','292D63','FCB34A'),
- ('C67443','994B35','292239','553952','FFF5D8','9FCFCB','178570'),
- ('9D5534','713025','45262B','754044','347F98','20516A','FFE77C')]
+ ('BD704A','A6573C','443361','694D8C','FF784E','E55236','FFCF33'),
+ ('905138','783D32','272953','48477A','19CEAC','009F90','FFD138'),
+ ('E29965','BF6646','332B57','625290','458AF4','2662BE','FFCF30'),
+ ('FFBD83','F78E63','582544','753854','FC607D','C83464','FFD138'),
+ ('B26942','93482F','292955','534380','FFB315','D97821','E9FFFF'),
+ ('E99766','CC6749','322552','574988','995CEF','6A41B8','FFD541'),
+ ('D17B4A','B15938','40315F','645386','FFAF1D','EC791A','0AB293'),
+ ('975738','7C392B','332451','614478','35CD90','0F9A75','FFDE56'),
+ ('F39E64','DA744F','512B66','81509E','6960DC','4235A0','FFCB31'),
+ ('BB6644','9C4437','2E2B56','4F488A','E6F8FF','9DDADA','05B697'),
+ ('965139','78362A','432240','733554','278DDE','2150AF','FFD336')]
 def portrait(who,pose):
     j=(pupils+faculty).index(who)
     skin,shade,hair,gloss,coat,trim,accent=palette[j]
     adult=j>=6
-    light='FFF8E5';ink='2C1D26'
+    light='FFFFFF';ink='292441'
     cheers=pose in ('Cheer','Win');talk=pose=='Explain';listen=pose=='Focus';think=pose=='Think'
-    w=4.4
-    def oval(x,y,a,b,c,r=0,t=w):
-        return L(O(x,y,a+t*2,b+t*2,ink,r),O(x,y,a,b,c,r))
-    def box(x,y,a,b,n,c,r=0,t=w):
-        return L(B(x,y,a+2*t,b+2*t,n+t,ink,r),B(x,y,a,b,n,c,r))
-    def poly(p,c,r=5,t=w):return L(P(p,ink,t*2,r),P(p,c,0,r))
-    def stroke(p,c=ink,t=4):return P(p,c,t,3)
+    def oval(x,y,a,b,c,r=0,t=0):return O(x,y,a,b,c,r)
+    def box(x,y,a,b,n,c,r=0,t=0):return B(x,y,a,b,n,c,r)
+    def poly(p,c,r=5,t=0):return P(p,c,0,r)
+    def stroke(p,c=ink,t=4):return P(p,c,t,5)
     def both(f):return L(f(-1),f(1))
     track=[]
     def k(i,prop,pts):track.append(keys(i,prop,pts))
-    # Boots and cuffs, satchel, bent sleeves and neckerchief.
+    # Oversize sneakers and sleeves read even at toolbar size.
     def boot(d):
-        return group(40+d,d*23,48,'Step',box(0,17,29,47,11,'343654',-.13*d),
-          box(3*d,33,28,20,5,'FFF4D6'),B(3*d,33,28,5,1,accent),
-          box(7*d,48,45,23,10,trim),B(6*d,56,44,7,4,ink),B(3*d,42,19,4,2,light))
-    pack=L(box(-40,-1,43,94,15,'995133',-.21),B(-54,2,12,44,5,'DF8F4D',-.21),box(-51,-29,23,43,10,'60C8CA',-.25),box(-56,-52,18,9,3,light,-.25,3))
-    coatbase=box(0,1,93,109,30,coat)
-    jacket=L(coatbase,B(1,47,92,16,7,trim),stroke([(1,-24),(1,49)],trim,4),
-        both(lambda d:L(B(d*29,22,22,24,6,trim),B(d*29,13,26,6,3,light),O(d*29,23,4,4,light))),
-        B(-33,-9,15,77,6,'713A2C',-.23),box(-32,-5,19,14,4,'FFBD3F',-.23,2),B(-32,-5,9,4,2,'713A2C',-.23),
-        both(lambda d:poly([(0,-24),(d*39,-44),(d*26,-3),(0,-19)],light,3,2.4)),
-        box(20,-11,21,21,10,accent,0,2),star(20,-11,17,'FFFFFF',5))
-    scarf=L(poly([(-21,-31),(-45,-22),(-75,-32),(-62,-44),(-88,-52),(-32,-56)],accent),
-        box(0,-38,80,24,12,accent),B(-5,-32,50,6,3,'FFFFFF' if j==9 else trim),
-        oval(-30,-29,19,19,accent,0,3))
+        return group(40+d,d*24,44,'Step',B(0,15,32,58,14,'343564',-.08*d),
+          B(3*d,40,31,20,6,white),B(7*d,51,50,27,13,trim),B(8*d,60,52,10,5,accent),
+          B(3*d,45,17,6,3,light))
+    pack=B(-40,-1,59,95,26,trim,-.16) if not adult else ''
+    jacket=L(B(0,4,108,120,43,coat),B(0,49,106,25,12,trim),B(0,18,7,65,3,trim),
+      B(27,18,32,34,9,accent),star(27,17,25,white,5),B(-29,23,31,11,5,trim))
+    scarf=L(B(0,-31,95,29,14,accent),poly([(-18,-33),(-53,-26),(-68,14),(-34,8)],accent,8),
+      B(-31,-26,32,31,12,accent))
+    if j==9:scarf=L(B(0,-24,55,43,15,accent),both(lambda d:poly([(d*40,-37),(d*8,15),(d*6,-33)],white)))
     def arm(d):
         reach=cheers or (d==1 and not listen and not think)
         angles=[-.9,.77,1.01,.6,1.02,.8,.94,.3,-.92,-.6,-1,-.9] if reach else [-1,-1.1,-.73,-.81,-1,-.77,-.88,-1,-.95,-.82,-.95,-1]
         if talk and d==-1:angles=[-1,-.63,.06,-.16,-.53,-.6,.24,.1,-.39,-.5,.5,-1]
         if think and d==1:angles=[-1,.55,1.42,1.46,1.38,1.46,1.36,1.45,1.35,1.47,1.42,-1]
         k(30+d,'rotation',[(t,round(-d*a,3)) for t,a in zip([0,20,36,54,72,94,116,157,194,245,302,360],angles)])
-        return group(30+d,48*d,-12,'Wave',box(21*d,0,59,30,14,coat),B(d*23,8,37,9,4,trim),
-           oval(61*d,0,32,27,skin),oval(55*d,-10,13,19,skin,d*.48,3),O(58*d,-4,19,14,skin),
-           box(42*d,0,15,35,6,light,0,3),stroke([(66*d,-4),(75*d,-3)],shade,2.3))
-    # A turned face with a loose fringe. Every learner has their own silhouette.
+        return group(30+d,43*d,-9,'Wave',B(20*d,0,72,39,19,coat),
+           B(42*d,0,20,40,10,trim),O(65*d,0,40,36,skin),O(60*d,-14,17,24,skin,d*.48))
+    # Each pupil and its white eye mask blink together.
     def eye(d):
         close=cheers or (pose=='Wink' and d==1)
-        glasses=j in (0,4,6,9)
-        lens=oval(0,0,52,50,'FFE1BB',0,4) if glasses else ''
-        iris=L(O(0,0,21,30,ink),O(-3,-6,7,8,white),O(2,8,9,5,gloss))
-        pupil=stroke([(-10,4),(0,-4),(10,4)],ink,6) if close else iris
+        glasses=j in (0,6,9)
+        lens=B(0,0,61,66,28,'33285B' if j!=0 else trim) if glasses else ''
+        iris=L(B(0,0,43,53,22,white),B(2,2,22,32,11,ink),O(-2,-5,9,9,white))
+        pupil=stroke([(-13,6),(-8,-2),(0,-5),(8,-2),(13,6)],white if glasses else ink,8) if close else iris
         k(15+d,'x',[(0,1),(22,5),(71,3),(143,-4),(196,-4),(215,4),(301,5),(330,1),(360,1)])
         if not close:k(15+d,'scaleY',[(0,1),(68,1),(73,.07),(78,1),(196,1),(201,.08),(207,1),(336,1),(340,.05),(345,1),(360,1)])
-        k(21+d,'y',[(0,-32),(21,-40 if d==1 or think else -33),(88,-34),(126,-32),(201,-39),(260,-33),(315,-36),(360,-32)])
-        return group(12+d,8+d*29,4,'Expression',lens,
-          group(15+d,1,0,'Look',pupil),B(-16,-14,5,13,2,white,.57) if glasses else '',
-          group(21+d,0,-32,'Brow',B(0,0,24,7 if j!=10 else 11,4,hair,d*(-.31 if think else .12))))
-    behind=oval(-5,-8,151,148,hair)
-    bangs=L(O(-32,-43,93,39,hair,-.43),O(34,-50,79,34,hair,.35),O(-45,-49,44,9,gloss,-.45))
-    if j in (0,7):
+        k(21+d,'y',[(0,-31),(21,-37 if d==1 or think else -30),(88,-31),(126,-30),(201,-36),(260,-31),(315,-33),(360,-31)])
+        return group(12+d,6+d*(31 if glasses else 24),3,'Expression',lens,
+          group(15+d,1,0,'Look',pupil),
+          group(21+d,0,-31,'Brow',B(0,0,26,9 if j!=10 else 14,5,hair,d*(-.31 if think else .12))))
+    behind=oval(-5,-8,162,149,hair)
+    bangs=L(O(-31,-46,100,49,hair,-.43),O(32,-49,85,47,hair,.35),O(-45,-49,44,9,gloss,-.45))
+    if j==7:
         behind=L(behind,both(lambda d:L(oval(-6+d*58,-36,70,77,hair),oval(-2+d*75,-58,54,56,hair),
            O(-6+d*79,-64,26,12,gloss,-.31*d),B(-4+d*59,-48,15,48,6,accent,-.32*d))))
         bangs=L(*[O(-60+i*26,-47-9*math.sin(i*.59),44,45,hair) for i in range(6)],O(-36,-62,31,9,gloss,-.33),
             B(54,-38,8,29,4,accent,.56),B(62,-34,5,20,2,accent,.56))
-    if j in (1,9):
+    if j==9:
         behind=L(behind,oval(-35,-72,73,53,hair,-.2),B(-61,-60,93,10,4,accent,.54),
             B(-92,-79,10,12,4,'FD8660',.54),O(-36,-82,41,11,gloss,-.22))
         bangs=L(bangs,O(10,-28,7,7,'B91F45'),both(lambda d:oval(-4+d*72,34,13,19,accent,0,2)))
+    if j==0:
+        behind=L(behind,O(-67,-50,81,80,hair),O(64,-55,74,70,hair))
+        bangs=L(B(0,-52,145,54,24,hair,-.05),B(-45,-43,13,35,6,accent,.44),B(-27,-45,9,26,4,white,.44))
+    if j==1:
+        behind=L(behind,O(-48,-48,81,88,hair),O(3,-65,90,80,hair),O(55,-52,78,81,hair))
+        bangs=L(B(0,-54,149,33,14,accent),O(53,-55,39,40,coat),star(53,-55,30,white,5))
     if j==2:
         bangs=L(bangs,oval(-6,-62,146,74,coat),B(-5,-46,149,28,13,coat),
              box(30,-42,140,16,8,accent,.02),star(5,-69,34,light,5))
@@ -104,15 +102,16 @@ def portrait(who,pose):
           box(-6,-49,154,28,13,trim),star(35,-48,27,accent,5),B(-27,-78,44,6,3,gloss,-.13))
     if j==10:
         bangs=L(bangs,oval(-5,-70,129,47,hair,-.24),O(-17,-78,63,9,gloss,-.24))
-    face=L(both(lambda d:oval(-2+68*d,14,29,33,skin,0,3)),
-      box(0,0,133,132,59,shade), B(3,-6,129,132,56,skin),
-      both(lambda d:L(O(7+d*46,30,25,12,shade),O(9+d*47,29,5,4,'FFA985'))),
-      B(8,0,16,6,3,ink) if j in (0,4,6,9) else '',
-      O(8,24,14,9,shade),stroke([(6,17),(12,22),(9,23)],ink,2.5))
-    if j==10:face=L(face,B(4,49,120,54,26,hair),both(lambda d:O(12+d*15,35,41,21,hair,d*.15)))
-    mouth=L(oval(0,0,21,17,ink,0,1),O(0,4,12,6,coral)) if think or listen else L(
-        P([(-19,-7),(18,-7),(14,7),(1,14),(-13,8)],ink,0,6),B(0,-4,26,4,2,light),O(0,6,18,7,'FA7373'))
-    lips=group(25,10,40 if j!=10 else 51,'Smile',mouth)
+    face=L(both(lambda d:O(-2+70*d,13,35,36,skin)),
+      B(0,2,147,147,62,shade),B(0,3,146,130,57,skin),
+      both(lambda d:O(5+d*52,32,21,12,shade)),
+      B(6,0,20,9,4,trim if j==0 else '33285B') if j in (0,6,9) else '',
+      O(7,24,16,10,shade))
+    if j==10:face=L(face,B(2,47,137,72,33,hair),both(lambda d:O(10+d*15,35,41,21,hair,d*.15)))
+    mouth=L(oval(0,0,22,20,ink),O(0,6,13,7,'FE6B86')) if think or listen else L(
+        P([(-24,-9),(24,-9),(20,6),(12,13),(0,16),(-12,13),(-20,6)],ink,0,7),
+        B(0,-5,33,9,4,white),O(0,9,21,10,'FF6A84'))
+    lips=group(25,8,44 if j!=10 else 56,'Smile',mouth)
     if not talk:k(25,'scaleY',[(0,.8),(28,1),(78,.78),(108,.32),(165,.9),(216,.68),(278,1),(360,.8)])
     head=group(9,0,-95,'Head',behind,face,bangs,eye(-1),eye(1),lips)
     k(9,'rotation',[(0,-.04),(27,-.2 if think else .088),(78,.02),(123,-.07),(191,-.03),(220,-.1),(280,0),(317,.04),(360,-.04)])

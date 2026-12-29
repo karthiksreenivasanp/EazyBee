@@ -48,13 +48,10 @@ with sync_playwright() as pw:
  assert float(p.locator('#prof').get_attribute('data-jaw') or 0)<=.2
  p.locator('#reset').tap()
  p.locator('.lessons').tap()
- p.locator('.student-chip').wait_for()
- p.locator('[data-act=settings]').tap()
+ p.locator('#login-form').wait_for()
  assert not p.locator('[data-act=provider]').count()
  p.locator('[data-act=back]').tap()
- p.locator('[data-act=tab-lab]').tap()
- p.locator('a[href="../"]').tap()
  p.locator('[data-mix=sand]').wait_for()
  assert not errors,errors
- print('PASS reset, muted replay, reduced motion, launch Class 6 and return from Labs without key setup')
+ print('PASS reset, muted replay, reduced motion, course login and return to Labs')
  b.close()
