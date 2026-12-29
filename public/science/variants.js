@@ -1,6 +1,7 @@
 // Original Class 6 items. Each row pairs a guided discrimination with possible
 // explanations for the application prompt in field-notes.js. Wrong choices state
 // the misconception. The correct explanation stays visible after answering.
+import {situations} from './situations.js';
 import {notes} from '../field-notes.js';
 import {chapters} from './book.js';
 const choices={
@@ -92,14 +93,19 @@ export function variants(k,s,ch){
   const [guide,answer,trap,apply,wrong,other]=choices[k.id];
   const [question,why]=notes[k.id];
   const source=chapters[ch.no-1].pages[ch.sections.findIndex(x=>x.id===s.id)];
-  return ['guide','apply'].map(kind=>{
+  return ['guide','apply','scene'].map(form=>{
+    const kind=form==='scene'?'apply':form;
     const support=kind==='guide',pic=support&&k.id==='c10s3.frog';
     const o=pic?[['froglet',answer],['tadpole',trap]]:support?[answer,trap]:[apply,wrong,other];
     const q={t:pic?'pic':'mcq',q:support?guide:question,o,a:0,
       why:pic?'A froglet has four legs and a shrinking tail. The younger tadpole swims using its long tail.':support?k.sum:why,
       hint:pic?'Check the legs and the length of the tail.':support?k.teach[0]:k.sum,
       misconceptions:support?[null,trap]:[null,wrong,other]};
-    return {id:k.id+'.'+kind,ch:ch.id,sec:s.id,concept:k.id,kind,qtype:q.t,pre:k.pre,
+    if(form==='scene'){
+      const [prompt,right,trap,why]=situations[k.id];
+      Object.assign(q,{q:prompt,o:[right,trap],why,hint:k.teach[0],misconceptions:[null,trap]});
+    }
+    return {id:k.id+'.'+form,form,challenge:{guide:-.85,apply:.6,scene:.25}[form],ch:ch.id,sec:s.id,concept:k.id,kind,qtype:q.t,pre:k.pre,
       source,status:'Authored from Class 6 notes · pending teacher review',q};
   });
 }
