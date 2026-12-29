@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fffdf5">
+<title>What dissolves in water? • EazyBee Science Lab</title>
+<meta name="description" content="Try a 15-second Class 6 experiment. Add sand and sugar to water, stir and hear Prof. Mira explain what changes.">
+<link rel="icon" href="plane.svg">
+<link rel="stylesheet" href="lab.css">
+<script src="lab.js" defer></script>
+</head>
+<body>
+<header><div class="toolbar">
+ <a href="./" class="brand" aria-label="EazyBee home"><img src="plane.svg" width="45" height="42" alt="">Eazy<span>Bee</span></a>
+ <nav aria-label="Explore EazyBee">
+  <a href="android.html">Android</a>
+  <a href="mix-it-up.mp4"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4 20 12 7 20Z" fill="currentColor" stroke="currentColor" stroke-linejoin="round" stroke-width="3"/></svg>Watch 15s</a>
+  <a class="lessons" href="science/">All lessons <span aria-hidden="true">→</span></a>
+ </nav>
+</div></header>
+<main>
+ <div class="title">
+  <div class="subject">CLASS 6 SCIENCE &nbsp; · &nbsp; CHAPTER 6</div>
+  <h1>What dissolves in water?</h1>
+ </div>
+ <div class="lab">
+  <section class="coach" aria-label="Science guide">
+    <div class="speaker">
+      <div class="sun"></div>
+      <svg class="stars" viewBox="0 0 340 270" aria-hidden="true">
+       <path fill="#ffb928" d="M53 40Q55 57 70 59Q54 61 53 77Q50 61 36 59Q51 57 53 40M288 112Q290 127 301 128Q290 131 288 145Q285 131 274 128Q286 127 288 112"/>
+       <circle cx="284" cy="64" r="6" fill="#ff9067"/><circle cx="42" cy="151" r="6" fill="#3acbb4"/>
+       <path fill="#fff" d="M264 38Q265 50 276 52Q265 53 264 65Q261 53 251 52Q261 50 264 38M75 154Q78 169 88 171Q77 174 75 187Q72 174 61 171Q73 169 75 154"/>
+      </svg>
+      <canvas id="prof" width="792" height="704" role="img" aria-label="Prof. Mira"></canvas>
+    </div>
+    <div class="speech">
+     <div class="who">Prof. Mira
+      <div class="sound" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <button type="button" id="voice" aria-label="Mute voice" title="Mute voice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="waves" d="M16 9q3 3 0 6m3-9q6 6 0 12"/><path class="muted" d="m16 10 5 5m0-5-5 5"/></svg></button>
+     </div>
+     <p id="caption" aria-live="polite">Two glasses, the same amount of water. Try sand and sugar. What do you think will happen?</p>
+    </div>
+  </section>
+  <section class="experiment" aria-label="Compare sand and sugar">
+    <div class="glassroom">
+      <svg class="room" viewBox="0 0 770 406" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        <rect width="770" height="406" fill="#d6f4fa"/>
+        <path d="M0 85H770M80 0V406M380 0V406M690 0V406" fill="none" stroke="#fff" stroke-width="12" opacity=".53"/>
+        <path d="M34 0 0 62v81L77 0zm76 0L0 203v26L125 0zm380 0L320 337h77L567 0zm100 0L420 337h19L609 0z" fill="#fff" opacity=".27"/>
+        <g fill="#87d2bd"><path d="M0 326v-91q62 35 42 90M0 325q25-67 70-71 7 45-44 71M740 324q-36-56-32-96 39 11 54 76l8-96v115z"/></g>
+        <path fill="#46bba3" d="M0 329v-45q31 3 54 47m711 1h-23q-18-43-51-57 51-9 74 57"/>
+        <rect x="0" y="327" width="770" height="79" fill="#ffdb93"/>
+        <rect x="0" y="327" width="770" height="8" fill="#ffe8b1"/>
+        <rect x="0" y="390" width="770" height="16" fill="#f7b760"/>
+        <path d="M0 359h59m643 18h40M329 347h101m-35 23h68M70 382h70" stroke="#f7bd68" stroke-width="6" stroke-linecap="round"/>
+      </svg>
+      <div class="jars"><canvas id="sand" width="850" height="975" role="img" aria-label="Glass for sand"></canvas><canvas id="sugar" width="850" height="975" role="img" aria-label="Glass for sugar"></canvas></div>
+    </div>
+    <div class="controls">
+     <button class="add" data-mix="sand"><svg viewBox="0 0 48 42" aria-hidden="true"><path d="M4 29Q17 13 24 12Q31 13 44 29Z" fill="#fdbe4f"/><path fill="#da872b" d="M5 29 17 20l6 2 8-4 12 11z"/><circle cx="23" cy="8" r="3" fill="#d48123"/><circle cx="32" cy="12" r="2.5" fill="#ffb53d"/><path d="M3 27h42q-3 14-20 14T3 27" fill="#ee724d"/><rect x="1" y="25" width="46" height="6" rx="3" fill="#ff9675"/></svg><span>Add sand</span></button>
+     <button class="add" data-mix="sugar"><svg viewBox="0 0 48 42" aria-hidden="true"><g fill="#fff" stroke="#75a5c8" stroke-width="2.2" stroke-linejoin="round"><rect x="15" y="2" width="18" height="18" rx="4"/><rect x="6" y="16" width="18" height="18" rx="4"/><rect x="24" y="16" width="18" height="18" rx="4"/></g><path d="M3 27h42q-3 14-20 14T3 27" fill="#7e66d2"/><rect x="1" y="25" width="46" height="6" rx="3" fill="#a590f9"/></svg><span>Add sugar</span></button>
+    </div>
+    <div class="verdict" aria-live="polite"><span id="sand-label"></span><span id="sugar-label"></span></div>
+  </section>
+ </div>
+ <div class="below"><button id="reset" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5v6h6M3 11a9 9 0 1 1 2 7"/></svg>Start over</button><span>•</span><a href="science/">Explore all 12 chapters →</a></div>
+</main>
+</body></html>
