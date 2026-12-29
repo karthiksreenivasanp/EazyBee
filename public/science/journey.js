@@ -1,8 +1,8 @@
-// Independent guest progress. Never submit local grades, XP or unlocks to the school account.
+// Private practice progress. School grades, XP and unlocks remain server-authoritative.
 import { C, conceptList } from '../content.js';
 import { BKT, PASS, bktUpdate, guessOf, eloUpdate, fsrs, recommend, RECENT_ROUNDS } from '../models.js';
 
-import {itemFor,promptFor,levelFor,observe,reroute,selectMix,lessonPlan} from './adaptive.js';
+import {correctionId,itemFor,promptFor,levelFor,observe,reroute,selectMix,lessonPlan} from './adaptive.js';
 export const fresh = () => ({chapter:1, teacher:'hexa', goal:1, practiceSize:4, xp:0, best:{}, days:{}, mastery:{}, memory:{}, skills:{},
   theta:0, count:0, recent:[], errors:[], labs:{}, sound:true, reduced:false, large:false});
 export function today(time=Date.now()) {
@@ -102,7 +102,9 @@ export function answer(p,run,correct,hint,time=Date.now(),ms=5000) {
   else {
     p.errors.unshift(id);
     run.missed.push(id);
-    if(!run.adaptive)run.queue.push(id);
+    if(!run.adaptive&&!run.diagnostic){
+      run.queue.push(run.id==='practice'?correctionId(p,id,run.queue,time):id);
+    }
   }
   if(run.adaptive)reroute(p,run,time);
 }

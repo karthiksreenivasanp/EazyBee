@@ -15,11 +15,11 @@ npm run pages
 python3 -m http.server 8931 --bind 127.0.0.1 --directory dist/site
 ```
 
-Open [the local lab](http://127.0.0.1:8931/), choose **Add sand**, then **Add sugar**. The speaker button mutes narration and the transcript stays visible. Try the opposite order or replay just one explanation. Choose **All lessons** to explore 36 lessons, 12 chapter challenges and a practice schedule stored on this device.
+Open [the local lab](http://127.0.0.1:8931/), choose **Add sand**, then **Add sugar**. The speaker button mutes narration and the transcript stays visible. Try the opposite order or replay just one explanation. Choose **All lessons** to explore 36 lessons, 12 chapter challenges and a practice schedule synced to your student account.
 
 ## What changed in December
 
-EazyBee already had a Class 6 course, quizzes and voice support. The new work adds the interactive comparison, five voiced guides, animated Class 6 experiments, separate local learners and adaptive six-question lessons. A missed idea can return as a different question in a short review. See the [course guide](docs/SCIENCE-PREVIEW.md) for the selection rules and limitations.
+EazyBee already had a Class 6 course, quizzes and voice support. The new work adds the interactive comparison, five voiced guides, animated Class 6 experiments, separate learner profiles and adaptive six-question lessons. A missed idea can return as a different question in a short review. See the [course guide](docs/SCIENCE-PREVIEW.md) for the selection rules and limitations.
 
 **How the voice works.** The [speech preparation script](scripts/lab-voices.mjs) sends the two authored Chapter 6 explanations and Mira’s voice settings to Sarvam text-to-speech. It receives MP3 audio. The [lab](site/lab.js) plays the matching file on a tap, with the mouth movement timed to the recording. The public experiment uses prepared audio. It sends no student recordings and makes no paid request. The 15-second demo captures this playback.
 
@@ -27,7 +27,15 @@ To audition replacement clips, provide your own `SARVAM_API_KEY` through the loc
 
 ## Android and school accounts
 
-The existing sign-in, parent dashboard, signed Android releases and school account records are separate from the local guest profiles. The [download page](https://study.karthiksreenivasanp.social/android.html) includes the signing details and installation steps. The preview APK is a separate development build.
+Use the [Android download page](https://study.karthiksreenivasanp.social/android.html) or **Me → Check for app update**. Keep the signed 2.x app installed and choose **Update** in Android. The 2.1 release opens Science Lab for students. Go to **Settings → Student dashboard** to reach the original school course. Select **Labs → Compare sand and sugar with Mira** for the narrated experiment. Use Android Back to return. Sign in with a student ID. Science Lab practice syncs to a private account record in Supabase, separate from graded school results. The authenticated AI function handles microphone transcription, tutor chat and each teacher’s speech. No API key is requested from learners. The development preview has its own package and data.
+
+### Practice bank
+
+The signed app and web course share [249 practice variants](scripts/variant-registry.mjs) for 83 concepts. Each concept has a guided choice, an application question and an everyday situation. The new questions await teacher review. The original 36 lessons stay in textbook order. The three-question starting check is only a suggestion.
+
+[Selection](public/science/adaptive.js) uses the existing mastery and difficulty predictor, previous hints, recent questions and scheduled reviews. It replans unanswered lesson slots and reserves up to two separate correction prompts. Independent evidence on different items and delayed recall are needed for the strongest internal level. No school marks depend on client practice. No claim of improved learning has been tested in a classroom.
+
+The backend workflow publishes the variants to `science_variants` and verifies their count. Authenticated clients read difficulty metadata and use their bundled answer keys. Profile-specific learning evidence lives in `science_paths`. The `science_concept_progress` view applies the caller’s permissions to those same records. The database stores neither a student's voice nor a question transcript in those records.
 
 | Part | Where | Tech |
 |---|---|---|

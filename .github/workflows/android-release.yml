@@ -39,15 +39,12 @@ jobs:
           yes | "$SDKM" --licenses > /dev/null || true
           "$SDKM" --install "platforms;android-36" "build-tools;36.0.0" "platform-tools" > /dev/null
           ls "$ANDROID_SDK_ROOT/build-tools" "$ANDROID_SDK_ROOT/platforms"
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg && pip install --quiet pillow
       - run: npm ci
       - name: Version
         id: v
         run: |
           if [ -n "${{ inputs.version_name }}" ]; then echo "name=${{ inputs.version_name }}" >> $GITHUB_OUTPUT; echo "code=${{ inputs.version_code }}" >> $GITHUB_OUTPUT;
           else N=${GITHUB_REF_NAME#v}; IFS=. read -r a b c <<< "$N"; echo "name=$N" >> $GITHUB_OUTPUT; echo "code=$((a*10000+b*100+c))" >> $GITHUB_OUTPUT; fi
-      - name: Narration audio (from the public voice cache)
-        run: node scripts/fetch-audio.mjs
       - name: Signing key
         run: echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/release.jks"
       - name: Build signed APK
@@ -58,7 +55,12 @@ jobs:
           tag_name: v${{ steps.v.outputs.name }}
           files: dist/EazyBee-${{ steps.v.outputs.name }}.apk
           generate_release_notes: true
+          fail_on_unmatched_files: true
+          target_commitish: ${{ github.sha }}
+          body: |
+            Choose Get started or open Science Lab from your student home. Explore 36 lessons, five speaking guides and the new sand and sugar experiment in Labs.
+            Install over your signed EazyBee 2.x app to keep your account. Sign in with a student ID to sync practice and use live voice. An internet connection is required.
       - name: Offer the update to installed apps
-        run: node scripts/publish-release.mjs dist/EazyBee-${{ steps.v.outputs.name }}.apk ${{ steps.v.outputs.code }} ${{ steps.v.outputs.name }} "See github.com/${{ github.repository }}/releases"
+        run: node scripts/publish-release.mjs dist/EazyBee-${{ steps.v.outputs.name }}.apk ${{ steps.v.outputs.code }} ${{ steps.v.outputs.name }} "Open Science Lab for 36 adaptive lessons, five speaking guides and a new experiment with sand and sugar."
       - run: rm -f "$RUNNER_TEMP/release.jks"
         if: always()

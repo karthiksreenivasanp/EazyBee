@@ -38,6 +38,13 @@ async function boot() {
   const b = await Cl.loadContent(); useBundle(b);
   V.loadAudioIndex();
   await Cl.whoAmI().catch(() => { });
+  if(NATIVE && me.role==='student' && !location.hash && !location.search){
+    // Keep the existing release gate available to returning students.
+    const update=await Cl.latestRelease().catch(()=>null);
+    if(!update || update.version_code<=CONFIG.versionCode){
+      location.replace('science.html?from=welcome');return;
+    }
+  }
   if (me.role === 'student') {
     // offline-first: with a cached state the app opens at once and refreshes in the background
     const fresh = Cl.loadState().then(() => { if (['/home', '/me', '/store'].includes(here()) && !document.querySelector('.sheet.on, .modal')) render(); }).catch(() => { });
@@ -87,6 +94,22 @@ function seasonBanner() {
 // ---------- welcome + sign-in ----------
 route('/welcome', () => {
   stopMusic();
+  if(NATIVE){
+    const page=screen('science-welcome');
+    const logo=el('div','first-brand','<img src="science/art/welcome-still.webp" alt="Prof. Hexa"><h1>Eazy<span>Bee</span></h1><p>Discover Class 6 science.</p>');
+    const controls=el('div','first-actions');
+    const begin=el('button','start-science','Get started');
+    begin.onclick=()=>location.assign('science.html?from=welcome&new');
+    const login=el('button','lab-login','Student or grown-up sign in');
+    login.onclick=async()=>{
+      const choice=await modal({title:'Who’s signing in?',buttons:[{label:'Student',value:'student',cls:'honey'},{label:'Grown-up',value:'grownup'}]});
+      if(choice==='student')location.assign('science.html?from=welcome');
+      else if(choice)go('/'+choice);
+    };
+    controls.append(begin,login);
+    page.append(logo,controls);
+    return;
+  }
   const s = screen('welcome');
   const sky = el('div', 'sky-bees'); s.append(sky);
   ['pip', 'lulu', 'zip', 'kiki', 'ivy'].forEach((id, i) => { const b = el('div', 'sky-bee'); b.style.cssText = `left:${8 + i * 19}%;animation-delay:${i * .4}s`; sky.append(b); new Bee(b, id); });
@@ -94,7 +117,7 @@ route('/welcome', () => {
   const stu = el('button', 'btn honey big wide', px('star', 24) + "I'm a student"), gr = el('button', 'btn wide', px('home', 24) + "I'm a grown-up");
   stu.onclick = () => go('/student'); gr.onclick = () => go('/grownup');
   s.append(el('div', 'welcome-btns'), el('p', 'fine', 'Grown-ups can follow progress with the child’s Student ID.'));
-  const guest = el('button', 'btn wide', px('book', 24) + 'Try science offline');
+  const guest = el('button', 'btn wide science-entry', px('book', 24) + 'Open Science Lab');
   guest.onclick = () => location.assign('science.html?from=welcome');
   s.querySelector('.welcome-btns').append(stu, gr, guest);
 });
@@ -257,7 +280,9 @@ route('/home', () => {
   s.append(topStats());
   const scroller = el('div', 'path-scroll'); s.append(scroller, tabsBar('/home'));
   const { rec, open } = nextUp();
-  scroller.append(fieldLink(S, open));
+  const lab = el('button', 'btn wide science-entry', px('book', 22) + 'Open Science Lab');
+  lab.onclick = () => location.assign('science.html?from=welcome');
+  scroller.append(lab, fieldLink(S, open));
   const sb0 = seasonBanner(); if (sb0) scroller.append(sb0);
   // next-best card
   const r0 = rec[0];

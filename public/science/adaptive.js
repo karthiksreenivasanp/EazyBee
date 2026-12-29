@@ -4,6 +4,15 @@ import {variants} from './variants.js';
 import {pickItems} from '../models.js';
 const DAY=86400000, MAIN=6, EXTRA=2;
 let catalogue;
+let calibration=new Map();
+// Supabase may adjust the ranking of known variants. Never inject remote HTML,
+// change a saved answer key or treat a server value as a student's grade.
+export function setCalibration(rows){
+  calibration=new Map(rows.filter(x=>Number.isFinite(x.difficulty)&&Math.abs(x.difficulty)<=3)
+    .map(x=>[x.id,x.difficulty]));
+  catalogue=null;
+}
+const rated=i=>i.form?{...i,difficulty:i.challenge}:i;
 function bank(){
   if(catalogue?.bundle===C.bundle)return catalogue;
   const local=new Map(),sections=new Map();
@@ -11,7 +20,7 @@ function bank(){
     const base=s.quiz.map((_,i)=>C.items.get(s.id+'.q'+i));
     for(const k of s.concepts){
       base.push(C.items.get(k.id+'.qc'));
-      for(const row of variants(k,s,ch)){local.set(row.id,row);base.push(row);}
+      for(const row of variants(k,s,ch)){row.challenge=calibration.get(row.id)??row.challenge;local.set(row.id,row);base.push(row);}
     }
     sections.set(s.id,base);
   }
@@ -57,7 +66,7 @@ export function selectMix(p,lessons,rec,n,now){
   const recent=new Set(p.recent.flat());
   const pool=[...lessons].flatMap(questionsFor);
   if(rec&&!pool.some(i=>i.concept===rec.concept))rec=null;
-  const ranked=pickItems(pool,{mastery:p.mastery,theta:p.theta,recent,n:pool.length});
+  const ranked=pickItems(pool.map(rated),{mastery:p.mastery,theta:p.theta,recent,n:pool.length});
   const counts=new Map(),ids=[];
   // Favour an unseen form of the target and interleave other concepts.
   while(ids.length<Math.min(n,ranked.length)){
@@ -78,9 +87,11 @@ function choose(p,pool,used,k,level,after,review=false){
   const forms=review?['guide','check','quiz','apply']:scoreKinds(level,after);
   const recent=p.recent.flat();
   let result,lowest=Infinity;
-  for(const row of pool){
-    if(row.concept!==k||used.has(row.id))continue;
-    const score=(!review&&row.kind==='guide'&&after==='miss'?20:0)+(recent.includes(row.id)?6:0)+(row.id===skill?.lastId?9:0)+forms.indexOf(row.kind);
+  const eligible=pool.filter(row=>row.concept===k&&!used.has(row.id));
+  // Use the existing calibrated predictor to break ties between equivalent tasks.
+  const ranked=!skill||skill.attempts<2?eligible:pickItems(eligible.map(rated),{mastery:p.mastery,theta:p.theta,n:eligible.length});
+  for(const row of ranked){
+    const score=(!review&&row.kind==='guide'&&after==='miss'?20:0)+(recent.includes(row.id)?6:0)+(row.id===skill?.lastId?9:0)+forms.indexOf(row.kind)+(p.memory[row.id] ? .25 : 0);
     if(score<lowest){result=row;lowest=score;}
   }
   return result;
@@ -133,6 +144,7 @@ export function phase(r){
 export function lessonReason(r){
   const row=itemFor(r.queue[r.index]);
   if(r.index>=r.size)return r.adaptive?'Quick review':'Previous mistake';
+  if(row.form==='scene')return 'Try a new example';
   if(row.kind==='apply')return 'Apply what you know';
   if(row.kind==='guide')return 'Look for the clue';
   return '';
@@ -147,4 +159,10 @@ export function followUp(p,concept,now=Date.now()){
   const second=choose(p,pool,used,k.id,level,level==='support'?'help':'solo');
   if(second)used.add(second.id);
   return [...used];
+}
+
+export function correctionId(p,id,queue,now){
+  const item=itemFor(id);
+  const pool=questionsFor(item.sec);
+  return choose(p,pool,new Set(queue),item.concept,levelFor(p,item.concept,now),null,true)?.id??id;
 }

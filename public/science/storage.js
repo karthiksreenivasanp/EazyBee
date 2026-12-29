@@ -3,6 +3,7 @@
 const initialKey='eb.science.guest.v1';
 let database;
 export async function read(key=initialKey) {
+  if(globalThis.__EB_SCHOOL__)return window.EBStudent.read(key);
   let raw=null;
   try {raw=localStorage.getItem(key);}catch{}
   if (!window.Capacitor?.isNativePlatform?.())return raw;
@@ -23,6 +24,7 @@ export async function read(key=initialKey) {
 }
 export function saveProgress(profile,key=initialKey) {
   profile.revision=(profile.revision||0)+1;
+  if(globalThis.__EB_SCHOOL__)return window.EBStudent.write(key,profile);
   const data=JSON.stringify(profile);
   let ok=false;
   try {localStorage.setItem(key,data);ok=true;}catch{}

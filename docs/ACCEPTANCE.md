@@ -273,3 +273,11 @@ Checked on the local feature branch with synthetic learners. The downloadable so
 - PASS · npm run pages and python3 test/science_site.py · the two generated voice files played with mouth motion, both glasses held the correct outcome, nine viewports fit, and the app opened and returned to the lab. Tested reset, mute and reduced motion in a fresh browser.
 - PASS · scripts/record-lab.py · 450 rendered frames at 30 fps, 1920 × 1080. Both narration tracks matched the MP3 files used by the website. The demo records playback of speech prepared in advance.
 - Scope · No personal key, registration details, learner records or recordings of children are used for the lab. The public site does not enable API key setup. Manual school-account tests and a production Android release are outside this change.
+
+## Class 6 Android 2.1 release candidate
+
+- Passed the live [bank and teacher service check](https://github.com/karthiksreenivasanp/EazyBee/actions/runs/52453707735). Published 249 variants across 83 concepts. A temporary authenticated account read its concept state and variants, synced progress, transcribed sample speech and received a tutor answer and narration. Cleanup succeeded.
+- Passed local `npm test` with 131 passes and two environment-dependent skips. The PostgreSQL migration suite also passed in [PR 21 CI](https://github.com/karthiksreenivasanp/EazyBee/actions/runs/52453592856). The adaptive tests use simulated answers across all 64 correct/incorrect patterns per lesson.
+- Passed the local pre-signing package check with `node scripts/check-android.mjs dist/layout.zip 20100 2.1.0` using test configuration. The browser walkthrough used a mock account, selected Mira and Noor, chose a goal, answered three questions, opened chat and played the lab. The path fit widths of 320, 390, 430 and 820 CSS pixels.
+- Blender exported 94 timelines and 240 speech tracks. Rive verified the editable project with zero errors and warnings. The release uses the canvas renderer with the generated actions and static reduced-motion artwork.
+- Production signature verification and the in-place installation test follow the Android build. The public experiment retains two prepared audio clips. The signed course uses online speech.

@@ -1,4 +1,5 @@
 // Assemble only the public files. Keep local configs, source maps and Android builds out of Pages.
+import {courseBuild} from './course-build.mjs';
 import fs from 'node:fs';
 import {build} from 'esbuild';
 import './science.mjs';
@@ -13,7 +14,7 @@ for(const dir of ['voice','art'])fs.cpSync('dist/science/'+dir,dest+'/science/'+
 for(const f of ['index.html','course.css',...fs.readdirSync('dist/science').filter(x=>x.endsWith('.woff2'))])fs.copyFileSync('dist/science/'+f,dest+'/science/'+f);
 const common={bundle:true,minify:true,target:'es2020',format:'iife'};
 await build({...common,entryPoints:['site/lab.js'],outfile:dest+'/lab.js'});
-await build({...common,entryPoints:['public/science/app.js'],outfile:dest+'/science/course.js',
- define:{'globalThis.__EB_PAGES__':'true'},
- banner:{js:'globalThis.__SCIENCE_DATA__='+fs.readFileSync('public/data/content.json','utf8')+';'}});
+const html=dest+'/science/index.html';
+fs.writeFileSync(html,fs.readFileSync(html,'utf8').replace('<script defer src="course.js">','<script src="../config.js"></script><script defer src="course.js">'));
+await courseBuild(dest+'/science/course.js');
 console.log('Built the lab, Android download page and the key-free web course in '+dest);
